@@ -2,7 +2,7 @@
 
 MSpeech is an offline Burmese dictation app for iOS 16 and later. Its Home Screen name is **MSpeech**. Tap the microphone and speak. A Burmese draft appears a syllable at a time as you talk and can revise earlier syllables as the model hears more. After about 1.7 seconds of quiet, MSpeech stops listening and recognizes the full phrase for the saved result. Speaking again during a shorter pause resets the timer. While listening, a blue waveform above the microphone follows your voice beside a gently pulsing red dot. Reduce Motion gives you a steady indicator. You can also tap Stop. The app transcribes one phrase at a time, up to 20 seconds.
 
-Each successful transcript is saved automatically on this device and appears under its local calendar date, newest first. Each entry shows its time. Tap the copy icon to use the text elsewhere. To delete an entry, open its ellipsis menu and tap ဖျက်ရန်. The microphone audio stays in memory during recognition. Only text, its date and its identifier are written to the app’s history.
+Each successful transcript is saved automatically on this device and appears under its local calendar date, newest first. Each entry shows its time. Tap the copy icon to use the text elsewhere. To delete an entry, open its ellipsis menu and tap Delete. The microphone audio stays in memory during recognition. Only text, its date and its identifier are written to the app’s history.
 
 ## Develop alongside MBoard
 

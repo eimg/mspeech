@@ -30,8 +30,8 @@ private struct DictationView: View {
                 Text(verbatim: "MSpeech").font(.title2.bold()).accessibilityAddTraits(.isHeader)
                 Spacer()
                 Button { showingInformation = true } label: {
-                    Image(systemName: "info.circle").font(.title3).frame(width: 44, height: 44)
-                }.accessibilityLabel("About MSpeech").accessibilityIdentifier("appInformation")
+                    Label("About MSpeech", systemImage: "info").labelStyle(.iconOnly)
+                }.nativeActionButton().accessibilityIdentifier("appInformation")
                     .disabled(session.phase != .ready)
             }.padding(.horizontal, 24).padding(.vertical, 16)
             if session.entries.isEmpty && session.unsaved == nil && !showingDictation {
@@ -121,9 +121,10 @@ private struct DictationView: View {
                     UIPasteboard.general.string = entry.text
                     copied = entry.id
                 } label: {
-                    Image(systemName: copied == entry.id ? "checkmark" : "doc.on.doc")
-                        .frame(width: 44, height: 44)
-                }.buttonStyle(.borderless).accessibilityLabel(copied == entry.id ? "ကူးယူပြီးပါပြီ" : "စာကို ကူးယူရန်")
+                    Label(copied == entry.id ? "ကူးယူပြီးပါပြီ" : "စာကို ကူးယူရန်",
+                          systemImage: copied == entry.id ? "checkmark" : "doc.on.doc")
+                        .labelStyle(.iconOnly)
+                }.nativeActionButton()
                 .task(id: copied) {
                     guard copied == entry.id else { return }
                     try? await Task.sleep(nanoseconds: 1_600_000_000)
@@ -132,13 +133,14 @@ private struct DictationView: View {
                 if saved {
                     Menu {
                         Button(role: .destructive) { session.delete(entry) } label: {
-                            Label("ဖျက်ရန်", systemImage: "trash")
+                            Label("Delete", systemImage: "trash")
                         }
                     } label: {
-                        Image(systemName: "ellipsis.circle").frame(width: 44, height: 44)
+                        Label("နောက်ထပ် လုပ်ဆောင်ချက်များ", systemImage: "ellipsis").labelStyle(.iconOnly)
                     }
-                    .menuStyle(.borderlessButton)
-                    .accessibilityLabel("နောက်ထပ် လုပ်ဆောင်ချက်များ")
+                    .menuStyle(.button)
+                    .menuIndicator(.hidden)
+                    .nativeActionButton()
                 }
             }
             Text(entry.text).font(.title3).lineSpacing(transcriptLineSpacing)
@@ -200,6 +202,16 @@ private struct DictationView: View {
     @ViewBuilder private func glyph(busy: Bool, listening: Bool) -> some View {
         if busy { ProgressView().tint(.white) }
         else { Image(systemName: listening ? "stop.fill" : "mic.fill") }
+    }
+}
+
+private extension View {
+    @ViewBuilder func nativeActionButton() -> some View {
+        if #available(iOS 26, *) {
+            self.buttonStyle(.glass).buttonBorderShape(.circle).controlSize(.large)
+        } else {
+            self.buttonStyle(.bordered).buttonBorderShape(.capsule).controlSize(.large)
+        }
     }
 }
 
