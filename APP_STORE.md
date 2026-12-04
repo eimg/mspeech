@@ -40,11 +40,9 @@ For this version, the App Privacy answer is **Data Not Collected**. The app uses
 
 ## Notes for App Review
 
-MSpeech works on first launch, including in airplane mode. No sign-in or companion app is required. Tap the large microphone, allow microphone access and say “မင်္ဂလာပါ” (hello). Pause for about two seconds. The recognized text appears in history. Tap the copy icon to paste the text into Notes. Open the ellipsis menu to delete the entry. The information button opens the offline privacy policy, licenses and support contacts.
+MSpeech works offline without an account or companion app. Tap the microphone, allow access, say “မင်္ဂလာပါ” (mingalaba, “hello”), then pause for two seconds. The Burmese transcript appears on screen.
 
-On a device without a compatible MBoard installation, the “MBoard ရယူရန်” button below the recorder opens MBoard’s App Store listing. Standalone dictation remains available. With MBoard 0.2.0 or later installed, enable Full Access for MBoard and select it in a text field. Open MSpeech, tap “MBoard တွင် အသံဖြင့် စာရိုက်ရန်” below the recorder, then return to the text field and tap the keyboard microphone. A pause finishes the phrase. Keyboard phrases stay out of MSpeech history.
-
-MSpeech uses the background audio mode to keep the microphone available while you return to that text field. Between phrases, it discards microphone input. Tap the close button in the blue session banner to release the microphone immediately. The session also ends after two idle minutes.
+The keyboard microphone in screenshot 3 requires MBoard 0.2.0 or later with Full Access. The current App Store version is 0.1.5. During a user-started keyboard session, background audio keeps the microphone available while the user dictates in another app. MSpeech discards audio between phrases and releases the microphone when the user closes the session or after two idle minutes.
 
 ## Companion availability
 
