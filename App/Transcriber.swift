@@ -45,7 +45,7 @@ actor Transcriber {
     private var model: Recognizer?
     private var vocabulary: [Int: String] = [:]
 
-    func transcribe(_ utterance: Utterance) throws -> String {
+    func syllables(in utterance: Utterance) throws -> [String] {
         try Task.checkCancellation()
         let samples = try utterance.modelInput()
         if model == nil {
@@ -61,16 +61,16 @@ actor Transcriber {
         try Task.checkCancellation()
         let frames = try model.frameIDs(forSamples: samples)
         var previous = -1
-        var text = ""
+        var syllables: [String] = []
         for frame in frames {
             let id = frame.intValue
             defer { previous = id }
             if id != previous && id != 0 {
                 guard let token = vocabulary[id] else { throw SpeechProblem("အသံကို စာအဖြစ် ပြောင်း၍ မရပါ။") }
-                text += id == 1 ? "�" : token
+                syllables.append(id == 1 ? "�" : token)
             }
         }
-        guard !text.isEmpty else { throw SpeechProblem("စကားသံ မကြားရပါ။ ပြန်ပြောကြည့်ပါ။") }
-        return text
+        guard !syllables.isEmpty else { throw SpeechProblem("စကားသံ မကြားရပါ။ ပြန်ပြောကြည့်ပါ။") }
+        return syllables
     }
 }

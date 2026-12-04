@@ -91,11 +91,7 @@ private struct DictationView: View {
             ForEach(TranscriptDay.grouped(session.entries, calendar: historyCalendar)) { day in
                 Section {
                     ForEach(day.entries) { entry in
-                        row(entry, saved: true).swipeActions {
-                            Button(role: .destructive) { session.delete(entry) } label: {
-                                Label("ဖျက်ရန်", systemImage: "trash")
-                            }
-                        }
+                        row(entry, saved: true)
                     }
                 } header: {
                     Text(day.date, format: historyFormat(date: .long, time: .omitted))
@@ -134,9 +130,15 @@ private struct DictationView: View {
                     if !Task.isCancelled, copied == entry.id { copied = nil }
                 }
                 if saved {
-                    Button(role: .destructive) { session.delete(entry) } label: {
-                        Image(systemName: "trash").frame(width: 44, height: 44)
-                    }.buttonStyle(.borderless).tint(.red).accessibilityLabel("စာကို ဖျက်ရန်")
+                    Menu {
+                        Button(role: .destructive) { session.delete(entry) } label: {
+                            Label("ဖျက်ရန်", systemImage: "trash")
+                        }
+                    } label: {
+                        Image(systemName: "ellipsis.circle").frame(width: 44, height: 44)
+                    }
+                    .menuStyle(.borderlessButton)
+                    .accessibilityLabel("နောက်ထပ် လုပ်ဆောင်ချက်များ")
                 }
             }
             Text(entry.text).font(.title3).lineSpacing(transcriptLineSpacing)

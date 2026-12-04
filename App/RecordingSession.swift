@@ -10,6 +10,8 @@ final class RecordingSession: ObservableObject {
     @Published private(set) var message: String?
     @Published private(set) var needsSettings = false
     @Published private(set) var draft = ""
+    private var visibleSyllableCount = 0
+    private var revealTask: Task<Void, Never>?
     private var previewTask: Task<Void, Never>?
     private let transcriber = Transcriber()
     private let store: TranscriptStore
@@ -38,6 +40,7 @@ final class RecordingSession: ObservableObject {
         if let configurationChange { NotificationCenter.default.removeObserver(configurationChange) }
         deadline?.cancel()
         previewTask?.cancel()
+        revealTask?.cancel()
     }
 
     func record() async {
@@ -94,6 +97,7 @@ final class RecordingSession: ObservableObject {
 
     func listen(to capture: SpeechCapture) {
         self.capture = capture
+        visibleSyllableCount = 0
         draft = ""
         phase = .recording
         deadline = Task { [weak self] in
@@ -105,9 +109,32 @@ final class RecordingSession: ObservableObject {
                 do { try await Task.sleep(nanoseconds: 700_000_000) }
                 catch { return }
                 guard let snapshot = capture.nextPreview() else { continue }
-                guard let text = try? await transcriber.transcribe(snapshot) else { continue }
+                guard let syllables = try? await transcriber.syllables(in: snapshot) else { continue }
                 guard !Task.isCancelled, self?.capture === capture else { return }
-                if self?.draft != text { self?.draft = text }
+                self?.showPreview(syllables, progressively: !UIAccessibility.isReduceMotionEnabled && !UIAccessibility.isVoiceOverRunning)
+            }
+        }
+    }
+
+    func showPreview(_ syllables: [String], progressively: Bool) {
+        revealTask?.cancel()
+        // Apply corrections to the visible text in place, then reveal the new tail.
+        visibleSyllableCount = progressively ? min(visibleSyllableCount + 1, syllables.count) : syllables.count
+        let prefix = syllables.prefix(visibleSyllableCount).joined()
+        if draft != prefix { draft = prefix }
+        let remaining = syllables.count - visibleSyllableCount
+        guard remaining > 0 else { return }
+
+        // A long preview catches up within half a second.
+        let interval = min(150_000_000, 500_000_000 / UInt64(remaining))
+        let tail = syllables.dropFirst(visibleSyllableCount)
+        revealTask = Task { [weak self] in
+            for syllable in tail {
+                do { try await Task.sleep(nanoseconds: interval) }
+                catch { return }
+                guard !Task.isCancelled, let self else { return }
+                self.visibleSyllableCount += 1
+                self.draft += syllable
             }
         }
     }
@@ -130,7 +157,7 @@ final class RecordingSession: ObservableObject {
     private func recognize(_ utterance: Utterance) async {
         defer { draft = ""; phase = .ready }
         do {
-            let text = try await transcriber.transcribe(utterance)
+            let text = try await transcriber.syllables(in: utterance).joined()
             unsaved = SavedTranscript(id: UUID(), created: Date(), text: text)
             saveResult()
         } catch {
@@ -141,6 +168,8 @@ final class RecordingSession: ObservableObject {
     private func releaseMicrophone() {
         previewTask?.cancel()
         previewTask = nil
+        revealTask?.cancel()
+        revealTask = nil
         deadline?.cancel()
         deadline = nil
         if let configurationChange { NotificationCenter.default.removeObserver(configurationChange) }

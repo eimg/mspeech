@@ -30,7 +30,7 @@ final class SpeechTests: XCTestCase {
         let midpoint = 72_000
         feed(0..<midpoint)
         let previewDeadline = ContinuousClock.now.advanced(by: .seconds(12))
-        while session.draft.isEmpty && ContinuousClock.now < previewDeadline {
+        while !session.draft.hasPrefix("စစ်ကောင်စီ") && ContinuousClock.now < previewDeadline {
             try await Task.sleep(nanoseconds: 50_000_000)
         }
         XCTAssertEqual(session.phase, .recording)
@@ -58,6 +58,26 @@ final class SpeechTests: XCTestCase {
         XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: directory.path), ["transcripts.json"])
         restored.delete(first)
         XCTAssertEqual(try store.load(), [])
+    }
+
+    @MainActor func testDraftRevealsWholeSyllablesAndReplacesPendingCorrections() async throws {
+        let session = RecordingSession(store: TranscriptStore(directory: FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)))
+        var updates: [String] = []
+        let subscription = session.$draft.dropFirst().sink { updates.append($0) }
+        defer { subscription.cancel() }
+        session.showPreview(["မြန်", "မာ", "စာ"], progressively: true)
+        XCTAssertEqual(session.draft, "မြန်")
+        let deadline = ContinuousClock.now.advanced(by: .seconds(3))
+        while updates.count < 3 && ContinuousClock.now < deadline { try await Task.sleep(nanoseconds: 10_000_000) }
+        XCTAssertEqual(updates, ["မြန်", "မြန်မာ", "မြန်မာစာ"])
+
+        session.showPreview(["မြန်", "မာ", "စကား", "ပြော", "မယ်"], progressively: true)
+        XCTAssertEqual(session.draft, "မြန်မာစကားပြော")
+        session.showPreview(["မြန်", "မာ"], progressively: true)
+        try await Task.sleep(nanoseconds: 250_000_000)
+        XCTAssertEqual(session.draft, "မြန်မာ")
+        session.showPreview(["မြန်", "မာ", "စာ", "ရေး", "မယ်"], progressively: false)
+        XCTAssertEqual(session.draft, "မြန်မာစာရေးမယ်")
     }
 
     @MainActor func testHistoryGroupsByLocalDayAndDeletesOnlyTheSelectedEntry() throws {
