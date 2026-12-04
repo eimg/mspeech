@@ -38,6 +38,7 @@ final class KeyboardDictation: ObservableObject {
     private let bridge: DictationBridge?
     private let transcriber: Transcriber
     private let input = PhraseInput()
+    private var ownsAudioSession = false
     private var engine: AVAudioEngine?
     private var rate: Double = 0
     private var capture: SpeechCapture?
@@ -102,6 +103,7 @@ final class KeyboardDictation: ObservableObject {
             try bridge.prepare()
             try audio.setCategory(.playAndRecord, mode: .measurement, options: [.mixWithOthers])
             try audio.setActive(true)
+            ownsAudioSession = true
             let engine = AVAudioEngine()
             let node = engine.inputNode
             let format = node.outputFormat(forBus: 0)
@@ -254,6 +256,9 @@ final class KeyboardDictation: ObservableObject {
         engine = nil
         state = nil
         bridge?.clear()
-        try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+        if ownsAudioSession {
+            ownsAudioSession = false
+            try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+        }
     }
 }

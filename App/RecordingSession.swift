@@ -17,6 +17,7 @@ final class RecordingSession: ObservableObject {
     private var previewTask: Task<Void, Never>?
     private let transcriber = Transcriber.shared
     private let store: TranscriptStore
+    private var ownsAudioSession = false
     private var engine: AVAudioEngine?
     private var capture: SpeechCapture?
     private var deadline: Task<Void, Never>?
@@ -67,6 +68,7 @@ final class RecordingSession: ObservableObject {
         do {
             try audio.setCategory(.record, mode: .measurement)
             try audio.setActive(true)
+            ownsAudioSession = true
             let engine = AVAudioEngine()
             let input = engine.inputNode
             let hardware = input.outputFormat(forBus: 0)
@@ -180,7 +182,10 @@ final class RecordingSession: ObservableObject {
         engine?.inputNode.removeTap(onBus: 0)
         engine = nil
         capture = nil
-        try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+        if ownsAudioSession {
+            ownsAudioSession = false
+            try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+        }
     }
 
     func backgrounded() {
