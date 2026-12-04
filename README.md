@@ -1,34 +1,51 @@
 # MSpeech
 
-MSpeech is an offline Burmese dictation app for iOS 16 and later. Its Home Screen name is **MSpeech**. Tap the microphone and speak. A Burmese draft appears a syllable at a time as you talk and can revise earlier syllables as the model hears more. After about 1.7 seconds of quiet, MSpeech stops listening and recognizes the full phrase for the saved result. Speaking again during a shorter pause resets the timer. While listening, a waveform in the recording button follows your voice. Reduce Motion gives you a steady indicator. You can also tap the waveform to finish. The app transcribes one phrase at a time, up to 20 seconds.
+<img src="docs/images/mspeech.png" alt="MSpeech app icon" width="80" height="80">
 
-Each successful transcript is saved automatically on this device. The latest result appears in larger type with its date and time. Earlier results are grouped by local calendar date below it, newest first. Tap the copy icon to use the text elsewhere. To delete an entry, open its ellipsis menu and tap Delete. To remove all saved transcripts, open Info, tap Clear History, and confirm. The microphone audio stays in memory during recognition. Only text, its date and its identifier are written to the app’s history.
+MSpeech turns spoken Burmese (မြန်မာ) into text on your iPhone or iPad. Dictate a phrase, then copy it into a message or note. Recognition works offline from the first launch, and your transcript history stays on your device.
 
-[Support](SUPPORT.md) · [Privacy policy · ကိုယ်ရေးအချက်အလက် မူဝါဒ](PRIVACY.md) · [Credits](THIRD_PARTY_NOTICES.md) · [Report an issue](https://github.com/eimg/mspeech/issues)
+Requires iOS or iPadOS 16 or later. You can use MSpeech on its own or dictate directly into a text field with its companion keyboard, [MBoard](https://github.com/eimg/mboard).
 
-## Develop alongside MBoard
+<p>
+  <a href="AppStore/Screenshots/iPhone/01-light.png"><img src="AppStore/Screenshots/iPhone/01-light.png" width="30%" alt="Burmese transcript history in light mode on iPhone"></a>
+  <a href="AppStore/Screenshots/iPhone/02-dark.png"><img src="AppStore/Screenshots/iPhone/02-dark.png" width="30%" alt="MSpeech recorder in dark mode on iPhone"></a>
+  <a href="AppStore/Screenshots/iPhone/03-mboard-enabled.png"><img src="AppStore/Screenshots/iPhone/03-mboard-enabled.png" width="30%" alt="MBoard dictation enabled in MSpeech on iPhone"></a>
+</p>
 
-MSpeech checks for the dictation URL scheme registered by MBoard 0.2.0 and later when the main screen appears or the app returns to the foreground. With a compatible MBoard installed, the main screen offers keyboard dictation. Otherwise, **MBoard ရယူရန်** opens the MBoard App Store listing. The same download link is always available below **Using MBoard** in Info. Full Access is checked by the keyboard itself.
+<details>
+<summary>iPad screenshots</summary>
 
-Keep the `mspeech` and `mboard` checkouts side by side. MSpeech owns recording, recognition and transcript history. MBoard owns the keyboard and its setup guidance. Enable Full Access for MBoard, tap **MBoard တွင် အသံဖြင့် စာရိုက်ရန်** below the main recorder in MSpeech, allow the microphone and return to the destination field. Tap the keyboard mic to dictate. The draft appears in the suggestion strip and a pause or Stop inserts the finished phrase. Tap the close button in the highlighted banner below the MSpeech header to end the session, or let it expire after two idle minutes. Tapping the main recorder switches directly to standalone recording. MSpeech finishes any keyboard phrase first and leaves its text available in MBoard for up to two minutes. While the keyboard is listening, its waveform follows the microphone level. Tap the waveform to finish. Older keyboards can still use Copy and Paste. Keyboard phrases are temporary and stay out of MSpeech history.
+<p>
+  <a href="AppStore/Screenshots/iPad/01-light.png"><img src="AppStore/Screenshots/iPad/01-light.png" width="31%" alt="Burmese transcript history in light mode on iPad"></a>
+  <a href="AppStore/Screenshots/iPad/02-dark.png"><img src="AppStore/Screenshots/iPad/02-dark.png" width="31%" alt="MSpeech recorder in dark mode on iPad"></a>
+  <a href="AppStore/Screenshots/iPad/03-mboard-enabled.png"><img src="AppStore/Screenshots/iPad/03-mboard-enabled.png" width="31%" alt="MBoard dictation enabled in MSpeech on iPad"></a>
+</p>
+</details>
 
-On iOS 18+, **Dictate with MBoard** is also available in Shortcuts for use with the Action button or a Run Shortcut control. Set up microphone permission in MSpeech first and enable Live Activities. On device, sign the app and Live Activity extension with the same team as MBoard and provision the dedicated App Group `group.com.eimg.mboard.dictation` for the two apps and the keyboard. Test starting from a closed app, audio interruptions, locking the device, and insertion in Messages on a physical iPhone. Each app works independently and has its own release cycle. When the handoff changes, update both READMEs and test the corresponding app versions together. [MBoard project](https://github.com/eimg/mboard)
+## Dictate a phrase
 
-## Build and test
+1. Open MSpeech and tap the large microphone. Allow microphone access the first time.
+2. Speak in Burmese. Text appears as you talk. Pause for about two seconds or tap the waveform to finish.
+3. Tap the copy icon beside the finished text, then paste it wherever you want to write.
 
-To verify both MBoard buttons, run the MSpeech UI tests on a simulator without MBoard using `TEST_RUNNER_MSPEECH_EXPECT_MBOARD=absent` in the environment of `xcodebuild test`. Install a compatible MBoard on the same simulator and rerun with `TEST_RUNNER_MSPEECH_EXPECT_MBOARD=installed`. The main screen should switch from the download link to dictation. The Info screen offers the download link in both cases.
+You can record up to 20 seconds at a time. Your latest phrase appears first, with earlier phrases grouped by day. Open a phrase’s menu to delete it. To delete everything, open **Info → Clear History** and confirm.
 
-Keep the build number fixed during local development. Assign a new build number when preparing the next upload to App Store Connect.
+## Voice typing with MBoard
 
-On a fresh checkout, run `./Scripts/prepare-assets.sh` on a Mac to restore the pinned model and runtime. Open **BurmeseSpeech.xcodeproj**, select the **BurmeseSpeech** scheme and run on an iPhone or simulator. For a physical device, select your development team under **Signing & Capabilities**. The app uses the bundle ID `com.eimg.burmesespeech`.
+With MBoard 0.2.0 or later, you can speak directly into a message or note. If MSpeech shows **MBoard ရယူရန်** below the recorder, tap it to open MBoard’s App Store page. With MBoard 0.1.5, use Copy and Paste to move a phrase from MSpeech into your message.
 
-For the test target, run `./Scripts/prepare-assets.sh --tests` to fetch the upstream test clip. Choose **Product → Test** on an iPhone simulator running iOS 17 or later. The test bundle contains the upstream sample clip for verifying pause detection, inference, and text persistence. On a phone, test a normal pause, manual stop, microphone permission and dictation in airplane mode.
+1. In **Settings → General → Keyboard → Keyboards**, add **MBoard**, then open its entry and turn on **Allow Full Access**.
+2. In MSpeech, tap **MBoard တွင် အသံဖြင့် စာရိုက်ရန်** below the recorder.
+3. Return to your text field, select **MBoard** with the globe key, and tap the keyboard microphone. Speak, then pause to insert the phrase.
 
-## Components
+Keyboard phrases stay out of MSpeech history. Close the session banner in MSpeech when you’re done, or let it close after two idle minutes. [MBoard keyboard guide](https://github.com/eimg/mboard#enable-mboard)
 
-- [Freococo Burmese ASR](https://huggingface.co/freococo/myanmar_asr/tree/e40d48e354f6ee1b8e15e4fc513cfba7d624e80a) and [ONNX export](https://huggingface.co/thura2/freococo-myanmar-asr-onnx/tree/e5041e673745d9fcd62872710820c22d8ccb9307). The app downsamples mono input to 16 kHz and joins the recognized Burmese syllables.
-- [Microsoft ONNX Runtime 1.24.2](https://www.nuget.org/packages/Microsoft.ML.OnnxRuntime/1.24.2). The model and runtime ship with the app. See Resources for licenses and third-party notices.
+On iOS 18 or later, you can also start a session with **Dictate with MBoard** in Shortcuts. Allow microphone access in MSpeech first and turn on Live Activities.
 
-## Privacy, support and credits
+## Support and privacy
 
-The information button in MSpeech opens an English information screen with the offline English edition of the [privacy policy](PRIVACY.md), [credits and licenses](THIRD_PARTY_NOTICES.md), and [support contacts](SUPPORT.md). [App Store listing information](APP_STORE.md) includes the public support and privacy URLs.
+- [Support and contact](SUPPORT.md)
+- [Privacy policy · ကိုယ်ရေးအချက်အလက် မူဝါဒ](PRIVACY.md)
+- [Report an issue](https://github.com/eimg/mspeech/issues)
+- [Building and testing MSpeech](CONTRIBUTING.md)
+- [MIT license for MSpeech’s original code and documentation](LICENSE) and [third-party credits and licenses](THIRD_PARTY_NOTICES.md)

@@ -8,7 +8,7 @@
 | Apple ID / SKU | 6842864203 / com.eimg.burmesespeech |
 | Version and build | 0.1 (2) |
 | Subtitle | Offline Burmese dictation |
-| Category | Productivity |
+| Category | Utilities |
 | Price | Free |
 | Keywords | Myanmar,voice,speech to text,transcription,notes,keyboard |
 | Privacy policy URL | https://github.com/eimg/mspeech/blob/main/PRIVACY.md |

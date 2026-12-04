@@ -9,4 +9,4 @@
 
 The pinned dependency URLs and checksums are in [the asset setup script](Scripts/prepare-assets.sh). The speech model and runtime are bundled in the installed app. Training recordings are not bundled. The upstream example recording is fetched separately for developer tests and is excluded from the public source tree and shipping app. The model license statement does not establish a separate grant covering that recording.
 
-MSpeech’s original application code and documentation are copyright © 2026 MSpeech contributors. The licenses above apply to their respective resources.
+MSpeech’s original application code and documentation are copyright © 2026 MSpeech contributors and are released under the [MIT License](LICENSE). The licenses above apply to their respective resources.
