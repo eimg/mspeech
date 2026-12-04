@@ -11,13 +11,13 @@
 | Category | Productivity |
 | Price | Free |
 | Keywords | Myanmar,voice,speech to text,transcription,notes,keyboard |
-| Privacy policy URL | https://github.com/eimg/MSpeech/blob/main/PRIVACY.md |
-| Support URL | https://github.com/eimg/MSpeech/blob/main/SUPPORT.md |
+| Privacy policy URL | https://github.com/eimg/mspeech/blob/main/PRIVACY.md |
+| Support URL | https://github.com/eimg/mspeech/blob/main/SUPPORT.md |
 | Support email | eimg@fairwayweb.com |
 
 ## Maintaining the public links
 
-The public eimg/MSpeech repository hosts support documents, privacy, credits and the issue tracker. Publish policy or support updates there alongside the corresponding local changes. Keep the public privacy text identical to the copy bundled in the app. The private iOS source repository is eimg/MSpeech-iOS.
+The public [mspeech repository](https://github.com/eimg/mspeech) hosts the app source, support documents, privacy policy, credits and issue tracker. The app bundles the privacy policy from this repository. When the policy changes, update the document here and rebuild the app.
 
 ## Description
 

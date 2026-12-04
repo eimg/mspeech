@@ -7,7 +7,7 @@ struct AppInformation: View {
     @State private var clearFailed = false
     @Environment(\.dismiss) private var dismiss
     private let email = "eimg@fairwayweb.com"
-    private let issues = URL(string: "https://github.com/eimg/MSpeech/issues")!
+    private let issues = URL(string: "https://github.com/eimg/mspeech/issues")!
     @State private var copiedEmail = false
     @ScaledMetric(relativeTo: .body) private var instructionLineSpacing: CGFloat = 10
 

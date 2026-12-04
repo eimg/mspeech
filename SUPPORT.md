@@ -6,7 +6,7 @@ To dictate into MBoard, enable Full Access for the keyboard, start an MBoard ses
 
 **Private support** — [eimg@fairwayweb.com](mailto:eimg@fairwayweb.com)
 
-**Public bug reports and feature requests** — [Open an MSpeech issue](https://github.com/eimg/MSpeech/issues/new) or [browse existing issues](https://github.com/eimg/MSpeech/issues).
+**Public bug reports and feature requests** — [Open an MSpeech issue](https://github.com/eimg/mspeech/issues/new) or [browse existing issues](https://github.com/eimg/mspeech/issues).
 
 For a bug report, include the MSpeech version and build from the in-app information screen, your device model, iOS or iPadOS version, and the steps to reproduce it. Use invented Burmese phrases for examples. Anyone can read a public issue.
 
