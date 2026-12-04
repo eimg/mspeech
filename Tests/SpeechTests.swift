@@ -99,6 +99,22 @@ final class SpeechTests: XCTestCase {
         XCTAssertEqual(reads, stopped)
     }
 
+    func testBriefHesitationKeepsListeningAndSpeechRestartsSilenceTimer() {
+        for rate in [16_000, 48_000] {
+            let capture = SpeechCapture(rate: Double(rate))
+            func append(milliseconds: Int, amplitude: Float) -> Bool {
+                let samples = Array(repeating: amplitude, count: rate * milliseconds / 1000)
+                return samples.withUnsafeBufferPointer { capture.append($0.baseAddress!, count: $0.count) }
+            }
+            XCTAssertFalse(append(milliseconds: 200, amplitude: 0.08))
+            XCTAssertFalse(append(milliseconds: 1500, amplitude: 0))
+            XCTAssertFalse(append(milliseconds: 200, amplitude: 0.08))
+            XCTAssertFalse(append(milliseconds: 1690, amplitude: 0))
+            XCTAssertTrue(append(milliseconds: 10, amplitude: 0))
+            XCTAssertFalse(append(milliseconds: 100, amplitude: 0))
+        }
+    }
+
     func testSilenceProducesNoRecording() {
         let capture = SpeechCapture(rate: 16_000)
         let silence = Array(repeating: Float.zero, count: 16_000)

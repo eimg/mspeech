@@ -33,7 +33,7 @@ final class SpeechCapture: @unchecked Sendable {
         }
         let quiet = samples.count - lastVoice
         let hasVoice = Double(voicedFrames) >= rate * 0.12
-        let finishedPhrase = hasVoice && Double(quiet) >= rate * 1.35
+        let finishedPhrase = hasVoice && Double(quiet) >= rate * 1.7
         let stillWaiting = !hasVoice && Double(samples.count) >= rate * 6
         ended = finishedPhrase || stillWaiting || samples.count >= Int(rate * 20)
         return ended
