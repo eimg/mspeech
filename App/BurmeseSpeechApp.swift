@@ -30,33 +30,18 @@ private struct DictationView: View {
                     .accessibilityHidden(true)
                 Text(verbatim: "MSpeech").font(.title2.bold()).accessibilityAddTraits(.isHeader)
                 Spacer()
+                keyboardSessionButton
                 Button { showingInformation = true } label: {
                     Label("About MSpeech", systemImage: "info").labelStyle(.iconOnly)
                 }.nativeActionButton().accessibilityIdentifier("appInformation")
                     .disabled(session.phase != .ready)
             }.padding(.horizontal, 24).padding(.vertical, 16)
-            if session.phase == .ready {
-                VStack(spacing: 4) {
-                    Button {
-                        if keyboard.active { keyboard.end() } else { Task { await keyboard.start() } }
-                    } label: {
-                        Label(keyboard.active ? "End MBoard session" : "Start MBoard session",
-                              systemImage: keyboard.active ? "stop.circle" : "keyboard")
-                    }.disabled(keyboard.starting).accessibilityIdentifier("keyboardSession")
-                    if keyboard.active {
-                        Text("Microphone active. Return to your text field and tap MBoard’s mic. Ends after two minutes of inactivity.")
-                            .font(.footnote).multilineTextAlignment(.center)
-                    } else if let message = keyboard.message {
-                        Text(message).font(.footnote)
-                    }
-                }.padding(.horizontal).frame(maxWidth: .infinity)
-            }
             if session.entries.isEmpty && session.unsaved == nil && !showingDictation {
                 GeometryReader { geometry in
                     ScrollView {
                     VStack(spacing: 16) {
                         Spacer(minLength: 24)
-                        recordButton(compact: false)
+                        dictationControl(compact: false)
                             .padding(.top, 34)
                         feedback
                         Spacer(minLength: 24)
@@ -85,7 +70,7 @@ private struct DictationView: View {
                     if session.phase == .recording {
                         RecordingFeedback(readLevel: session.takeMeterLevel, reduceMotion: reduceMotion)
                     }
-                    recordButton(compact: true)
+                    dictationControl(compact: true)
                 }.padding(.horizontal, 24).padding(.vertical, 12)
             }
         }.frame(maxWidth: 640, maxHeight: .infinity)
@@ -100,6 +85,51 @@ private struct DictationView: View {
         .onChange(of: session.message) { if let text = $0 { UIAccessibility.post(notification: .announcement, argument: text) } }
         .onChange(of: session.entries.first?.id) { _ in
             if let text = session.entries.first?.text { UIAccessibility.post(notification: .announcement, argument: text) }
+        }
+    }
+
+    private var keyboardSessionButton: some View {
+        Button {
+            if keyboard.active { keyboard.end() } else { Task { await keyboard.start() } }
+        } label: {
+            ViewThatFits(in: .horizontal) {
+                Label("MBoard", systemImage: keyboard.active ? "stop.fill" : "keyboard")
+                    .labelStyle(.titleAndIcon).fixedSize()
+                Image(systemName: keyboard.active ? "stop.fill" : "keyboard")
+            }
+        }
+        .buttonStyle(.bordered).buttonBorderShape(.capsule).controlSize(.regular)
+        .font(.subheadline.weight(.medium))
+        .frame(minHeight: 44)
+        .disabled(keyboard.starting || session.phase != .ready)
+        .accessibilityLabel(keyboard.active ? "MBoard မိုက်ခရိုဖုန်း ပိတ်ရန်" : "MBoard မိုက်ခရိုဖုန်း ဖွင့်ရန်")
+        .accessibilityIdentifier("keyboardSession")
+    }
+
+    @ViewBuilder private func dictationControl(compact: Bool) -> some View {
+        if keyboard.active || keyboard.starting {
+            VStack(spacing: 8) {
+                if keyboard.starting {
+                    ProgressView().tint(blue)
+                    Text("MBoard မိုက်ခရိုဖုန်း ဖွင့်နေသည်…").font(.headline)
+                } else {
+                    Label {
+                        Text("MBoard မိုက်ခရိုဖုန်း ဖွင့်ထားသည်").font(.headline)
+                    } icon: {
+                        Image(systemName: "mic.fill").foregroundStyle(.red)
+                    }
+                    Text("စာရိုက်နေသည့်နေရာသို့ ပြန်သွားပြီး MBoard ရှိ မိုက်ခရိုဖုန်းကို နှိပ်ပါ။ နှစ်မိနစ် အသုံးမပြုပါက အလိုအလျောက် ပိတ်ပါမည်။")
+                        .font(.subheadline).foregroundStyle(.secondary).lineSpacing(4)
+                }
+            }
+            .multilineTextAlignment(.center).padding(.horizontal, 16)
+            .accessibilityElement(children: .combine)
+        } else {
+            recordButton(compact: compact)
+            if session.phase == .ready, let message = keyboard.message {
+                Text(message).font(.footnote).foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center).padding(.horizontal)
+            }
         }
     }
 
