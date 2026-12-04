@@ -86,15 +86,22 @@ private struct DictationView: View {
     }
 
     private var history: some View {
-        List {
-            if let pending = session.unsaved { row(pending, saved: false) }
-            ForEach(TranscriptDay.grouped(session.entries, calendar: historyCalendar)) { day in
+        let latest = session.unsaved ?? session.entries.first
+        let previous = session.unsaved == nil ? Array(session.entries.dropFirst()) : session.entries
+        let days = TranscriptDay.grouped(previous, calendar: historyCalendar)
+        return List {
+            if let latest {
+                row(latest, saved: session.unsaved == nil, latest: true)
+                    .listRowSeparator(.hidden)
+            }
+            ForEach(days) { day in
                 Section {
                     ForEach(day.entries) { entry in
                         row(entry, saved: true)
                     }
                 } header: {
                     Text(day.date, format: historyFormat(date: .long, time: .omitted))
+                        .padding(.top, day.id == days.first?.id ? 12 : 0)
                         .accessibilityAddTraits(.isHeader)
                 }
             }
@@ -112,38 +119,31 @@ private struct DictationView: View {
                          calendar: historyCalendar, timeZone: timeZone)
     }
 
-    private func row(_ entry: SavedTranscript, saved: Bool) -> some View {
-        VStack(alignment: .leading, spacing: 5) {
+    private func row(_ entry: SavedTranscript, saved: Bool, latest: Bool = false) -> some View {
+        VStack(alignment: .leading, spacing: 16) {
             HStack {
-                Text(entry.created, format: historyFormat(date: .omitted, time: .shortened)).font(.footnote).foregroundStyle(.secondary)
+                Text(entry.created, format: historyFormat(date: latest ? .abbreviated : .omitted, time: .shortened))
+                    .font(.footnote).foregroundStyle(.secondary)
                 Spacer()
-                Button {
+                TranscriptActionButton(symbol: copied == entry.id ? "checkmark" : "doc.on.doc",
+                                       label: copied == entry.id ? "ကူးယူပြီးပါပြီ" : "စာကို ကူးယူရန်") {
                     UIPasteboard.general.string = entry.text
                     copied = entry.id
-                } label: {
-                    Label(copied == entry.id ? "ကူးယူပြီးပါပြီ" : "စာကို ကူးယူရန်",
-                          systemImage: copied == entry.id ? "checkmark" : "doc.on.doc")
-                        .labelStyle(.iconOnly)
-                }.nativeActionButton()
+                }
+                .frame(width: 44, height: 44)
                 .task(id: copied) {
                     guard copied == entry.id else { return }
                     try? await Task.sleep(nanoseconds: 1_600_000_000)
                     if !Task.isCancelled, copied == entry.id { copied = nil }
                 }
                 if saved {
-                    Menu {
-                        Button(role: .destructive) { session.delete(entry) } label: {
-                            Label("Delete", systemImage: "trash")
-                        }
-                    } label: {
-                        Label("နောက်ထပ် လုပ်ဆောင်ချက်များ", systemImage: "ellipsis").labelStyle(.iconOnly)
+                    TranscriptActionButton(symbol: "ellipsis", label: "နောက်ထပ် လုပ်ဆောင်ချက်များ", showsMenu: true) {
+                        session.delete(entry)
                     }
-                    .menuStyle(.button)
-                    .menuIndicator(.hidden)
-                    .nativeActionButton()
+                    .frame(width: 44, height: 44)
                 }
             }
-            Text(entry.text).font(.title3).lineSpacing(transcriptLineSpacing)
+            Text(entry.text).font(latest ? .title2.weight(.medium) : .body).lineSpacing(transcriptLineSpacing)
                 .fixedSize(horizontal: false, vertical: true).textSelection(.enabled)
                 .frame(maxWidth: .infinity, alignment: .leading).accessibilityIdentifier("transcript")
         }.padding(.bottom, 12)
@@ -212,6 +212,66 @@ private extension View {
         } else {
             self.buttonStyle(.bordered).buttonBorderShape(.capsule).controlSize(.large)
         }
+    }
+}
+
+/// Both actions use the same system button face inside a larger tap target.
+private struct TranscriptActionButton: UIViewRepresentable {
+    let symbol: String
+    let label: String
+    var showsMenu = false
+    let action: () -> Void
+
+    final class RowButton: UIButton {
+        private var tapBounds: CGRect { bounds.insetBy(dx: -6, dy: -6) }
+
+        override func point(inside point: CGPoint, with event: UIEvent?) -> Bool {
+            tapBounds.contains(point)
+        }
+
+        override var accessibilityFrame: CGRect {
+            get { UIAccessibility.convertToScreenCoordinates(tapBounds, in: self) }
+            set { super.accessibilityFrame = newValue }
+        }
+    }
+
+    final class Container: UIView {
+        let button = RowButton(type: .system)
+        var perform: () -> Void = {}
+
+        override func layoutSubviews() {
+            super.layoutSubviews()
+            button.bounds.size = CGSize(width: 32, height: 32)
+            button.center = CGPoint(x: bounds.midX, y: bounds.midY)
+        }
+    }
+
+    func makeUIView(context: Context) -> Container {
+        let container = Container()
+        let button = container.button
+        var config: UIButton.Configuration
+        if #available(iOS 26, *) { config = .glass() } else { config = .tinted() }
+        config.cornerStyle = .capsule
+        config.contentInsets = .zero
+        config.preferredSymbolConfigurationForImage = UIImage.SymbolConfiguration(pointSize: 14, weight: .medium)
+        button.configuration = config
+        button.tintColor = .systemBlue
+        container.addSubview(button)
+        let handler: UIActionHandler = { [weak container] _ in container?.perform() }
+        if showsMenu {
+            button.menu = UIMenu(children: [UIAction(title: "Delete", image: UIImage(systemName: "trash"),
+                                                     attributes: .destructive, handler: handler)])
+            button.showsMenuAsPrimaryAction = true
+        } else {
+            button.addAction(UIAction(handler: handler), for: .primaryActionTriggered)
+        }
+        return container
+    }
+
+    func updateUIView(_ container: Container, context: Context) {
+        container.perform = action
+        container.button.configuration?.image = UIImage(systemName: symbol)
+        container.button.accessibilityLabel = label
     }
 }
 
