@@ -10,6 +10,10 @@
 
 ပြောင်းပြီးသော စာသား၊ ရက်စွဲ၊ အချိန်နှင့် စာတစ်ခုချင်းစီ၏ အမှတ်အသားကို အက်ပ်ထဲတွင် သိမ်းထားပါသည်။ အမှိုက်ပုံးကို နှိပ်၍ စာတစ်ခုချင်းစီကို ဖျက်နိုင်ပါသည်။ သင့်စက်၏ အရန်သိမ်းဆည်းမှု ဆက်တင်အလိုက် စာများကို စက်အရန်မိတ္တူတွင် ထည့်သွင်းနိုင်ပါသည်။
 
+## MBoard ဖြင့် အသံသုံးခြင်း
+
+MBoard session ကို ဖွင့်ချိန်တွင် မိုက်ခရိုဖုန်း အသုံးပြုပါသည်။ စကားစုတစ်ခုကို စတင်မှသာ အသံကို စာပြောင်းပါသည်။ စာကြမ်းနှင့် နောက်ဆုံးစာကို စက်ပေါ်ရှိ MBoard နှင့်သာ မျှဝေပြီး မှတ်တမ်းတွင် မသိမ်းပါ။ စကားစုအသစ် မစဘဲ နှစ်မိနစ်ကြာလျှင် သို့မဟုတ် End MBoard session ကို နှိပ်လျှင် ရပ်ပါသည်။
+
 ## ကူးယူခြင်းနှင့် ခွင့်ပြုချက်
 
 ကူးယူရန် ခလုတ်ကို နှိပ်လျှင် ထိုစာသားကို စနစ်၏ ကလစ်ဘုတ်သို့ ကူးယူပါသည်။ ကူးယူပြီးသော စာကို အခြားအက်ပ်တွင် ကူးထည့်နိုင်ပါသည်။ မိုက်ခရိုဖုန်း အသုံးပြုခွင့်ကို စက်၏ ဆက်တင်တွင် အချိန်မရွေး ပိတ်နိုင်ပါသည်။
@@ -26,7 +30,11 @@ Effective December 4, 2026
 
 ## Dictation and saved text
 
-MSpeech transcribes speech entirely on your device. Tapping the microphone starts capture after you grant permission. Audio is held in memory during recognition and discarded afterward. The app saves each successful transcript with its date, time and a local identifier. For optional English Mix suggestions, Apple’s on-device speech recognizer processes the same audio locally. Setup may download an English language model. MSpeech does not transmit audio or transcripts to the developer, a speech provider or MBoard.
+MSpeech transcribes speech entirely on your device. Tapping the microphone starts capture after you grant permission. Audio is held in memory during recognition and discarded afterward. In standalone mode, the app saves each successful transcript with its date, time and a local identifier. For optional English Mix suggestions, Apple’s on-device speech recognizer processes the same audio locally. Setup may download an English language model. MSpeech does not transmit audio or transcripts to the developer or a speech provider.
+
+## Optional MBoard keyboard session
+
+When you start an MBoard session or the recording shortcut, the microphone stays active until you end the session, an interruption occurs or two minutes pass without a new phrase. Between phrases MSpeech discards the input. Only a requested phrase is recognized. MSpeech shares its draft and final text with MBoard in a device-local protected cache excluded from backups. MBoard sends phrase commands without the surrounding text. Keyboard phrases stay out of transcript history. Insertion consumes the result. A new phrase replaces the old result. Ending the session or relaunching MSpeech clears any remaining session cache.
 
 ## Your controls
 

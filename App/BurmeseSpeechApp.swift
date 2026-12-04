@@ -3,11 +3,12 @@ import UIKit
 
 @main
 struct BurmeseSpeechApp: App {
-    @StateObject private var session = RecordingSession()
+    @StateObject private var session = RecordingSession.shared
     var body: some Scene { WindowGroup { DictationView(session: session) } }
 }
 
 private struct DictationView: View {
+    @StateObject private var keyboard = KeyboardDictation.shared
     @ObservedObject var session: RecordingSession
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.openURL) private var openURL
@@ -34,6 +35,22 @@ private struct DictationView: View {
                 }.nativeActionButton().accessibilityIdentifier("appInformation")
                     .disabled(session.phase != .ready)
             }.padding(.horizontal, 24).padding(.vertical, 16)
+            if session.phase == .ready {
+                VStack(spacing: 4) {
+                    Button {
+                        if keyboard.active { keyboard.end() } else { Task { await keyboard.start() } }
+                    } label: {
+                        Label(keyboard.active ? "End MBoard session" : "Start MBoard session",
+                              systemImage: keyboard.active ? "stop.circle" : "keyboard")
+                    }.disabled(keyboard.starting).accessibilityIdentifier("keyboardSession")
+                    if keyboard.active {
+                        Text("Microphone active. Return to your text field and tap MBoard’s mic. Ends after two minutes of inactivity.")
+                            .font(.footnote).multilineTextAlignment(.center)
+                    } else if let message = keyboard.message {
+                        Text(message).font(.footnote)
+                    }
+                }.padding(.horizontal).frame(maxWidth: .infinity)
+            }
             if session.entries.isEmpty && session.unsaved == nil && !showingDictation {
                 GeometryReader { geometry in
                     ScrollView {
@@ -76,7 +93,10 @@ private struct DictationView: View {
         .task { await session.refreshEnglish() }
         .sheet(isPresented: $showingInformation) { AppInformation(session: session) }
         .onChange(of: scenePhase) { phase in
-            if phase == .background { session.backgrounded() }
+            if phase == .background {
+                session.backgrounded()
+                if keyboard.starting { keyboard.end() }
+            }
             if phase == .active { Task { await session.refreshEnglish() } }
         }
         .onChange(of: session.message) { if let text = $0 { UIAccessibility.post(notification: .announcement, argument: text) } }
@@ -225,7 +245,7 @@ private struct DictationView: View {
                     Text(label).font(.title2.bold()).foregroundStyle(.primary)
                 }
             }
-        }.buttonStyle(.plain).disabled(busy || session.unsaved != nil)
+        }.buttonStyle(.plain).disabled(busy || session.unsaved != nil || keyboard.active || keyboard.starting)
         .accessibilityIdentifier("record")
         .accessibilityLabel(listening ? "အသံသွင်းခြင်း ရပ်ရန်" : label)
     }

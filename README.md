@@ -8,7 +8,9 @@ MSpeech saves the Burmese result first. If Apple’s on-device English recogniti
 
 ## Develop alongside MBoard
 
-Keep the `MSpeech` and `mboard` checkouts side by side. MSpeech owns recording, recognition and transcript history. MBoard owns the keyboard and its setup guidance. For the current handoff, copy a transcript in MSpeech and paste it into the destination field. Each app works independently and has its own release cycle. When the handoff changes, update both READMEs and test the corresponding app versions together. [MBoard project](https://github.com/eimg/mboard)
+Keep the `MSpeech` and `mboard` checkouts side by side. MSpeech owns recording, recognition and transcript history. MBoard owns the keyboard and its setup guidance. Enable Full Access for MBoard, choose **Start MBoard session** in MSpeech, allow the microphone and return to the destination field. Tap the keyboard mic to dictate. The draft appears in the suggestion strip and a pause or Stop inserts the finished phrase. End the session in MSpeech or let it expire after two idle minutes. Older keyboards can still use Copy and Paste. Keyboard phrases are temporary and stay out of MSpeech history.
+
+On iOS 18+, **Dictate with MBoard** is also available in Shortcuts for use with the Action button or a Run Shortcut control. Set up microphone permission in MSpeech first and enable Live Activities. On device, sign the app and Live Activity extension with the same team as MBoard and provision the dedicated App Group `group.com.eimg.mboard.dictation` for the two apps and the keyboard. Test starting from a closed app, audio interruptions, locking the device, and insertion in Messages on a physical iPhone. Each app works independently and has its own release cycle. When the handoff changes, update both READMEs and test the corresponding app versions together. [MBoard project](https://github.com/eimg/mboard)
 
 ## Build and test
 

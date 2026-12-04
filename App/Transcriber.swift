@@ -51,6 +51,7 @@ struct Utterance {
 }
 
 actor Transcriber {
+    static let shared = Transcriber()
     private var model: Recognizer?
     private var vocabulary: [Int: String] = [:]
 

@@ -4,6 +4,40 @@ import SwiftUI
 @testable import BurmeseSpeech
 
 final class SpeechTests: XCTestCase {
+    @MainActor func testKeyboardPhrasePublishesDraftAndOneFinalFromSampleAudio() async throws {
+        let bridge = DictationBridge(directory: FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString))
+        let keyboard = KeyboardDictation(bridge: bridge)
+        try bridge.prepare()
+        keyboard.beginSession()
+        defer { keyboard.end() }
+        let audio = try AVAudioFile(forReading: XCTUnwrap(Bundle(for: Self.self).url(forResource: "example", withExtension: "mp3")))
+        let buffer = try XCTUnwrap(AVAudioPCMBuffer(pcmFormat: audio.processingFormat, frameCapacity: UInt32(audio.length)))
+        try audio.read(into: buffer)
+        let samples = try XCTUnwrap(buffer.floatChannelData?[0])
+        let capture = SpeechCapture(rate: audio.processingFormat.sampleRate)
+        let id = UUID()
+        keyboard.listen(capture, id: id)
+        let first = Int(audio.processingFormat.sampleRate * 1.5)
+        XCTAssertFalse(capture.append(samples, count: first))
+        let deadline = ContinuousClock.now.advanced(by: .seconds(15))
+        while bridge.state()?.preview.isEmpty == true && ContinuousClock.now < deadline {
+            try await Task.sleep(nanoseconds: 50_000_000)
+        }
+        XCTAssertTrue(try XCTUnwrap(bridge.state()?.preview).hasPrefix("စစ်ကောင်စီ"))
+        XCTAssertFalse(bridge.hasResult(id))
+        _ = capture.append(samples.advanced(by: first), count: Int(buffer.frameLength) - first)
+        let session = try XCTUnwrap(bridge.state()?.session)
+        try bridge.send(.init(session: session, id: id, previousPhrase: id, action: .stop, issued: Date()))
+        keyboard.receive()
+        let finalDeadline = ContinuousClock.now.advanced(by: .seconds(15))
+        while bridge.state()?.phase != .finished && ContinuousClock.now < finalDeadline {
+            try await Task.sleep(nanoseconds: 50_000_000)
+        }
+        XCTAssertTrue(try XCTUnwrap(bridge.take(id)).hasPrefix("စစ်ကောင်စီ"))
+        XCTAssertNil(bridge.take(id))
+        XCTAssertEqual(bridge.state()?.phase, .finished)
+    }
+
     @MainActor func testPhraseEndsOnPauseAndSavesOnlyTextAcrossLaunches() async throws {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: directory) }

@@ -3,6 +3,8 @@ import SwiftUI
 
 @MainActor
 final class RecordingSession: ObservableObject {
+    static let shared = RecordingSession()
+
     enum Phase { case ready, requesting, recording, transcribing }
     @Published private(set) var phase = Phase.ready
     @Published private(set) var entries: [SavedTranscript] = []
@@ -16,7 +18,7 @@ final class RecordingSession: ObservableObject {
     @Published private(set) var englishState = EnglishSpeech.Readiness.checking
     private var englishStatusRequest = UUID()
     private var mixTask: Task<Void, Never>?
-    private let transcriber = Transcriber()
+    private let transcriber = Transcriber.shared
     private let store: TranscriptStore
     private var engine: AVAudioEngine?
     private var capture: SpeechCapture?
