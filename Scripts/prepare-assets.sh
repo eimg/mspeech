@@ -29,4 +29,13 @@ if ! { [ -f "$framework/Info.plist" ] &&
     unzip -p "$scratch/runtime.nupkg" runtimes/ios/native/onnxruntime.xcframework.zip > "$scratch/runtime.zip"
     ditto -x -k "$scratch/runtime.zip" Vendor
 fi
+if [ "${1:-}" = "--tests" ]; then
+    fixture=Tests/example.mp3
+    fixture_sha=95a05898f25ec3e5a150710efe4c4032f678b6367c1236645ea057238bb3a140
+    if ! matches "$fixture" "$fixture_sha"; then
+        curl --fail --location --retry 2 https://huggingface.co/freococo/myanmar_asr/resolve/e40d48e354f6ee1b8e15e4fc513cfba7d624e80a/example.mp3 -o "$scratch/example.mp3"
+        matches "$scratch/example.mp3" "$fixture_sha" || { echo "Sample checksum mismatch" >&2; exit 1; }
+        mv "$scratch/example.mp3" "$fixture"
+    fi
+fi
 echo "MSpeech assets are ready."

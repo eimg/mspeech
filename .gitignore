@@ -8,3 +8,4 @@ DerivedData/
 *.mobileprovision
 /Resources/freococo.onnx
 /Vendor/onnxruntime.xcframework/
+/Tests/example.mp3

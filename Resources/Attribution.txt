@@ -4,3 +4,5 @@ https://huggingface.co/thura2/freococo-myanmar-asr-onnx
 Model and vocabulary distributed under Apache License 2.0.
 ONNX Runtime © Microsoft Corporation. Distributed under the MIT license.
 See Model-LICENSE.txt, Runtime-LICENSE.txt and Runtime-Notices.txt.
+
+The MSpeech mark adapts the MBoard logo by MBoard contributors and adds a waveform. The original MIT license is included in MBoard-LICENSE.txt.

@@ -13,6 +13,8 @@ private struct DictationView: View {
     @Environment(\.openURL) private var openURL
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.timeZone) private var timeZone
+    @State private var showingInformation = false
+    @ScaledMetric(relativeTo: .title3) private var transcriptLineSpacing: CGFloat = 12
     @State private var copied: UUID?
     @ScaledMetric private var markSize = 42.0
     private let blue = Color(uiColor: .systemBlue)
@@ -26,6 +28,11 @@ private struct DictationView: View {
                     .clipShape(RoundedRectangle(cornerRadius: markSize * 0.24))
                     .accessibilityHidden(true)
                 Text(verbatim: "MSpeech").font(.title2.bold()).accessibilityAddTraits(.isHeader)
+                Spacer()
+                Button { showingInformation = true } label: {
+                    Image(systemName: "info.circle").font(.title3).frame(width: 44, height: 44)
+                }.accessibilityLabel("MSpeech အကြောင်း").accessibilityIdentifier("appInformation")
+                    .disabled(session.phase != .ready)
             }.padding(.horizontal, 24).padding(.vertical, 16)
             if session.entries.isEmpty && session.unsaved == nil {
                 GeometryReader { geometry in
@@ -73,6 +80,7 @@ private struct DictationView: View {
             }
         }.frame(maxWidth: 640, maxHeight: .infinity)
         .frame(maxWidth: .infinity).tint(blue)
+        .sheet(isPresented: $showingInformation) { AppInformation() }
         .onChange(of: scenePhase) { if $0 == .background { session.backgrounded() } }
         .onChange(of: session.message) { if let text = $0 { UIAccessibility.post(notification: .announcement, argument: text) } }
         .onChange(of: session.entries.first?.id) { _ in
@@ -114,7 +122,8 @@ private struct DictationView: View {
                     }.buttonStyle(.borderless).tint(.red).accessibilityLabel("စာကို ဖျက်ရန်")
                 }
             }
-            Text(entry.text).font(.title3).lineSpacing(6).textSelection(.enabled)
+            Text(entry.text).font(.title3).lineSpacing(transcriptLineSpacing)
+                .fixedSize(horizontal: false, vertical: true).textSelection(.enabled)
                 .frame(maxWidth: .infinity, alignment: .leading).accessibilityIdentifier("transcript")
         }.padding(.bottom, 12)
     }

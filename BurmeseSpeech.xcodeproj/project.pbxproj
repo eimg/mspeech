@@ -8,13 +8,16 @@
 
 /* Begin PBXBuildFile section */
 		0E0D59A4C507352BFF104812 /* Runtime-Notices.txt in Resources */ = {isa = PBXBuildFile; fileRef = 3A4638C7AABDACD0498BBDEB /* Runtime-Notices.txt */; };
+		0F8AAFE5AB14BDE57DECB960 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 032FCCDC77068A1617A4F140 /* PrivacyInfo.xcprivacy */; };
 		1298573029A08C4C5A473B4B /* TranscriptStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9314F6B413F650B154FB04CC /* TranscriptStore.swift */; };
 		14F212E5182EF4C10EFCCAEF /* RecordingSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D0C06346DE354AFCC507016 /* RecordingSession.swift */; };
+		1A39BF8A83C37C9F952F3F7E /* MBoard-LICENSE.txt in Resources */ = {isa = PBXBuildFile; fileRef = 8B07E14136F8A7DF10A1BA5C /* MBoard-LICENSE.txt */; };
 		1BB5763B6FB7F1373A74EF3F /* SpeechTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 53D1EC5BA4BBD4C9E6904ADB /* SpeechTests.swift */; };
 		38455603E3EA4B0A044A3EF8 /* onnxruntime.xcframework in Frameworks */ = {isa = PBXBuildFile; fileRef = 2E3B73E644DDCF40BDD745DC /* onnxruntime.xcframework */; };
 		4355902ADA1755498BC93819 /* example.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = E59D419D9DF755029E464CEE /* example.mp3 */; };
 		51F729060416771278509146 /* MSpeechIcon.icon in Resources */ = {isa = PBXBuildFile; fileRef = 8DB51A437AA26945CF57AB95 /* MSpeechIcon.icon */; };
 		5A763FCA9901CCD08BBA9C4B /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = F315765A8D58522D0A74FF69 /* Foundation.framework */; };
+		646EDB05D0212B6594C54F68 /* AppInformation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 75A6D4BF2B43C4D470898D67 /* AppInformation.swift */; };
 		72B66251013E4A15725F5412 /* vocab.json in Resources */ = {isa = PBXBuildFile; fileRef = 026A7BC41F0352F16E356D19 /* vocab.json */; };
 		77BD472E90A89F8E38DEC6D6 /* freococo.onnx in Resources */ = {isa = PBXBuildFile; fileRef = D713B4F78E66BB1DF28A87B5 /* freococo.onnx */; };
 		7BCCC8ABA65424AB69C20BF5 /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = F315765A8D58522D0A74FF69 /* Foundation.framework */; };
@@ -26,6 +29,7 @@
 		D9173CB74141CBF259BA8DB8 /* Attribution.txt in Resources */ = {isa = PBXBuildFile; fileRef = 3E22B8D885F45971A9470FD6 /* Attribution.txt */; };
 		DA50D0326CDF6855CF0C707A /* Recognizer.mm in Sources */ = {isa = PBXBuildFile; fileRef = 072FE79E40D432C27B519173 /* Recognizer.mm */; };
 		DA822F9DB2C2851BC9D36D34 /* BurmeseSpeechApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9E9CBB8D14A0BE408CAAE9A2 /* BurmeseSpeechApp.swift */; };
+		DE0CB5DA20D29318552AA38E /* PRIVACY.md in Resources */ = {isa = PBXBuildFile; fileRef = A17F39541E77B112C57D2826 /* PRIVACY.md */; };
 		DF147A07F43906C33A20DF32 /* Transcriber.swift in Sources */ = {isa = PBXBuildFile; fileRef = 391F2CC3B04F711B63E149AF /* Transcriber.swift */; };
 		F13AB34567B82B2FA1D1CDC4 /* SpeechCapture.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3B9256B83F97740A395941EF /* SpeechCapture.swift */; };
 /* End PBXBuildFile section */
@@ -49,6 +53,7 @@
 
 /* Begin PBXFileReference section */
 		026A7BC41F0352F16E356D19 /* vocab.json */ = {isa = PBXFileReference; includeInIndex = 1; path = vocab.json; sourceTree = "<group>"; };
+		032FCCDC77068A1617A4F140 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; includeInIndex = 1; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		072FE79E40D432C27B519173 /* Recognizer.mm */ = {isa = PBXFileReference; includeInIndex = 1; path = Recognizer.mm; sourceTree = "<group>"; };
 		1A0F04579CFCC0B21ECC3106 /* Assets.xcassets */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		2E3B73E644DDCF40BDD745DC /* onnxruntime.xcframework */ = {isa = PBXFileReference; includeInIndex = 1; path = onnxruntime.xcframework; sourceTree = "<group>"; };
@@ -61,9 +66,12 @@
 		4D0C06346DE354AFCC507016 /* RecordingSession.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = RecordingSession.swift; sourceTree = "<group>"; };
 		53D1EC5BA4BBD4C9E6904ADB /* SpeechTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SpeechTests.swift; sourceTree = "<group>"; };
 		59084982F86B21EF22F56953 /* Model-LICENSE.txt */ = {isa = PBXFileReference; includeInIndex = 1; path = "Model-LICENSE.txt"; sourceTree = "<group>"; };
+		75A6D4BF2B43C4D470898D67 /* AppInformation.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AppInformation.swift; sourceTree = "<group>"; };
+		8B07E14136F8A7DF10A1BA5C /* MBoard-LICENSE.txt */ = {isa = PBXFileReference; includeInIndex = 1; path = "MBoard-LICENSE.txt"; sourceTree = "<group>"; };
 		8DB51A437AA26945CF57AB95 /* MSpeechIcon.icon */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = folder.iconcomposer.icon; path = MSpeechIcon.icon; sourceTree = "<group>"; };
 		9314F6B413F650B154FB04CC /* TranscriptStore.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TranscriptStore.swift; sourceTree = "<group>"; };
 		9E9CBB8D14A0BE408CAAE9A2 /* BurmeseSpeechApp.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = BurmeseSpeechApp.swift; sourceTree = "<group>"; };
+		A17F39541E77B112C57D2826 /* PRIVACY.md */ = {isa = PBXFileReference; includeInIndex = 1; path = PRIVACY.md; sourceTree = "<group>"; };
 		B15EBF341C228532FB559918 /* BurmeseSpeechUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = BurmeseSpeechUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		BDE2C45F0FA7F68E18E180ED /* Runtime-LICENSE.txt */ = {isa = PBXFileReference; includeInIndex = 1; path = "Runtime-LICENSE.txt"; sourceTree = "<group>"; };
 		CBC13BBF3D1AE6E8FDE651B1 /* SpeechTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = SpeechTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -113,6 +121,8 @@
 				D713B4F78E66BB1DF28A87B5 /* freococo.onnx */,
 				026A7BC41F0352F16E356D19 /* vocab.json */,
 				8DB51A437AA26945CF57AB95 /* MSpeechIcon.icon */,
+				032FCCDC77068A1617A4F140 /* PrivacyInfo.xcprivacy */,
+				8B07E14136F8A7DF10A1BA5C /* MBoard-LICENSE.txt */,
 			);
 			name = Resources;
 			path = Resources;
@@ -146,6 +156,7 @@
 				0AECC019FA09E3A9087B2C55 /* Resources */,
 				D75B4E0C14479E454E7F5AA0 /* Tests */,
 				260737E5FDB8C57A131FFBAD /* Vendor */,
+				A17F39541E77B112C57D2826 /* PRIVACY.md */,
 			);
 			sourceTree = "<group>";
 		};
@@ -186,6 +197,7 @@
 				391F2CC3B04F711B63E149AF /* Transcriber.swift */,
 				3B9256B83F97740A395941EF /* SpeechCapture.swift */,
 				9314F6B413F650B154FB04CC /* TranscriptStore.swift */,
+				75A6D4BF2B43C4D470898D67 /* AppInformation.swift */,
 			);
 			name = App;
 			path = App;
@@ -298,6 +310,9 @@
 				77BD472E90A89F8E38DEC6D6 /* freococo.onnx in Resources */,
 				72B66251013E4A15725F5412 /* vocab.json in Resources */,
 				51F729060416771278509146 /* MSpeechIcon.icon in Resources */,
+				DE0CB5DA20D29318552AA38E /* PRIVACY.md in Resources */,
+				0F8AAFE5AB14BDE57DECB960 /* PrivacyInfo.xcprivacy in Resources */,
+				1A39BF8A83C37C9F952F3F7E /* MBoard-LICENSE.txt in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -338,6 +353,7 @@
 				DF147A07F43906C33A20DF32 /* Transcriber.swift in Sources */,
 				F13AB34567B82B2FA1D1CDC4 /* SpeechCapture.swift in Sources */,
 				1298573029A08C4C5A473B4B /* TranscriptStore.swift in Sources */,
+				646EDB05D0212B6594C54F68 /* AppInformation.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -463,7 +479,7 @@
 				CLANG_CXX_LANGUAGE_STANDARD = "c++17";
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 5;
+				CURRENT_PROJECT_VERSION = 6;
 				DEVELOPMENT_TEAM = 4Q27NQ2UAF;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = MSpeech;
@@ -520,7 +536,7 @@
 				CLANG_CXX_LANGUAGE_STANDARD = "c++17";
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 5;
+				CURRENT_PROJECT_VERSION = 6;
 				DEVELOPMENT_TEAM = 4Q27NQ2UAF;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = MSpeech;
