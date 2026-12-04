@@ -19,15 +19,39 @@ final class SpeechTests: XCTestCase {
         hardwareSamples.append(contentsOf: repeatElement(0, count: 48_000 * 2))
         let capture = SpeechCapture(rate: 48_000)
         var endpoints = 0
-        hardwareSamples.withUnsafeBufferPointer { samples in
-            for offset in stride(from: 0, to: samples.count, by: 1024) {
-                if capture.append(samples.baseAddress! + offset, count: min(1024, samples.count - offset)) { endpoints += 1 }
+        session.listen(to: capture)
+        func feed(_ range: Range<Int>) {
+            hardwareSamples.withUnsafeBufferPointer { samples in
+                for offset in stride(from: range.lowerBound, to: range.upperBound, by: 1024) {
+                    if capture.append(samples.baseAddress! + offset, count: min(1024, range.upperBound - offset)) { endpoints += 1 }
+                }
             }
         }
+        let midpoint = 72_000
+        feed(0..<midpoint)
+        let previewDeadline = ContinuousClock.now.advanced(by: .seconds(12))
+        while session.draft.isEmpty && ContinuousClock.now < previewDeadline {
+            try await Task.sleep(nanoseconds: 50_000_000)
+        }
+        XCTAssertEqual(session.phase, .recording)
+        let partial = session.draft
+        XCTAssertTrue(partial.hasPrefix("စစ်ကောင်စီ"), partial)
+        XCTAssertTrue(try store.load().isEmpty)
+        XCTAssertNil(capture.nextPreview(), "Skip repeat inference until more voice arrives.")
+        feed(midpoint..<hardwareSamples.count)
         XCTAssertEqual(endpoints, 1)
-        await session.recognize(try XCTUnwrap(capture.finish()))
+        session.stop()
+        XCTAssertEqual(session.draft, partial)
+        session.stop()
+        let finalDeadline = ContinuousClock.now.advanced(by: .seconds(12))
+        while session.phase != .ready && ContinuousClock.now < finalDeadline {
+            try await Task.sleep(nanoseconds: 50_000_000)
+        }
+        XCTAssertTrue(session.draft.isEmpty)
+        XCTAssertEqual(session.entries.count, 1)
         let first = try XCTUnwrap(session.entries.first, session.message ?? "")
         XCTAssertTrue(first.text.utf8.starts(with: "စစ်ကောင်စီ".utf8), first.text)
+        XCTAssertGreaterThan(first.text.count, partial.count)
         XCTAssertNil(session.unsaved)
         let restored = RecordingSession(store: store)
         XCTAssertEqual(restored.entries, [first])

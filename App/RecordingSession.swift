@@ -9,6 +9,8 @@ final class RecordingSession: ObservableObject {
     @Published private(set) var unsaved: SavedTranscript?
     @Published private(set) var message: String?
     @Published private(set) var needsSettings = false
+    @Published private(set) var draft = ""
+    private var previewTask: Task<Void, Never>?
     private let transcriber = Transcriber()
     private let store: TranscriptStore
     private var engine: AVAudioEngine?
@@ -35,6 +37,7 @@ final class RecordingSession: ObservableObject {
         if let interruption { NotificationCenter.default.removeObserver(interruption) }
         if let configurationChange { NotificationCenter.default.removeObserver(configurationChange) }
         deadline?.cancel()
+        previewTask?.cancel()
     }
 
     func record() async {
@@ -75,22 +78,37 @@ final class RecordingSession: ObservableObject {
                 }
             }
             self.engine = engine
-            self.capture = capture
             engine.prepare()
             try engine.start()
-            phase = .recording
+            listen(to: capture)
             configurationChange = NotificationCenter.default.addObserver(forName: .AVAudioEngineConfigurationChange,
                 object: engine, queue: .main) { [weak self] _ in
                 Task { @MainActor in if self?.capture === capture { self?.stop() } }
-            }
-            deadline = Task { [weak self] in
-                try? await Task.sleep(nanoseconds: 20_000_000_000)
-                if !Task.isCancelled, self?.capture === capture { self?.stop() }
             }
         } catch {
             releaseMicrophone()
             phase = .ready
             message = "မိုက်ခရိုဖုန်းကို ဖွင့်၍ မရပါ။ ပြန်စမ်းကြည့်ပါ။"
+        }
+    }
+
+    func listen(to capture: SpeechCapture) {
+        self.capture = capture
+        draft = ""
+        phase = .recording
+        deadline = Task { [weak self] in
+            try? await Task.sleep(nanoseconds: 20_000_000_000)
+            if !Task.isCancelled, self?.capture === capture { self?.stop() }
+        }
+        previewTask = Task { [weak self, transcriber] in
+            while !Task.isCancelled {
+                do { try await Task.sleep(nanoseconds: 700_000_000) }
+                catch { return }
+                guard let snapshot = capture.nextPreview() else { continue }
+                guard let text = try? await transcriber.transcribe(snapshot) else { continue }
+                guard !Task.isCancelled, self?.capture === capture else { return }
+                if self?.draft != text { self?.draft = text }
+            }
         }
     }
 
@@ -100,6 +118,7 @@ final class RecordingSession: ObservableObject {
         guard phase == .recording, let capture else { return }
         releaseMicrophone()
         guard let utterance = capture.finish() else {
+            draft = ""
             phase = .ready
             message = "စကားသံ မကြားရပါ။ ပြန်ပြောကြည့်ပါ။"
             return
@@ -108,8 +127,8 @@ final class RecordingSession: ObservableObject {
         Task { await recognize(utterance) }
     }
 
-    func recognize(_ utterance: Utterance) async {
-        defer { phase = .ready }
+    private func recognize(_ utterance: Utterance) async {
+        defer { draft = ""; phase = .ready }
         do {
             let text = try await transcriber.transcribe(utterance)
             unsaved = SavedTranscript(id: UUID(), created: Date(), text: text)
@@ -120,6 +139,8 @@ final class RecordingSession: ObservableObject {
     }
 
     private func releaseMicrophone() {
+        previewTask?.cancel()
+        previewTask = nil
         deadline?.cancel()
         deadline = nil
         if let configurationChange { NotificationCenter.default.removeObserver(configurationChange) }

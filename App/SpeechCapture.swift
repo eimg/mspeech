@@ -1,12 +1,13 @@
 import Accelerate
 import Foundation
 
-/// One capture per tap. Only the audio callback appends; the main actor takes the finished phrase.
+/// One capture per tap. The audio callback appends while recognition reads snapshots.
 final class SpeechCapture: @unchecked Sendable {
     private let lock = NSLock()
     let rate: Double
     private var samples: [Float] = []
     private var voicedFrames = 0
+    private var lastPreviewVoice = 0
     private var lastVoice = 0
     private var ended = false
     private var meterPeak: Float = 0
@@ -48,6 +49,17 @@ final class SpeechCapture: @unchecked Sendable {
         guard peak > 0 else { return 0 }
         let decibels = 20 * log10(peak)
         return CGFloat(min(1, max(0, (decibels + 56) / 44)))
+    }
+
+    func nextPreview() -> Utterance? {
+        lock.lock()
+        defer { lock.unlock() }
+        guard !ended, lastVoice > lastPreviewVoice, Double(voicedFrames) >= rate * 0.12,
+              Double(samples.count) >= rate * 0.65 else { return nil }
+        lastPreviewVoice = lastVoice
+        // Own this copy so the next real-time append can reuse the capture's reserved storage.
+        let snapshot = samples.withUnsafeBufferPointer { Array($0) }
+        return Utterance(mono: snapshot, sampleRate: rate)
     }
 
     func finish() -> Utterance? {

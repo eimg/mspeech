@@ -34,17 +34,12 @@ private struct DictationView: View {
                 }.accessibilityLabel("About MSpeech").accessibilityIdentifier("appInformation")
                     .disabled(session.phase != .ready)
             }.padding(.horizontal, 24).padding(.vertical, 16)
-            if session.entries.isEmpty && session.unsaved == nil {
+            if session.entries.isEmpty && session.unsaved == nil && !showingDictation {
                 GeometryReader { geometry in
                     ScrollView {
                     VStack(spacing: 16) {
                         Spacer(minLength: 24)
                         recordButton(compact: false)
-                            .overlay(alignment: .top) {
-                                if session.phase == .recording {
-                                    RecordingFeedback(readLevel: session.takeMeterLevel, reduceMotion: reduceMotion).offset(y: -34)
-                                }
-                            }
                             .padding(.top, 34)
                         feedback
                         Spacer(minLength: 24)
@@ -53,23 +48,21 @@ private struct DictationView: View {
                     }
                 }
             } else {
-                List {
-                    if let pending = session.unsaved { row(pending, saved: false) }
-                    ForEach(TranscriptDay.grouped(session.entries, calendar: historyCalendar)) { day in
-                        Section {
-                            ForEach(day.entries) { entry in
-                                row(entry, saved: true).swipeActions {
-                                    Button(role: .destructive) { session.delete(entry) } label: {
-                                        Label("ဖျက်ရန်", systemImage: "trash")
-                                    }
-                                }
-                            }
-                        } header: {
-                            Text(day.date, format: historyFormat(date: .long, time: .omitted))
-                                .accessibilityAddTraits(.isHeader)
+                if showingDictation {
+                    ScrollViewReader { scroll in
+                        ScrollView {
+                            Text(session.draft).font(.title3).lineSpacing(transcriptLineSpacing)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .padding(.horizontal, 24).padding(.vertical, 12)
+                                .accessibilityIdentifier("liveTranscript")
+                            Color.clear.frame(height: 1).id("draftEnd").accessibilityHidden(true)
                         }
+                        .onChange(of: session.draft) { _ in scroll.scrollTo("draftEnd", anchor: .bottom) }
                     }
-                }.listStyle(.plain)
+                    .frame(maxHeight: .infinity)
+                } else {
+                    history
+                }
                 VStack(spacing: 12) {
                     feedback
                     if session.phase == .recording {
@@ -86,6 +79,30 @@ private struct DictationView: View {
         .onChange(of: session.entries.first?.id) { _ in
             if let text = session.entries.first?.text { UIAccessibility.post(notification: .announcement, argument: text) }
         }
+    }
+
+    private var showingDictation: Bool {
+        session.phase == .recording || session.phase == .transcribing
+    }
+
+    private var history: some View {
+        List {
+            if let pending = session.unsaved { row(pending, saved: false) }
+            ForEach(TranscriptDay.grouped(session.entries, calendar: historyCalendar)) { day in
+                Section {
+                    ForEach(day.entries) { entry in
+                        row(entry, saved: true).swipeActions {
+                            Button(role: .destructive) { session.delete(entry) } label: {
+                                Label("ဖျက်ရန်", systemImage: "trash")
+                            }
+                        }
+                    }
+                } header: {
+                    Text(day.date, format: historyFormat(date: .long, time: .omitted))
+                        .accessibilityAddTraits(.isHeader)
+                }
+            }
+        }.listStyle(.plain)
     }
 
     private var historyCalendar: Calendar {

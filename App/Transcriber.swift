@@ -46,6 +46,7 @@ actor Transcriber {
     private var vocabulary: [Int: String] = [:]
 
     func transcribe(_ utterance: Utterance) throws -> String {
+        try Task.checkCancellation()
         let samples = try utterance.modelInput()
         if model == nil {
             guard let graph = Bundle.main.url(forResource: "freococo", withExtension: "onnx"),
@@ -57,6 +58,7 @@ actor Transcriber {
             model = try Recognizer(model: graph.path)
         }
         guard let model else { throw SpeechProblem("အသံမှတ်သားစနစ်ကို ဖွင့်၍ မရပါ။") }
+        try Task.checkCancellation()
         let frames = try model.frameIDs(forSamples: samples)
         var previous = -1
         var text = ""
