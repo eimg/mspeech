@@ -51,7 +51,7 @@ final class KeyboardDictation: ObservableObject {
     private var recognition: Task<Void, Never>?
     private var preview: Task<Void, Never>?
     private var meter: Timer?
-    private var retainedResultCleanup: Task<Void, Never>?
+    private var retainedResult: (id: UUID, cleanup: Task<Void, Never>)?
     private var activation: UUID?
 
     init(bridge: DictationBridge? = .shared, transcriber: Transcriber = .shared) {
@@ -139,9 +139,13 @@ final class KeyboardDictation: ObservableObject {
     func beginSession() {
         active = true
         deadline = Date().addingTimeInterval(120)
-        retainedResultCleanup?.cancel()
         let retained = bridge?.state()
         let pending = retained?.microphoneReleased == true ? retained?.phrase : nil
+        if let retainedResult {
+            retainedResult.cleanup.cancel()
+            if retainedResult.id != pending { bridge?.discard(retainedResult.id) }
+            self.retainedResult = nil
+        }
         state = .init(session: UUID(), phrase: pending, phase: pending == nil ? .ready : .finished,
                       preview: "", expires: Date())
         var observer: Int32 = 0
@@ -230,21 +234,23 @@ final class KeyboardDictation: ObservableObject {
             do {
                 let text = try await transcriber.syllables(in: utterance).joined()
                 guard let self, !Task.isCancelled, self.state?.session == session, self.state?.phrase == id else { return }
-                try self.bridge?.save(text, for: id)
+                do { try self.bridge?.save(text, for: id) }
+                catch { self.failPhrase("MBoard အတွက် စာကို ခေတ္တသိမ်း၍ မရပါ။"); return }
                 self.state?.preview = ""
                 self.deadline = Date().addingTimeInterval(120)
                 self.state?.phase = .finished
                 self.publish()
             } catch {
-                if !Task.isCancelled, self?.state?.session == session { self?.failPhrase() }
+                guard !Task.isCancelled, self?.state?.session == session, self?.state?.phrase == id else { return }
+                self?.failPhrase((error as? SpeechProblem)?.message ?? "အသံကို စာအဖြစ် ပြောင်း၍ မရပါ။ ပြန်ပြောကြည့်ပါ။")
             }
         }
     }
 
-    private func failPhrase() {
+    private func failPhrase(_ message: String = "အသံ မကြားရပါ။ ပြန်ပြောပါ။") {
         clearErrorAt = Date().addingTimeInterval(3)
         deadline = Date().addingTimeInterval(120)
-        state?.preview = "အသံ မကြားရပါ။ ပြန်ပြောပါ။"
+        state?.preview = message
         state?.phase = .failed
         publish()
     }
@@ -270,14 +276,17 @@ final class KeyboardDictation: ObservableObject {
     }
 
     private func scheduleCleanup(for retained: DictationBridge.State) {
-        retainedResultCleanup?.cancel()
-        retainedResultCleanup = Task { [weak self] in
+        guard let id = retained.phrase else { return }
+        retainedResult?.cleanup.cancel()
+        let cleanup = Task { [weak self] in
             let remaining = max(0, retained.expires.timeIntervalSinceNow)
             do { try await Task.sleep(nanoseconds: UInt64(remaining * 1_000_000_000)) }
             catch { return }
-            guard let self, !self.active, !self.starting else { return }
-            self.bridge?.clear()
+            guard let self, self.retainedResult?.id == id else { return }
+            self.bridge?.discard(id)
+            self.retainedResult = nil
         }
+        retainedResult = (id, cleanup)
     }
 
     func end(keepingFinishedPhrase: Bool = false) {

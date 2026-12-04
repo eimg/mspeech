@@ -4,6 +4,47 @@ import SwiftUI
 @testable import BurmeseSpeech
 
 final class SpeechTests: XCTestCase {
+    @MainActor func testNewSessionRemovesAnExpiredUnclaimedResult() throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let bridge = DictationBridge(directory: directory)
+        let id = UUID()
+        try bridge.prepare()
+        try bridge.save("မြန်မာစာ", for: id)
+        var retained = DictationBridge.State(session: UUID(), phrase: id, phase: .finished,
+                                             preview: "", expires: Date().addingTimeInterval(60),
+                                             microphoneReleased: true)
+        try bridge.publish(retained)
+        let keyboard = KeyboardDictation(bridge: bridge)
+        // Model a resume after expiry, before the scheduled cleanup has run.
+        retained.expires = .distantPast
+        try bridge.publish(retained)
+        keyboard.beginSession()
+        defer { keyboard.end() }
+        XCTAssertEqual(bridge.state()?.phase, .ready)
+        XCTAssertFalse(bridge.hasResult(id))
+    }
+
+    @MainActor func testKeyboardReportsShortSpeechSeparatelyFromSilence() async throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        let bridge = DictationBridge(directory: directory)
+        let keyboard = KeyboardDictation(bridge: bridge)
+        try bridge.prepare()
+        keyboard.beginSession()
+        defer { keyboard.end() }
+        let capture = SpeechCapture(rate: 16_000)
+        keyboard.listen(capture, id: UUID())
+        let voice = [Float](repeating: 0.1, count: 3200)
+        XCTAssertFalse(capture.append(voice, count: voice.count))
+        keyboard.finishPhrase()
+        let deadline = ContinuousClock.now.advanced(by: .seconds(3))
+        while bridge.state()?.phase == .finishing && ContinuousClock.now < deadline {
+            try await Task.sleep(nanoseconds: 20_000_000)
+        }
+        XCTAssertEqual(bridge.state()?.phase, .failed)
+        XCTAssertEqual(bridge.state()?.preview, "စကားသံ တိုလွန်းပါတယ်။ နည်းနည်းကြာကြာ ပြောကြည့်ပါ။")
+    }
+
     @MainActor func testKeyboardPhrasePublishesDraftAndOneFinalFromSampleAudio() async throws {
         let bridge = DictationBridge(directory: FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString))
         let keyboard = KeyboardDictation(bridge: bridge)
