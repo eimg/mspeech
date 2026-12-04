@@ -11,6 +11,7 @@ private struct DictationView: View {
     @ObservedObject var session: RecordingSession
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.openURL) private var openURL
+    @Environment(\.timeZone) private var timeZone
     @State private var copied: UUID?
     @ScaledMetric private var markSize = 42.0
     private let blue = Color(uiColor: .systemBlue)
@@ -26,7 +27,7 @@ private struct DictationView: View {
                     }
                     .clipShape(RoundedRectangle(cornerRadius: markSize * 0.24))
                     .accessibilityHidden(true)
-                Text("အသံမှ စာသို့").font(.title2.bold()).accessibilityAddTraits(.isHeader)
+                Text(verbatim: "MSpeech").font(.title2.bold()).accessibilityAddTraits(.isHeader)
             }.padding(.horizontal, 24).padding(.vertical, 16)
             if session.entries.isEmpty && session.unsaved == nil {
                 GeometryReader { geometry in
@@ -42,12 +43,19 @@ private struct DictationView: View {
                 }
             } else {
                 List {
-                    if let pending = session.unsaved { row(pending) }
-                    ForEach(session.entries) { entry in
-                        row(entry).swipeActions {
-                            Button(role: .destructive) { session.delete(entry) } label: {
-                                Label("ဖျက်ရန်", systemImage: "trash")
+                    if let pending = session.unsaved { row(pending, saved: false) }
+                    ForEach(TranscriptDay.grouped(session.entries, calendar: historyCalendar)) { day in
+                        Section {
+                            ForEach(day.entries) { entry in
+                                row(entry, saved: true).swipeActions {
+                                    Button(role: .destructive) { session.delete(entry) } label: {
+                                        Label("ဖျက်ရန်", systemImage: "trash")
+                                    }
+                                }
                             }
+                        } header: {
+                            Text(day.date, format: historyFormat(date: .long, time: .omitted))
+                                .accessibilityAddTraits(.isHeader)
                         }
                     }
                 }.listStyle(.plain)
@@ -65,11 +73,21 @@ private struct DictationView: View {
         }
     }
 
-    private func row(_ entry: SavedTranscript) -> some View {
+    private var historyCalendar: Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = timeZone
+        return calendar
+    }
+
+    private func historyFormat(date: Date.FormatStyle.DateStyle, time: Date.FormatStyle.TimeStyle) -> Date.FormatStyle {
+        Date.FormatStyle(date: date, time: time, locale: Locale(identifier: "my_MM"),
+                         calendar: historyCalendar, timeZone: timeZone)
+    }
+
+    private func row(_ entry: SavedTranscript, saved: Bool) -> some View {
         VStack(alignment: .leading, spacing: 5) {
             HStack {
-                Text(entry.created.formatted(Date.FormatStyle(date: .abbreviated, time: .shortened)
-                    .locale(Locale(identifier: "my_MM")))).font(.footnote).foregroundStyle(.secondary)
+                Text(entry.created, format: historyFormat(date: .omitted, time: .shortened)).font(.footnote).foregroundStyle(.secondary)
                 Spacer()
                 Button {
                     UIPasteboard.general.string = entry.text
@@ -82,6 +100,11 @@ private struct DictationView: View {
                     guard copied == entry.id else { return }
                     try? await Task.sleep(nanoseconds: 1_600_000_000)
                     if !Task.isCancelled, copied == entry.id { copied = nil }
+                }
+                if saved {
+                    Button(role: .destructive) { session.delete(entry) } label: {
+                        Image(systemName: "trash").frame(width: 44, height: 44)
+                    }.buttonStyle(.borderless).tint(.red).accessibilityLabel("စာကို ဖျက်ရန်")
                 }
             }
             Text(entry.text).font(.title3).lineSpacing(6).textSelection(.enabled)

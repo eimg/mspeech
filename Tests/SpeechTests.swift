@@ -35,6 +35,26 @@ final class SpeechTests: XCTestCase {
         XCTAssertEqual(try store.load(), [])
     }
 
+    @MainActor func testHistoryGroupsByLocalDayAndDeletesOnlyTheSelectedEntry() throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = try XCTUnwrap(TimeZone(identifier: "Asia/Yangon"))
+        let midnight = try XCTUnwrap(calendar.date(from: DateComponents(year: 2026, month: 12, day: 4)))
+        func entry(_ seconds: TimeInterval) -> SavedTranscript {
+            SavedTranscript(id: UUID(), created: midnight.addingTimeInterval(seconds), text: "တူညီသောစာ")
+        }
+        let before = entry(-1), first = entry(0), later = entry(60)
+        let store = TranscriptStore(directory: directory)
+        try store.save([first, before, later])
+        let session = RecordingSession(store: store)
+        XCTAssertEqual(TranscriptDay.grouped(session.entries, calendar: calendar).map(\.entries), [[later, first], [before]])
+        session.delete(first)
+        XCTAssertEqual(Set(try store.load().map(\.id)), Set([before.id, later.id]))
+        session.delete(before)
+        XCTAssertEqual(TranscriptDay.grouped(try store.load(), calendar: calendar).map(\.entries), [[later]])
+    }
+
     func testSilenceProducesNoRecording() {
         let capture = SpeechCapture(rate: 16_000)
         let silence = Array(repeating: Float.zero, count: 16_000)
