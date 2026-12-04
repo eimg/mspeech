@@ -9,6 +9,10 @@
 | Support URL | https://github.com/eimg/MSpeech/blob/main/SUPPORT.md |
 | Support email | eimg@fairwayweb.com |
 
+## Maintaining the public links
+
+The public eimg/MSpeech repository hosts support documents, privacy, credits and the issue tracker. Publish policy or support updates there alongside the corresponding local changes. Keep the public privacy text identical to the copy bundled in the app. The iOS source repository is maintained separately on the development Mac.
+
 ## Description
 
 Speak a short phrase in Burmese and MSpeech turns it into text on your iPhone or iPad. Tap the microphone and pause when you finish. Recognition works offline, even on the first launch. Copy a result into another app or revisit it in your history, grouped by day. Delete individual transcripts whenever you like.
