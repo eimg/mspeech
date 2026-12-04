@@ -30,7 +30,7 @@ MSpeech transcribes speech entirely on your device. Tapping the microphone start
 
 ## Your controls
 
-Delete a saved transcript with its trash button. Deleting the app removes its local history. Depending on your system settings, device backups may contain app data. Deleting a transcript does not remove copies you previously pasted or backed up. Copy places only the selected transcript on the system clipboard, which follows your device and Universal Clipboard settings. You can revoke microphone access in Settings.
+Delete a saved transcript from its menu, or clear all saved transcripts from the information screen. Deleting the app removes its local history. Depending on your system settings, device backups may contain app data. Deleting a transcript does not remove copies you previously pasted or backed up. Copy places only the selected transcript on the system clipboard, which follows your device and Universal Clipboard settings. You can revoke microphone access in Settings.
 
 ## Support and external services
 
