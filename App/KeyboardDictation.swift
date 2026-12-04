@@ -50,16 +50,23 @@ final class KeyboardDictation: ObservableObject {
     private var observers: [NSObjectProtocol] = []
     private var recognition: Task<Void, Never>?
     private var preview: Task<Void, Never>?
+    private var meter: Timer?
+    private var retainedResultCleanup: Task<Void, Never>?
     private var activation: UUID?
 
     init(bridge: DictationBridge? = .shared, transcriber: Transcriber = .shared) {
         self.bridge = bridge
         self.transcriber = transcriber
-        bridge?.clear()
+        if let retained = bridge?.state(), retained.microphoneReleased == true {
+            scheduleCleanup(for: retained)
+        } else {
+            bridge?.clear()
+        }
     }
 
     @available(iOS 18, *)
     func startFromShortcut() async throws {
+        guard RecordingSession.shared.phase == .ready else { throw SpeechProblem("MSpeech တွင် အသံသွင်းနေသည်။") }
         let invoked = Date()
         if state?.phase == .finishing { throw SpeechProblem("Finishing the previous phrase.") }
         if endActivity == nil {
@@ -87,7 +94,7 @@ final class KeyboardDictation: ObservableObject {
 
     func start() async {
         guard !active, !starting, RecordingSession.shared.phase == .ready else { return }
-        guard let bridge else { message = "MSpeech could not access the MBoard App Group."; return }
+        guard let bridge else { message = "MBoard နှင့် ချိတ်ဆက်၍ မရပါ။ အက်ပ်နှစ်ခုလုံးကို အပ်ဒိတ်လုပ်ပြီး ပြန်စမ်းပါ။"; return }
         let attempt = UUID()
         activation = attempt
         starting = true
@@ -98,7 +105,7 @@ final class KeyboardDictation: ObservableObject {
             audio.requestRecordPermission { continuation.resume(returning: $0) }
         }
         guard activation == attempt else { return }
-        guard allowed else { message = "Allow microphone access for MSpeech in Settings."; return }
+        guard allowed else { message = "Settings တွင် MSpeech အတွက် မိုက်ခရိုဖုန်း သုံးခွင့်ပေးပါ။"; return }
         do {
             try bridge.prepare()
             try audio.setCategory(.playAndRecord, mode: .measurement, options: [.mixWithOthers])
@@ -125,14 +132,18 @@ final class KeyboardDictation: ObservableObject {
                     Task { @MainActor in self?.end() }
                 })
             }
-        } catch { end(); message = "Could not start keyboard dictation. Check the microphone and try again." }
+        } catch { end(); message = "MBoard အတွက် မိုက်ခရိုဖုန်း ဖွင့်၍ မရပါ။ ပြန်စမ်းပါ။" }
     }
 
     // Also used by the sample-audio regression without acquiring the hardware microphone.
     func beginSession() {
         active = true
         deadline = Date().addingTimeInterval(120)
-        state = .init(session: UUID(), phrase: nil, phase: .ready, preview: "", expires: Date())
+        retainedResultCleanup?.cancel()
+        let retained = bridge?.state()
+        let pending = retained?.microphoneReleased == true ? retained?.phrase : nil
+        state = .init(session: UUID(), phrase: pending, phase: pending == nil ? .ready : .finished,
+                      preview: "", expires: Date())
         var observer: Int32 = 0
         if notify_register_dispatch(DictationBridge.requests, &observer, .main, { [weak self] _ in
             self?.receive()
@@ -153,7 +164,7 @@ final class KeyboardDictation: ObservableObject {
     }
 
     func receive() {
-        guard let state, let command = bridge?.command(), command.session == state.session else { return }
+        guard RecordingSession.shared.phase == .ready, let state, let command = bridge?.command(), command.session == state.session else { return }
         switch command.action {
         case .start:
             guard state.phrase == command.previousPhrase, state.phrase != command.id,
@@ -172,6 +183,18 @@ final class KeyboardDictation: ObservableObject {
         state?.preview = ""
         state?.phase = .listening
         capture = phrase
+        state?.level = 0
+        meter?.invalidate()
+        meter = Timer.scheduledTimer(withTimeInterval: 0.15, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self, self.capture === phrase else { return }
+                let level = Int((phrase.takeMeterLevel() * 8).rounded())
+                if self.state?.level != level {
+                    self.state?.level = level
+                    self.publish()
+                }
+            }
+        }
         input.route(to: phrase)
         deadline = Date().addingTimeInterval(120)
         publish()
@@ -194,6 +217,9 @@ final class KeyboardDictation: ObservableObject {
         guard let capture, let id = state?.phrase, let session = state?.session else { return }
         input.route(to: nil)
         self.capture = nil
+        meter?.invalidate()
+        meter = nil
+        state?.level = nil
         preview?.cancel()
         preview = nil
         showListening?(false)
@@ -232,7 +258,29 @@ final class KeyboardDictation: ObservableObject {
         }
     }
 
-    func end() {
+    /// Reserve the standalone recorder before awaiting final recognition. The keyboard can
+    /// still claim a result during the switch, using the same atomic rename as normal.
+    func releaseForRecording() async {
+        guard active || starting else { return }
+        let session = state?.session
+        if capture != nil { finishPhrase() }
+        if state?.phase == .finishing { await recognition?.value }
+        guard state?.session == session else { return }
+        end(keepingFinishedPhrase: true)
+    }
+
+    private func scheduleCleanup(for retained: DictationBridge.State) {
+        retainedResultCleanup?.cancel()
+        retainedResultCleanup = Task { [weak self] in
+            let remaining = max(0, retained.expires.timeIntervalSinceNow)
+            do { try await Task.sleep(nanoseconds: UInt64(remaining * 1_000_000_000)) }
+            catch { return }
+            guard let self, !self.active, !self.starting else { return }
+            self.bridge?.clear()
+        }
+    }
+
+    func end(keepingFinishedPhrase: Bool = false) {
         activityUpdates?.cancel()
         activityUpdates = nil
         endActivity?()
@@ -254,8 +302,20 @@ final class KeyboardDictation: ObservableObject {
         engine?.stop()
         engine?.inputNode.removeTap(onBus: 0)
         engine = nil
+        meter?.invalidate()
+        meter = nil
+        if keepingFinishedPhrase, var retained = state, retained.phase == .finished,
+           let id = retained.phrase, let bridge, bridge.hasResult(id) {
+            retained.microphoneReleased = true
+            retained.expires = Date().addingTimeInterval(120)
+            do {
+                try bridge.publish(retained)
+                scheduleCleanup(for: retained)
+            } catch { message = "MBoard အတွက် စာကို ခေတ္တသိမ်း၍ မရပါ။" }
+        } else if bridge?.state()?.microphoneReleased != true {
+            bridge?.clear()
+        }
         state = nil
-        bridge?.clear()
         if ownsAudioSession {
             ownsAudioSession = false
             try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)

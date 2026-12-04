@@ -29,6 +29,10 @@ final class DictationTests: XCTestCase {
         XCTAssertTrue(record.waitForExistence(timeout: 10))
         XCTAssertEqual(record.label, "တို့ပြီး ပြောပါ")
         XCTAssertTrue(record.isEnabled)
+        let keyboard = app.buttons["keyboardSession"]
+        XCTAssertTrue(keyboard.isHittable)
+        XCTAssertEqual(keyboard.label, "MBoard တွင် အသံဖြင့် စာရိုက်ရန်")
+        XCTAssertGreaterThan(keyboard.frame.midY, record.frame.maxY)
         XCTAssertFalse(app.buttons["sample"].exists)
         XCTAssertFalse(app.switches["rawSpacing"].exists)
     }

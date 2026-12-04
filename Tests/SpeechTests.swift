@@ -19,6 +19,11 @@ final class SpeechTests: XCTestCase {
         keyboard.listen(capture, id: id)
         let first = Int(audio.processingFormat.sampleRate * 1.5)
         XCTAssertFalse(capture.append(samples, count: first))
+        let meterDeadline = ContinuousClock.now.advanced(by: .seconds(3))
+        while bridge.state()?.level == 0 && ContinuousClock.now < meterDeadline {
+            try await Task.sleep(nanoseconds: 20_000_000)
+        }
+        XCTAssertGreaterThan(try XCTUnwrap(bridge.state()?.level), 0)
         let deadline = ContinuousClock.now.advanced(by: .seconds(15))
         while bridge.state()?.preview.isEmpty == true && ContinuousClock.now < deadline {
             try await Task.sleep(nanoseconds: 50_000_000)
@@ -29,10 +34,12 @@ final class SpeechTests: XCTestCase {
         let session = try XCTUnwrap(bridge.state()?.session)
         try bridge.send(.init(session: session, id: id, previousPhrase: id, action: .stop, issued: Date()))
         keyboard.receive()
-        let finalDeadline = ContinuousClock.now.advanced(by: .seconds(15))
-        while bridge.state()?.phase != .finished && ContinuousClock.now < finalDeadline {
-            try await Task.sleep(nanoseconds: 50_000_000)
-        }
+        await keyboard.releaseForRecording()
+        XCTAssertFalse(keyboard.active)
+        XCTAssertEqual(bridge.state()?.microphoneReleased, true)
+        XCTAssertNil(bridge.state()?.level)
+        keyboard.beginSession()
+        XCTAssertEqual(bridge.state()?.phrase, id, "Re-enabling the keyboard retains the unclaimed phrase.")
         XCTAssertTrue(try XCTUnwrap(bridge.take(id)).hasPrefix("စစ်ကောင်စီ"))
         XCTAssertNil(bridge.take(id))
         XCTAssertEqual(bridge.state()?.phase, .finished)

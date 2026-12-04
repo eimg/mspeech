@@ -47,12 +47,14 @@ final class RecordingSession: ObservableObject {
     }
 
     func record() async {
-        guard phase == .ready, unsaved == nil, !KeyboardDictation.shared.active, !KeyboardDictation.shared.starting else { return }
+        guard phase == .ready, unsaved == nil else { return }
         message = nil
         needsSettings = false
         let id = UUID()
         requestID = id
         phase = .requesting
+        await KeyboardDictation.shared.releaseForRecording()
+        guard requestID == id else { return }
         let audio = AVAudioSession.sharedInstance()
         let allowed = await withCheckedContinuation { continuation in
             audio.requestRecordPermission { continuation.resume(returning: $0) }

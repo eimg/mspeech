@@ -16,6 +16,8 @@ private struct DictationView: View {
     @Environment(\.timeZone) private var timeZone
     @State private var showingInformation = false
     @ScaledMetric(relativeTo: .title3) private var transcriptLineSpacing: CGFloat = 12
+    @ScaledMetric(relativeTo: .subheadline) private var bannerTitleLeading: CGFloat = 8
+    @ScaledMetric(relativeTo: .footnote) private var bannerInstructionLeading: CGFloat = 7
     @State private var copied: UUID?
     @ScaledMetric private var markSize = 42.0
     private let blue = Color(uiColor: .systemBlue)
@@ -30,12 +32,14 @@ private struct DictationView: View {
                     .accessibilityHidden(true)
                 Text(verbatim: "MSpeech").font(.title2.bold()).accessibilityAddTraits(.isHeader)
                 Spacer()
-                keyboardSessionButton
                 Button { showingInformation = true } label: {
                     Label("About MSpeech", systemImage: "info").labelStyle(.iconOnly)
                 }.nativeActionButton().accessibilityIdentifier("appInformation")
                     .disabled(session.phase != .ready)
             }.padding(.horizontal, 24).padding(.vertical, 16)
+            if keyboard.active {
+                keyboardSessionBanner.padding(.horizontal, 20).padding(.bottom, 8)
+            }
             if session.entries.isEmpty && session.unsaved == nil && !showingDictation {
                 GeometryReader { geometry in
                     ScrollView {
@@ -67,9 +71,6 @@ private struct DictationView: View {
                 }
                 VStack(spacing: 12) {
                     feedback
-                    if session.phase == .recording {
-                        RecordingFeedback(readLevel: session.takeMeterLevel, reduceMotion: reduceMotion)
-                    }
                     dictationControl(compact: true)
                 }.padding(.horizontal, 24).padding(.vertical, 12)
             }
@@ -88,48 +89,54 @@ private struct DictationView: View {
         }
     }
 
-    private var keyboardSessionButton: some View {
-        Button {
-            if keyboard.active { keyboard.end() } else { Task { await keyboard.start() } }
-        } label: {
-            ViewThatFits(in: .horizontal) {
-                Label("MBoard", systemImage: keyboard.active ? "stop.fill" : "keyboard")
-                    .labelStyle(.titleAndIcon).fixedSize()
-                Image(systemName: keyboard.active ? "stop.fill" : "keyboard")
+    private var keyboardSessionBanner: some View {
+        HStack(alignment: .top, spacing: 10) {
+            Image(systemName: "mic.fill")
+                .font(.body.weight(.semibold)).foregroundStyle(blue)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 4) {
+                Text("MBoard အတွက် မိုက်ခရိုဖုန်း ဖွင့်ထားသည်")
+                    .font(.subheadline.weight(.semibold))
+                    .lineSpacing(bannerTitleLeading)
+                    .padding(.vertical, bannerTitleLeading / 2)
+                Text("စာရိုက်နေရာသို့ ပြန်သွားပြီး MBoard မိုက်ခရိုဖုန်းကို နှိပ်ပါ။")
+                    .font(.footnote).foregroundStyle(.secondary)
+                    .lineSpacing(bannerInstructionLeading)
+                    .padding(.vertical, bannerInstructionLeading / 2)
             }
+            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityElement(children: .combine)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            Button { keyboard.end() } label: {
+                Image(systemName: "xmark").font(.subheadline.weight(.semibold))
+                    .frame(width: 44, height: 44).contentShape(Rectangle())
+            }
+            .buttonStyle(.plain).foregroundStyle(.secondary)
+            .accessibilityLabel("MBoard မိုက်ခရိုဖုန်း ပိတ်ရန်")
+            .accessibilityIdentifier("endKeyboardSession")
         }
-        .buttonStyle(.bordered).buttonBorderShape(.capsule).controlSize(.regular)
-        .font(.subheadline.weight(.medium))
-        .frame(minHeight: 44)
-        .disabled(keyboard.starting || session.phase != .ready)
-        .accessibilityLabel(keyboard.active ? "MBoard မိုက်ခရိုဖုန်း ပိတ်ရန်" : "MBoard မိုက်ခရိုဖုန်း ဖွင့်ရန်")
-        .accessibilityIdentifier("keyboardSession")
+        .padding(.leading, 14).padding(.trailing, 4).padding(.vertical, 10)
+        .background(blue.opacity(0.10), in: RoundedRectangle(cornerRadius: 14))
+        .overlay { RoundedRectangle(cornerRadius: 14).strokeBorder(blue.opacity(0.25)) }
     }
 
     @ViewBuilder private func dictationControl(compact: Bool) -> some View {
-        if keyboard.active || keyboard.starting {
-            VStack(spacing: 8) {
-                if keyboard.starting {
-                    ProgressView().tint(blue)
-                    Text("MBoard မိုက်ခရိုဖုန်း ဖွင့်နေသည်…").font(.headline)
-                } else {
-                    Label {
-                        Text("MBoard မိုက်ခရိုဖုန်း ဖွင့်ထားသည်").font(.headline)
-                    } icon: {
-                        Image(systemName: "mic.fill").foregroundStyle(.red)
-                    }
-                    Text("စာရိုက်နေသည့်နေရာသို့ ပြန်သွားပြီး MBoard ရှိ မိုက်ခရိုဖုန်းကို နှိပ်ပါ။ နှစ်မိနစ် အသုံးမပြုပါက အလိုအလျောက် ပိတ်ပါမည်။")
-                        .font(.subheadline).foregroundStyle(.secondary).lineSpacing(4)
+        recordButton(compact: compact)
+        if session.phase == .ready && !keyboard.active {
+            VStack(spacing: 6) {
+                Button { Task { await keyboard.start() } } label: {
+                    Label("MBoard တွင် အသံဖြင့် စာရိုက်ရန်", systemImage: "keyboard")
+                        .fixedSize(horizontal: false, vertical: true).frame(minHeight: 44)
+                }
+                .disabled(keyboard.starting)
+                .accessibilityIdentifier("keyboardSession")
+                if keyboard.starting { ProgressView("မိုက်ခရိုဖုန်း ဖွင့်နေသည်…") }
+                if let message = keyboard.message {
+                    Text(message).font(.footnote).foregroundStyle(.secondary)
                 }
             }
-            .multilineTextAlignment(.center).padding(.horizontal, 16)
-            .accessibilityElement(children: .combine)
-        } else {
-            recordButton(compact: compact)
-            if session.phase == .ready, let message = keyboard.message {
-                Text(message).font(.footnote).foregroundStyle(.secondary)
-                    .multilineTextAlignment(.center).padding(.horizontal)
-            }
+            .buttonStyle(.borderless).font(.subheadline).multilineTextAlignment(.center)
+            .padding(.horizontal, 8)
         }
     }
 
@@ -246,14 +253,15 @@ private struct DictationView: View {
                     Text(label).font(.title2.bold()).foregroundStyle(.primary)
                 }
             }
-        }.buttonStyle(.plain).disabled(busy || session.unsaved != nil || keyboard.active || keyboard.starting)
+        }.buttonStyle(.plain).disabled(busy || session.unsaved != nil)
         .accessibilityIdentifier("record")
         .accessibilityLabel(listening ? "အသံသွင်းခြင်း ရပ်ရန်" : label)
     }
 
     @ViewBuilder private func glyph(busy: Bool, listening: Bool) -> some View {
         if busy { ProgressView().tint(.white) }
-        else { Image(systemName: listening ? "stop.fill" : "mic.fill") }
+        else if listening { RecordingFeedback(readLevel: session.takeMeterLevel, reduceMotion: reduceMotion) }
+        else { Image(systemName: "mic.fill") }
     }
 }
 
@@ -306,48 +314,32 @@ private struct TranscriptActionButton: UIViewRepresentable {
 struct RecordingFeedback: View {
     let readLevel: () -> CGFloat
     let reduceMotion: Bool
-    @State private var levels = Array(repeating: CGFloat.zero, count: 22)
-    @State private var pulse = false
+    @State private var levels = Array(repeating: CGFloat.zero, count: 7)
 
     var body: some View {
-        HStack(spacing: 9) {
-            Circle().fill(Color(uiColor: .systemRed))
-                .frame(width: 8, height: 8)
-                .opacity(reduceMotion || !pulse ? 1 : 0.48)
+        Group {
             if reduceMotion {
-                Image(systemName: "waveform").font(.system(size: 17, weight: .semibold))
-                    .frame(width: 76)
+                Image(systemName: "waveform")
             } else {
-                HStack(spacing: 1.5) {
+                HStack(spacing: 2) {
                     ForEach(levels.indices, id: \.self) { index in
-                        Capsule().frame(width: 2, height: 3 + levels[index] * 17)
+                        Capsule().frame(width: 2.5, height: 4 + levels[index] * 17)
                     }
-                }.frame(height: 20)
+                }
                 .task {
                     while !Task.isCancelled {
                         let next = readLevel()
-                        withAnimation(.linear(duration: 0.07)) {
+                        withAnimation(.linear(duration: 0.09)) {
                             levels.removeFirst()
                             levels.append(next)
                         }
-                        do { try await Task.sleep(nanoseconds: 70_000_000) }
+                        do { try await Task.sleep(nanoseconds: 90_000_000) }
                         catch { return }
                     }
                 }
             }
         }
-        .foregroundStyle(Color(uiColor: .systemBlue))
-        .padding(.horizontal, 11).frame(height: 26)
-        .background(Color(uiColor: .secondarySystemBackground), in: Capsule())
-        .onAppear { updatePulse() }
-        .onChange(of: reduceMotion) { _ in updatePulse() }
+        .frame(width: 30, height: 22)
         .accessibilityHidden(true).allowsHitTesting(false)
-    }
-
-    private func updatePulse() {
-        if reduceMotion { pulse = false }
-        else {
-            withAnimation(.easeInOut(duration: 0.85).repeatForever(autoreverses: true)) { pulse = true }
-        }
     }
 }
