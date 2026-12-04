@@ -5,10 +5,16 @@ final class DictationTests: XCTestCase {
         let app = XCUIApplication()
         app.launch()
         app.buttons["appInformation"].tap()
+        XCTAssertTrue(app.navigationBars["About MSpeech"].exists)
+        XCTAssertTrue(app.buttons["Copy Email Address"].exists)
         XCTAssertTrue(app.buttons["supportEmail"].exists || app.links["supportEmail"].exists)
         XCTAssertTrue(app.buttons["supportIssues"].exists || app.links["supportIssues"].exists)
         app.buttons["privacyPolicy"].tap()
-        XCTAssertTrue(app.textViews["document-PRIVACY"].waitForExistence(timeout: 5))
+        let policy = app.textViews["document-PRIVACY"]
+        XCTAssertTrue(policy.waitForExistence(timeout: 5))
+        let policyText = policy.value as? String ?? policy.label
+        XCTAssertTrue(policyText.hasPrefix("MSpeech Privacy Policy"))
+        XCTAssertFalse(policyText.contains("ကိုယ်ရေး"))
         app.navigationBars.buttons.element(boundBy: 0).tap()
         app.buttons["credits"].tap()
         app.buttons["Apache License 2.0"].tap()

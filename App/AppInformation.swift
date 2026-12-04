@@ -12,14 +12,14 @@ struct AppInformation: View {
             List {
                 Section {
                     NavigationLink {
-                        BundledDocument(name: "PRIVACY", ext: "md", title: "ကိုယ်ရေးအချက်အလက် မူဝါဒ")
+                        BundledDocument(name: "PRIVACY", ext: "md", title: "Privacy Policy")
                     } label: {
-                        Label("ကိုယ်ရေးအချက်အလက် မူဝါဒ", systemImage: "hand.raised")
+                        Label("Privacy Policy", systemImage: "hand.raised")
                     }.accessibilityIdentifier("privacyPolicy")
                     NavigationLink {
                         CreditsView()
                     } label: {
-                        Label("ဖန်တီးသူများနှင့် လိုင်စင်များ", systemImage: "doc.text")
+                        Label("Credits and Licenses", systemImage: "doc.text")
                     }.accessibilityIdentifier("credits")
                 }
                 Section {
@@ -30,24 +30,24 @@ struct AppInformation: View {
                         UIPasteboard.general.string = email
                         copiedEmail = true
                     } label: {
-                        Label(copiedEmail ? "ကူးယူပြီးပါပြီ" : "အီးမေးလ်လိပ်စာ ကူးယူရန်",
+                        Label(copiedEmail ? "Email Address Copied" : "Copy Email Address",
                               systemImage: copiedEmail ? "checkmark" : "doc.on.doc")
                     }
                     Link(destination: issues) {
                         Label("GitHub Issues", systemImage: "arrow.up.right.square")
                     }.accessibilityIdentifier("supportIssues")
                 } header: {
-                    Text("အကူအညီ")
+                    Text("Support")
                 } footer: {
-                    Text("GitHub တွင် တင်သည့် အကြောင်းအရာကို အများမြင်နိုင်ပါသည်။ သီးသန့်ဆက်သွယ်ရန် အီးမေးလ်ပို့ပါ။").lineSpacing(6)
+                    Text("Anyone can read a GitHub issue. For private support, use email.").lineSpacing(6)
                 }
                 Section {
-                    LabeledContent("ဗားရှင်း", value: version)
+                    LabeledContent("Version", value: version)
                 }
-            }.navigationTitle("MSpeech အကြောင်း").navigationBarTitleDisplayMode(.inline)
+            }.navigationTitle("About MSpeech").navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: .confirmationAction) {
-                        Button("ပိတ်ရန်") { dismiss() }.accessibilityIdentifier("closeInformation")
+                        Button("Done") { dismiss() }.accessibilityIdentifier("closeInformation")
                     }
                 }
         }
@@ -62,21 +62,21 @@ struct AppInformation: View {
 private struct CreditsView: View {
     var body: some View {
         List {
-            Section("အသံမှတ်သားစနစ်") {
+            Section("Burmese Speech Recognition") {
                 Link("freococo · Myanmar ASR", destination: URL(string: "https://huggingface.co/freococo/myanmar_asr")!)
-                Link("thura2 · ONNX မော်ဒယ်နှင့် ဝေါဟာရစာရင်း", destination: URL(string: "https://huggingface.co/thura2/freococo-myanmar-asr-onnx")!)
+                Link("thura2 · ONNX Model and Vocabulary", destination: URL(string: "https://huggingface.co/thura2/freococo-myanmar-asr-onnx")!)
                 license("Apache License 2.0", "Model-LICENSE")
             }
-            Section("စက်ပေါ်တွင် အသုံးပြုသော ဆော့ဖ်ဝဲ") {
+            Section("On-Device Runtime") {
                 Link("Microsoft · ONNX Runtime 1.24.2", destination: URL(string: "https://www.nuget.org/packages/Microsoft.ML.OnnxRuntime/1.24.2")!)
                 license("Microsoft · MIT License", "Runtime-LICENSE")
-                license("အခြားပါဝင်သည့် ဆော့ဖ်ဝဲ လိုင်စင်များ", "Runtime-Notices")
+                license("Third-Party Runtime Notices", "Runtime-Notices")
             }
-            Section("အက်ပ် အမှတ်တံဆိပ်") {
+            Section("App Artwork") {
                 Link("MBoard contributors · MBoard", destination: URL(string: "https://github.com/eimg/mboard")!)
                 license("MBoard · MIT License", "MBoard-LICENSE")
             }
-        }.navigationTitle("ဖန်တီးသူများနှင့် လိုင်စင်များ").navigationBarTitleDisplayMode(.inline)
+        }.navigationTitle("Credits and Licenses").navigationBarTitleDisplayMode(.inline)
     }
 
     private func license(_ title: String, _ name: String) -> some View {
@@ -114,13 +114,16 @@ private struct DocumentText: UIViewRepresentable {
         guard context.coordinator.key != key else { return }
         context.coordinator.key = key
         let url = Bundle.main.url(forResource: name, withExtension: ext)
-        let text = url.flatMap { try? String(contentsOf: $0, encoding: .utf8) } ?? "စာတမ်းကို ဖွင့်၍ မရပါ။"
+        let text = url.flatMap { try? String(contentsOf: $0, encoding: .utf8) } ?? "This document could not be opened."
         let paragraph = NSMutableParagraphStyle()
         paragraph.lineSpacing = ext == "md" ? fontSize * 0.55 : 3
         let body: [NSAttributedString.Key: Any] = [.font: UIFont.systemFont(ofSize: fontSize), .foregroundColor: UIColor.label, .paragraphStyle: paragraph]
         if ext == "md" {
             let result = NSMutableAttributedString()
-            for block in text.components(separatedBy: "\n\n") {
+            // The public policy is bilingual. Present its English edition in the information sheet.
+            let start = text.range(of: "# MSpeech Privacy Policy", options: .anchored, range: nil) ?? text.range(of: "\n# MSpeech Privacy Policy")
+            let policy = start.map { String(text[$0.lowerBound...]).trimmingCharacters(in: .whitespacesAndNewlines) } ?? text
+            for block in policy.components(separatedBy: "\n\n") {
                 let prefix = block.hasPrefix("## ") ? 3 : block.hasPrefix("# ") ? 2 : 0
                 var attributes = body
                 if prefix > 0 { attributes[.font] = UIFont.boldSystemFont(ofSize: fontSize + 1) }

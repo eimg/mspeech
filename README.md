@@ -21,4 +21,4 @@ For the test target, run `./Scripts/prepare-assets.sh --tests` to fetch the upst
 
 ## Privacy, support and credits
 
-The information button in MSpeech opens the offline [privacy policy](PRIVACY.md), [credits and licenses](THIRD_PARTY_NOTICES.md), and [support contacts](SUPPORT.md). [App Store listing information](APP_STORE.md) includes the public support and privacy URLs.
+The information button in MSpeech opens an English information screen with the offline English edition of the [privacy policy](PRIVACY.md), [credits and licenses](THIRD_PARTY_NOTICES.md), and [support contacts](SUPPORT.md). [App Store listing information](APP_STORE.md) includes the public support and privacy URLs.

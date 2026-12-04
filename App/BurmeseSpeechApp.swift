@@ -31,7 +31,7 @@ private struct DictationView: View {
                 Spacer()
                 Button { showingInformation = true } label: {
                     Image(systemName: "info.circle").font(.title3).frame(width: 44, height: 44)
-                }.accessibilityLabel("MSpeech အကြောင်း").accessibilityIdentifier("appInformation")
+                }.accessibilityLabel("About MSpeech").accessibilityIdentifier("appInformation")
                     .disabled(session.phase != .ready)
             }.padding(.horizontal, 24).padding(.vertical, 16)
             if session.entries.isEmpty && session.unsaved == nil {
