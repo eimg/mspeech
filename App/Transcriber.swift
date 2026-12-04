@@ -2,56 +2,73 @@ import AVFoundation
 import Foundation
 
 struct SpeechProblem: LocalizedError {
-    var message: String
+    let message: String
     init(_ message: String) { self.message = message }
     var errorDescription: String? { message }
 }
 
-struct Transcript {
-    let syllables: [String]
-    var text: String { syllables.joined() }
-    var raw: String { syllables.joined(separator: " ") }
+/// The hardware rate is preserved during capture. Convert once, off the audio thread.
+struct Utterance {
+    let mono: [Float]
+    let sampleRate: Double
+
+    func modelInput() throws -> Data {
+        let duration = Double(mono.count) / sampleRate
+        guard sampleRate.isFinite, sampleRate > 0, duration >= 0.45, duration <= 21 else {
+            throw SpeechProblem("စကားသံ တိုလွန်းပါတယ်။ နည်းနည်းကြာကြာ ပြောကြည့်ပါ။")
+        }
+        if sampleRate == 16_000 { return mono.withUnsafeBytes { Data($0) } }
+        guard let source = AVAudioFormat(standardFormatWithSampleRate: sampleRate, channels: 1),
+              let target = AVAudioFormat(standardFormatWithSampleRate: 16_000, channels: 1),
+              let converter = AVAudioConverter(from: source, to: target),
+              let input = AVAudioPCMBuffer(pcmFormat: source, frameCapacity: AVAudioFrameCount(mono.count)),
+              let output = AVAudioPCMBuffer(pcmFormat: target, frameCapacity: AVAudioFrameCount(ceil(duration * 16_000)) + 256)
+        else { throw SpeechProblem("အသံကို ဖတ်၍ မရပါ။ ပြန်ပြောကြည့်ပါ။") }
+        input.frameLength = input.frameCapacity
+        mono.withUnsafeBufferPointer { input.floatChannelData![0].update(from: $0.baseAddress!, count: $0.count) }
+        var supplied = false
+        var error: NSError?
+        let status = converter.convert(to: output, error: &error) { _, state in
+            if supplied { state.pointee = .endOfStream; return nil }
+            supplied = true
+            state.pointee = .haveData
+            return input
+        }
+        guard status != .error, output.frameLength > 0 else {
+            throw SpeechProblem("အသံကို ဖတ်၍ မရပါ။ ပြန်ပြောကြည့်ပါ။")
+        }
+        return Data(bytes: output.floatChannelData![0], count: Int(output.frameLength) * MemoryLayout<Float>.size)
+    }
 }
 
 actor Transcriber {
     private var model: Recognizer?
     private var vocabulary: [Int: String] = [:]
 
-    func transcribe(_ url: URL) throws -> Transcript {
-        let audio = try AVAudioFile(forReading: url, commonFormat: .pcmFormatFloat32, interleaved: false)
-        let format = audio.processingFormat
-        guard format.sampleRate == 16_000, format.channelCount == 1,
-              audio.length >= 8_000, audio.length <= 16_000 * 21,
-              let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: AVAudioFrameCount(audio.length)) else {
-            throw SpeechProblem("Record a phrase between half a second and 20 seconds.")
-        }
-        try audio.read(into: buffer)
-        guard let channel = buffer.floatChannelData, buffer.frameLength >= 8_000 else {
-            throw SpeechProblem("Too little audio. Try recording a longer phrase.")
-        }
+    func transcribe(_ utterance: Utterance) throws -> String {
+        let samples = try utterance.modelInput()
         if model == nil {
             guard let graph = Bundle.main.url(forResource: "freococo", withExtension: "onnx"),
                   let tokens = Bundle.main.url(forResource: "vocab", withExtension: "json") else {
-                throw SpeechProblem("The bundled speech model is missing.")
+                throw SpeechProblem("အသံမှတ်သားစနစ်ကို ဖွင့်၍ မရပါ။")
             }
             let mapping = try JSONDecoder().decode([String: Int].self, from: Data(contentsOf: tokens))
             vocabulary = Dictionary(uniqueKeysWithValues: mapping.map { ($1, $0) })
             model = try Recognizer(model: graph.path)
         }
-        let samples = Data(bytes: channel[0], count: Int(buffer.frameLength) * MemoryLayout<Float>.size)
-        guard let model else { throw SpeechProblem("Could not load the speech model.") }
+        guard let model else { throw SpeechProblem("အသံမှတ်သားစနစ်ကို ဖွင့်၍ မရပါ။") }
         let frames = try model.frameIDs(forSamples: samples)
         var previous = -1
-        var syllables: [String] = []
+        var text = ""
         for frame in frames {
             let id = frame.intValue
             defer { previous = id }
             if id != previous && id != 0 {
-                guard let token = vocabulary[id] else { throw SpeechProblem("The model and vocabulary do not match.") }
-                syllables.append(id == 1 ? "�" : token)
+                guard let token = vocabulary[id] else { throw SpeechProblem("အသံကို စာအဖြစ် ပြောင်း၍ မရပါ။") }
+                text += id == 1 ? "�" : token
             }
         }
-        guard !syllables.isEmpty else { throw SpeechProblem("No speech was recognized. Try again a little closer to the microphone.") }
-        return Transcript(syllables: syllables)
+        guard !text.isEmpty else { throw SpeechProblem("စကားသံ မကြားရပါ။ ပြန်ပြောကြည့်ပါ။") }
+        return text
     }
 }

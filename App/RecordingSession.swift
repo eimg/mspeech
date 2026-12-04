@@ -2,128 +2,155 @@ import AVFoundation
 import SwiftUI
 
 @MainActor
-final class RecordingSession: NSObject, ObservableObject, AVAudioRecorderDelegate {
-    enum Phase: Equatable { case ready, requesting, recording(Date), transcribing }
+final class RecordingSession: ObservableObject {
+    enum Phase { case ready, requesting, recording, transcribing }
     @Published private(set) var phase = Phase.ready
-    @Published private(set) var result: Transcript?
-    @Published private(set) var error: String?
+    @Published private(set) var entries: [SavedTranscript] = []
+    @Published private(set) var unsaved: SavedTranscript?
+    @Published private(set) var message: String?
     @Published private(set) var needsSettings = false
-    @Published private(set) var timing: String?
     private let transcriber = Transcriber()
-    private var recorder: AVAudioRecorder?
-    // Only this app owns the file. Overwrite it each time and clean up after an interrupted launch.
-    private let scratch = FileManager.default.temporaryDirectory.appendingPathComponent("microphone.caf")
+    private let store: TranscriptStore
+    private var engine: AVAudioEngine?
+    private var capture: SpeechCapture?
+    private var deadline: Task<Void, Never>?
+    private var interruption: NSObjectProtocol?
+    private var configurationChange: NSObjectProtocol?
+    private var requestID: UUID?
 
-    override init() {
-        super.init()
-        try? FileManager.default.removeItem(at: scratch)
-        NotificationCenter.default.addObserver(self, selector: #selector(interrupted(_:)),
-            name: AVAudioSession.interruptionNotification, object: AVAudioSession.sharedInstance())
+    init(store: TranscriptStore = TranscriptStore()) {
+        self.store = store
+        do { entries = try store.load() }
+        catch { message = "သိမ်းထားသော စာများကို ဖွင့်၍ မရပါ။" }
+        // Remove a temporary recording left by an interrupted pre-release build.
+        try? FileManager.default.removeItem(at: FileManager.default.temporaryDirectory.appendingPathComponent("microphone.caf"))
+        interruption = NotificationCenter.default.addObserver(forName: AVAudioSession.interruptionNotification,
+            object: AVAudioSession.sharedInstance(), queue: .main) { [weak self] note in
+            guard (note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt) == AVAudioSession.InterruptionType.began.rawValue else { return }
+            Task { @MainActor in self?.stop() }
+        }
+    }
+
+    deinit {
+        if let interruption { NotificationCenter.default.removeObserver(interruption) }
+        if let configurationChange { NotificationCenter.default.removeObserver(configurationChange) }
+        deadline?.cancel()
     }
 
     func record() async {
-        guard phase == .ready else { return }
-        error = nil
+        guard phase == .ready, unsaved == nil else { return }
+        message = nil
         needsSettings = false
+        let id = UUID()
+        requestID = id
         phase = .requesting
-        let session = AVAudioSession.sharedInstance()
+        let audio = AVAudioSession.sharedInstance()
         let allowed = await withCheckedContinuation { continuation in
-            session.requestRecordPermission { continuation.resume(returning: $0) }
+            audio.requestRecordPermission { continuation.resume(returning: $0) }
         }
-        guard phase == .requesting else { return }
+        guard requestID == id else { return }
+        requestID = nil
         guard allowed else {
             phase = .ready
             needsSettings = true
-            error = "Allow microphone access in Settings to record your voice."
+            message = "အသံသွင်းရန် မိုက်ခရိုဖုန်း အသုံးပြုခွင့် ပေးပါ။"
             return
         }
         do {
-            try session.setCategory(.record, mode: .default)
-            try session.setActive(true)
-            let settings: [String: Any] = [
-                AVFormatIDKey: kAudioFormatLinearPCM, AVSampleRateKey: 16_000,
-                AVNumberOfChannelsKey: 1, AVLinearPCMBitDepthKey: 16,
-                AVLinearPCMIsFloatKey: false, AVLinearPCMIsBigEndianKey: false
-            ]
-            let capture = try AVAudioRecorder(url: scratch, settings: settings)
-            capture.delegate = self
-            recorder = capture
-            guard capture.record(forDuration: 20) else { throw SpeechProblem("Could not start the microphone.") }
-            phase = .recording(Date())
+            try audio.setCategory(.record, mode: .measurement)
+            try audio.setActive(true)
+            let engine = AVAudioEngine()
+            let input = engine.inputNode
+            let hardware = input.outputFormat(forBus: 0)
+            guard hardware.sampleRate > 0, hardware.channelCount > 0,
+                  let format = AVAudioFormat(standardFormatWithSampleRate: hardware.sampleRate, channels: hardware.channelCount)
+            else { throw SpeechProblem("မိုက်ခရိုဖုန်းကို ဖွင့်၍ မရပါ။") }
+            let capture = SpeechCapture(rate: format.sampleRate)
+            input.installTap(onBus: 0, bufferSize: 1024, format: format) { [weak self] buffer, _ in
+                guard let channel = buffer.floatChannelData?[0] else { return }
+                if capture.append(channel, count: Int(buffer.frameLength)) {
+                    Task { @MainActor in
+                        if self?.capture === capture { self?.stop() }
+                    }
+                }
+            }
+            self.engine = engine
+            self.capture = capture
+            engine.prepare()
+            try engine.start()
+            phase = .recording
+            configurationChange = NotificationCenter.default.addObserver(forName: .AVAudioEngineConfigurationChange,
+                object: engine, queue: .main) { [weak self] _ in
+                Task { @MainActor in if self?.capture === capture { self?.stop() } }
+            }
+            deadline = Task { [weak self] in
+                try? await Task.sleep(nanoseconds: 20_000_000_000)
+                if !Task.isCancelled, self?.capture === capture { self?.stop() }
+            }
         } catch {
-            discardRecording()
-            self.error = error.localizedDescription
+            releaseMicrophone()
+            phase = .ready
+            message = "မိုက်ခရိုဖုန်းကို ဖွင့်၍ မရပါ။ ပြန်စမ်းကြည့်ပါ။"
         }
     }
 
     func stop() {
-        guard case .recording = phase, let recorder else { return }
-        recorder.stop()
-        finish(recorder, success: true)
+        guard phase == .recording, let capture else { return }
+        releaseMicrophone()
+        guard let utterance = capture.finish() else {
+            phase = .ready
+            message = "စကားသံ မကြားရပါ။ ပြန်ပြောကြည့်ပါ။"
+            return
+        }
+        phase = .transcribing
+        Task { await recognize(utterance) }
+    }
+
+    func recognize(_ utterance: Utterance) async {
+        defer { phase = .ready }
+        do {
+            let text = try await transcriber.transcribe(utterance)
+            unsaved = SavedTranscript(id: UUID(), created: Date(), text: text)
+            saveResult()
+        } catch {
+            message = (error as? SpeechProblem)?.message ?? "အသံကို စာအဖြစ် ပြောင်း၍ မရပါ။ ပြန်ပြောကြည့်ပါ။"
+        }
+    }
+
+    private func releaseMicrophone() {
+        deadline?.cancel()
+        deadline = nil
+        if let configurationChange { NotificationCenter.default.removeObserver(configurationChange) }
+        configurationChange = nil
+        engine?.stop()
+        engine?.inputNode.removeTap(onBus: 0)
+        engine = nil
+        capture = nil
+        try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
     }
 
     func backgrounded() {
-        if phase == .requesting { phase = .ready }
-        if case .recording = phase { stop() }
-    }
-
-    @objc private func interrupted(_ note: Notification) {
-        guard (note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt) == AVAudioSession.InterruptionType.began.rawValue,
-              case .recording = phase else { return }
+        if phase == .requesting { requestID = nil; phase = .ready }
         stop()
     }
 
-    nonisolated func audioRecorderDidFinishRecording(_ recorder: AVAudioRecorder, successfully flag: Bool) {
-        Task { @MainActor in self.finish(recorder, success: flag) }
+    func saveResult() {
+        guard let unsaved else { return }
+        do {
+            var updated = try store.load()
+            updated.insert(unsaved, at: 0)
+            try store.save(updated)
+            entries = updated
+            self.unsaved = nil
+            message = nil
+        } catch { message = "စာကို မသိမ်းနိုင်သေးပါ။ ကူးယူထားပါ သို့မဟုတ် ပြန်သိမ်းပါ။" }
     }
 
-    nonisolated func audioRecorderEncodeErrorDidOccur(_ recorder: AVAudioRecorder, error: Error?) {
-        Task { @MainActor in self.finish(recorder, success: false) }
-    }
-
-    private func finish(_ capture: AVAudioRecorder, success: Bool) {
-        guard recorder === capture else { return }
-        recorder = nil
-        try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
-        if success {
-            recognize(scratch, cleanUp: true)
-        } else {
-            discardRecording()
-            error = "Recording was interrupted. Try the phrase again."
-        }
-    }
-
-    private func discardRecording() {
-        recorder?.stop()
-        recorder = nil
-        try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
-        try? FileManager.default.removeItem(at: scratch)
-        phase = .ready
-    }
-
-    func sample() {
-        guard phase == .ready, let url = Bundle.main.url(forResource: "example", withExtension: "mp3") else { return }
-        recognize(url, cleanUp: false)
-    }
-
-    private func recognize(_ url: URL, cleanUp: Bool) {
-        phase = .transcribing
-        error = nil
-        needsSettings = false
-        Task {
-            defer {
-                if cleanUp { try? FileManager.default.removeItem(at: url) }
-                phase = .ready
-            }
-            let start = ContinuousClock.now
-            do {
-                result = try await transcriber.transcribe(url)
-                let elapsed = start.duration(to: .now).components
-                let seconds = Double(elapsed.seconds) + Double(elapsed.attoseconds) / 1e18
-                timing = String(format: "%@ · %.2f s to transcribe", cleanUp ? "Microphone" : "Sample", seconds)
-            } catch {
-                self.error = error.localizedDescription
-            }
-        }
+    func delete(_ entry: SavedTranscript) {
+        do {
+            let updated = try store.load().filter { $0.id != entry.id }
+            try store.save(updated)
+            entries = updated
+        } catch { message = "စာကို ဖျက်၍ မရပါ။ ပြန်စမ်းကြည့်ပါ။" }
     }
 }

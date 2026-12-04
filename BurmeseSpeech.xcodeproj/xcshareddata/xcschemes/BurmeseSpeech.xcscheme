@@ -41,6 +41,15 @@
       selectedDebuggerIdentifier = "Xcode.DebuggerFoundation.Debugger.LLDB"
       selectedLauncherIdentifier = "Xcode.DebuggerFoundation.Launcher.LLDB"
       shouldUseLaunchSchemeArgsEnv = "YES">
+      <MacroExpansion>
+         <BuildableReference
+            BuildableIdentifier = "primary"
+            BlueprintIdentifier = "246768422C51FBD8772B3A88"
+            BuildableName = "BurmeseSpeech.app"
+            BlueprintName = "BurmeseSpeech"
+            ReferencedContainer = "container:BurmeseSpeech.xcodeproj">
+         </BuildableReference>
+      </MacroExpansion>
       <Testables>
          <TestableReference
             skipped = "NO">
@@ -49,6 +58,16 @@
                BlueprintIdentifier = "258D481982C1452AD57E9B54"
                BuildableName = "BurmeseSpeechUITests.xctest"
                BlueprintName = "BurmeseSpeechUITests"
+               ReferencedContainer = "container:BurmeseSpeech.xcodeproj">
+            </BuildableReference>
+         </TestableReference>
+         <TestableReference
+            skipped = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "D57095636E4FE1A37882A200"
+               BuildableName = "SpeechTests.xctest"
+               BlueprintName = "SpeechTests"
                ReferencedContainer = "container:BurmeseSpeech.xcodeproj">
             </BuildableReference>
          </TestableReference>
@@ -64,6 +83,16 @@
       debugDocumentVersioning = "YES"
       debugServiceExtension = "internal"
       allowLocationSimulation = "YES">
+      <BuildableProductRunnable
+         runnableDebuggingMode = "0">
+         <BuildableReference
+            BuildableIdentifier = "primary"
+            BlueprintIdentifier = "246768422C51FBD8772B3A88"
+            BuildableName = "BurmeseSpeech.app"
+            BlueprintName = "BurmeseSpeech"
+            ReferencedContainer = "container:BurmeseSpeech.xcodeproj">
+         </BuildableReference>
+      </BuildableProductRunnable>
    </LaunchAction>
    <ProfileAction
       buildConfiguration = "Release"
@@ -71,6 +100,16 @@
       savedToolIdentifier = ""
       useCustomWorkingDirectory = "NO"
       debugDocumentVersioning = "YES">
+      <BuildableProductRunnable
+         runnableDebuggingMode = "0">
+         <BuildableReference
+            BuildableIdentifier = "primary"
+            BlueprintIdentifier = "246768422C51FBD8772B3A88"
+            BuildableName = "BurmeseSpeech.app"
+            BlueprintName = "BurmeseSpeech"
+            ReferencedContainer = "container:BurmeseSpeech.xcodeproj">
+         </BuildableReference>
+      </BuildableProductRunnable>
    </ProfileAction>
    <AnalyzeAction
       buildConfiguration = "Debug">

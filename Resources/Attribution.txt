@@ -1,6 +1,6 @@
 Burmese speech recognition model by freococo. ONNX export by thura2.
 https://huggingface.co/freococo/myanmar_asr
 https://huggingface.co/thura2/freococo-myanmar-asr-onnx
-Model and vocabulary distributed under Apache License 2.0. Sample audio from the upstream model repository.
+Model and vocabulary distributed under Apache License 2.0.
 ONNX Runtime © Microsoft Corporation. Distributed under the MIT license.
 See Model-LICENSE.txt, Runtime-LICENSE.txt and Runtime-Notices.txt.

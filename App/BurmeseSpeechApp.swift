@@ -11,82 +11,136 @@ private struct DictationView: View {
     @ObservedObject var session: RecordingSession
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.openURL) private var openURL
-    @State private var raw = false
-    @State private var copied = false
-    private let ink = Color(red: 0.04, green: 0.38, blue: 0.34)
+    @State private var copied: UUID?
+    @ScaledMetric private var markSize = 42.0
+    private let blue = Color(uiColor: .systemBlue)
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 22) {
-                VStack(alignment: .leading, spacing: 6) {
-                    Text("အသံမှ စာသို့").font(.largeTitle.bold()).accessibilityAddTraits(.isHeader)
-                    Text("Offline Burmese dictation").foregroundStyle(.secondary)
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 12) {
+                Image("SpeechMark").resizable().aspectRatio(contentMode: .fit)
+                    .frame(width: markSize, height: markSize)
+                    .overlay(alignment: .bottom) {
+                        Image(systemName: "waveform").font(.system(size: markSize * 0.22, weight: .bold))
+                            .foregroundStyle(.white).padding(.bottom, markSize * 0.07)
+                    }
+                    .clipShape(RoundedRectangle(cornerRadius: markSize * 0.24))
+                    .accessibilityHidden(true)
+                Text("အသံမှ စာသို့").font(.title2.bold()).accessibilityAddTraits(.isHeader)
+            }.padding(.horizontal, 24).padding(.vertical, 16)
+            if session.entries.isEmpty && session.unsaved == nil {
+                GeometryReader { geometry in
+                    ScrollView {
+                    VStack(spacing: 16) {
+                        Spacer(minLength: 24)
+                        recordButton(compact: false)
+                        feedback
+                        Spacer(minLength: 24)
+                    }.frame(maxWidth: .infinity)
+                    .frame(minHeight: geometry.size.height)
+                    }
                 }
-                VStack(alignment: .leading, spacing: 16) {
-                    Text("Record a short phrase").font(.title3.bold())
-                    Text("Speak for up to 20 seconds. Tap Stop to see your transcript.")
-                        .foregroundStyle(.secondary)
-                    Button {
-                        if case .recording = session.phase { session.stop() }
-                        else { Task { await session.record() } }
-                    } label: {
-                        Group {
-                            switch session.phase {
-                            case .ready: Label("Record", systemImage: "mic.fill")
-                            case .recording(let start):
-                                HStack { Image(systemName: "stop.fill"); Text("Stop"); Text(start, style: .timer).monospacedDigit().fixedSize() }
-                            case .requesting: Text("Opening microphone…")
-                            case .transcribing: HStack { ProgressView().tint(.white); Text("Transcribing…") }
+            } else {
+                List {
+                    if let pending = session.unsaved { row(pending) }
+                    ForEach(session.entries) { entry in
+                        row(entry).swipeActions {
+                            Button(role: .destructive) { session.delete(entry) } label: {
+                                Label("ဖျက်ရန်", systemImage: "trash")
                             }
-                        }.frame(maxWidth: .infinity).padding(.vertical, 6)
-                    }
-                    .accessibilityIdentifier("record")
-                    .buttonStyle(.borderedProminent).tint(recording ? .red : ink)
-                    .disabled(session.phase == .transcribing || session.phase == .requesting)
-                    Button { session.sample() } label: { Label("Try sample recording", systemImage: "waveform") }
-                        .accessibilityIdentifier("sample").disabled(session.phase != .ready)
-                    if let error = session.error {
-                        Text(error).font(.callout).foregroundStyle(.red)
-                        if session.needsSettings {
-                            Button("Open Settings") { if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) } }
                         }
                     }
-                }.card()
-                VStack(alignment: .leading, spacing: 16) {
-                    HStack {
-                        Text("Transcript").font(.title3.bold())
-                        Spacer()
-                        if let result = session.result {
-                            Button {
-                                UIPasteboard.general.string = raw ? result.raw : result.text
-                                copied = true
-                            } label: { Label(copied ? "Copied" : "Copy", systemImage: copied ? "checkmark" : "doc.on.doc") }
-                        }
-                    }
-                    if let result = session.result {
-                        Toggle("Show raw syllables", isOn: $raw)
-                            .accessibilityIdentifier("rawSpacing")
-                        Text(raw ? result.raw : result.text).font(.title3).lineSpacing(7)
-                            .textSelection(.enabled).id(raw).accessibilityIdentifier("transcript")
-                        if let timing = session.timing { Text(timing).font(.footnote).foregroundStyle(.secondary) }
-                    } else {
-                        Text("Your Burmese text will appear here.").foregroundStyle(.secondary)
-                    }
-                }.card()
-            }.padding(20).frame(maxWidth: 600)
-        }.frame(maxWidth: .infinity)
-        .background(Color(uiColor: .systemGroupedBackground)).tint(ink)
+                }.listStyle(.plain)
+                VStack(spacing: 12) {
+                    feedback
+                    recordButton(compact: true)
+                }.padding(.horizontal, 24).padding(.vertical, 12)
+            }
+        }.frame(maxWidth: 640, maxHeight: .infinity)
+        .frame(maxWidth: .infinity).tint(blue)
         .onChange(of: scenePhase) { if $0 == .background { session.backgrounded() } }
-        .onChange(of: session.phase) { _ in copied = false }
-        .onChange(of: raw) { _ in copied = false }
+        .onChange(of: session.message) { if let text = $0 { UIAccessibility.post(notification: .announcement, argument: text) } }
+        .onChange(of: session.entries.first?.id) { _ in
+            if let text = session.entries.first?.text { UIAccessibility.post(notification: .announcement, argument: text) }
+        }
     }
 
-    private var recording: Bool { if case .recording = session.phase { return true }; return false }
-}
+    private func row(_ entry: SavedTranscript) -> some View {
+        VStack(alignment: .leading, spacing: 5) {
+            HStack {
+                Text(entry.created.formatted(Date.FormatStyle(date: .abbreviated, time: .shortened)
+                    .locale(Locale(identifier: "my_MM")))).font(.footnote).foregroundStyle(.secondary)
+                Spacer()
+                Button {
+                    UIPasteboard.general.string = entry.text
+                    copied = entry.id
+                } label: {
+                    Image(systemName: copied == entry.id ? "checkmark" : "doc.on.doc")
+                        .frame(width: 44, height: 44)
+                }.buttonStyle(.borderless).accessibilityLabel(copied == entry.id ? "ကူးယူပြီးပါပြီ" : "စာကို ကူးယူရန်")
+                .task(id: copied) {
+                    guard copied == entry.id else { return }
+                    try? await Task.sleep(nanoseconds: 1_600_000_000)
+                    if !Task.isCancelled, copied == entry.id { copied = nil }
+                }
+            }
+            Text(entry.text).font(.title3).lineSpacing(6).textSelection(.enabled)
+                .frame(maxWidth: .infinity, alignment: .leading).accessibilityIdentifier("transcript")
+        }.padding(.bottom, 12)
+    }
 
-private extension View {
-    func card() -> some View {
-        frame(maxWidth: .infinity, alignment: .leading).padding(20)
-            .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 18))
+    @ViewBuilder private var feedback: some View {
+        if let message = session.message {
+            Text(message).font(.callout).foregroundStyle(.secondary)
+                .multilineTextAlignment(.center).padding(.horizontal)
+            if session.needsSettings {
+                Button("ဆက်တင် ဖွင့်ရန်") {
+                    if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
+                }
+            }
+            if session.unsaved != nil { Button("ပြန်သိမ်းရန်") { session.saveResult() } }
+        }
+    }
+
+    private var label: String {
+        switch session.phase {
+        case .ready: return "တို့ပြီး ပြောပါ"
+        case .requesting: return "မိုက်ခရိုဖုန်း ဖွင့်နေသည်…"
+        case .recording: return "နားထောင်နေသည်…"
+        case .transcribing: return "စာပြောင်းနေသည်…"
+        }
+    }
+
+    private func recordButton(compact: Bool) -> some View {
+        let listening = session.phase == .recording
+        let busy = session.phase == .requesting || session.phase == .transcribing
+        return Button {
+            if listening { session.stop() } else { Task { await session.record() } }
+        } label: {
+            if compact {
+                HStack(spacing: 12) {
+                    glyph(busy: busy, listening: listening).font(.title3)
+                    Text(label).font(.headline)
+                }.frame(maxWidth: .infinity).padding(.vertical, 15)
+                    .foregroundStyle(.white).background(blue, in: Capsule())
+            } else {
+                VStack(spacing: 24) {
+                    ZStack {
+                        Circle().fill(blue.opacity(0.06)).frame(width: 164, height: 164)
+                        Circle().fill(blue.opacity(0.10)).frame(width: 138, height: 138)
+                        Circle().fill(blue).frame(width: 112, height: 112)
+                        glyph(busy: busy, listening: listening).font(.system(size: 44, weight: .medium)).foregroundStyle(.white)
+                    }
+                    Text(label).font(.title2.bold()).foregroundStyle(.primary)
+                }
+            }
+        }.buttonStyle(.plain).disabled(busy || session.unsaved != nil)
+        .accessibilityIdentifier("record")
+        .accessibilityLabel(listening ? "အသံသွင်းခြင်း ရပ်ရန်" : label)
+    }
+
+    @ViewBuilder private func glyph(busy: Bool, listening: Bool) -> some View {
+        if busy { ProgressView().tint(.white) }
+        else { Image(systemName: listening ? "stop.fill" : "mic.fill") }
     }
 }

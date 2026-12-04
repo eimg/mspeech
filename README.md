@@ -1,24 +1,20 @@
-# MSpeech (Burmese Speech)
+# MSpeech
 
-A standalone iOS 16+ app for offline Burmese dictation using freococo’s speech recognizer. **MSpeech** is the project folder and **Burmese Speech** is the name on the device. The app has its own bundle ID, `com.eimg.burmesespeech`, and is intended for an independent App Store release.
+MSpeech is an offline Burmese dictation app for iOS 16 and later. Its name on the Home Screen is **အသံမှ စာသို့**. Tap the microphone, speak, then pause. You can also tap Stop. The app transcribes one phrase at a time, up to 20 seconds.
+
+Each successful transcript is saved automatically on this device and appears newest first. Tap the copy icon to use the text elsewhere, or swipe a saved entry to delete it. The microphone audio stays in memory during recognition. Only text, its date and its identifier are written to the app’s history.
 
 ## Develop alongside MBoard
 
-Keep the `MSpeech` and `mboard` checkouts side by side. MSpeech owns audio capture, the bundled recognition model, and transcript output. MBoard owns the keyboard and its setup guidance. Today the handoff is manual: tap **Copy** in Burmese Speech and paste into the destination field. Each app works independently. When the handoff changes, update both READMEs and test the corresponding app versions together. [MBoard project and build instructions](https://github.com/eimg/mboard#build-from-source)
+Keep the `MSpeech` and `mboard` checkouts side by side. MSpeech owns recording, recognition and transcript history. MBoard owns the keyboard and its setup guidance. For the current handoff, copy a transcript in MSpeech and paste it into the destination field. Each app works independently and has its own release cycle. When the handoff changes, update both READMEs and test the corresponding app versions together. [MBoard project](https://github.com/eimg/mboard)
 
-## Build
+## Build and test
 
-On a fresh checkout, run `./Scripts/prepare-assets.sh` on a Mac to restore the pinned model and runtime. The existing maintainer checkout already contains both. Open **BurmeseSpeech.xcodeproj** in Xcode, select the **BurmeseSpeech** scheme and run on an iPhone or simulator. For a physical device, select your development team under **Signing & Capabilities**. All recognition assets ship inside the app.
+On a fresh checkout, run `./Scripts/prepare-assets.sh` on a Mac to restore the pinned model and runtime. Open **BurmeseSpeech.xcodeproj**, select the **BurmeseSpeech** scheme and run on an iPhone or simulator. For a physical device, select your development team under **Signing & Capabilities**. The app uses the bundle ID `com.eimg.burmesespeech`.
 
-## On-device test
-
-Tap **Try sample recording** to transcribe the upstream 3-second clip, even in airplane mode. Tap **Record**, allow microphone access, speak one phrase, then tap **Stop**. Capture ends automatically after 20 seconds. The app replaces the previous transcript on success. **Show raw syllables** reveals model tokens, while the default display joins them. **Copy** copies the displayed variant. The reported time covers local recognition and includes model loading on the first run.
-
-Try several short everyday phrases, a person or township name, a number and a sentence with an English word. Compare the intended message with both views. The model produces Burmese syllables. Phrase spacing, punctuation and English spelling are outside this prototype. Recordings stay on the device. The microphone file is removed after transcription or on the next launch after an unexpected exit. Transcripts are held in memory.
+Choose **Product → Test** on an iPhone simulator running iOS 17 or later. The test bundle contains the upstream sample clip for verifying pause detection, inference, and text persistence. On a phone, test a normal pause, manual stop, microphone permission and dictation in airplane mode.
 
 ## Components
 
-- [Freococo model](https://huggingface.co/freococo/myanmar_asr/tree/e40d48e354f6ee1b8e15e4fc513cfba7d624e80a) and sample audio.
-- [ONNX export and vocabulary](https://huggingface.co/thura2/freococo-myanmar-asr-onnx/tree/e5041e673745d9fcd62872710820c22d8ccb9307), Apache-2.0. The ONNX graph accepts 16 kHz mono float32 PCM and returns frame IDs. The decoder collapses adjacent repeats before dropping CTC blanks.
-- The local XCFramework and C++ headers come from [Microsoft.ML.OnnxRuntime 1.24.2](https://www.nuget.org/packages/Microsoft.ML.OnnxRuntime/1.24.2). The iOS XCFramework is inside the package at `runtimes/ios/native/onnxruntime.xcframework.zip`. See Resources for bundled licenses and third-party notices.
-- Run **Product → Test** on an iPhone simulator with iOS 17 or later to verify inference through the sample button and both spacing modes.
+- [Freococo Burmese ASR](https://huggingface.co/freococo/myanmar_asr/tree/e40d48e354f6ee1b8e15e4fc513cfba7d624e80a) and [ONNX export](https://huggingface.co/thura2/freococo-myanmar-asr-onnx/tree/e5041e673745d9fcd62872710820c22d8ccb9307). The app downsamples mono input to 16 kHz and joins the recognized Burmese syllables.
+- [Microsoft ONNX Runtime 1.24.2](https://www.nuget.org/packages/Microsoft.ML.OnnxRuntime/1.24.2). The model and runtime ship with the app. See Resources for licenses and third-party notices.
