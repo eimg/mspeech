@@ -1,6 +1,22 @@
 import SwiftUI
 import UIKit
 
+enum MBoardCompanion {
+    private static let dictationURL = URL(string: "com.eimg.mboard.dictation-v1://")!
+    @MainActor static var supportsDictation: Bool { UIApplication.shared.canOpenURL(dictationURL) }
+}
+
+struct GetMBoardLink: View {
+    var body: some View {
+        Link(destination: URL(string: "https://apps.apple.com/app/id6839504034")!) {
+            Label("MBoard ရယူရန်", systemImage: "arrow.down.app")
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(minHeight: 44)
+        }
+        .accessibilityIdentifier("getMBoard")
+    }
+}
+
 @main
 struct BurmeseSpeechApp: App {
     @StateObject private var session = RecordingSession.shared
@@ -15,6 +31,7 @@ private struct DictationView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.timeZone) private var timeZone
     @State private var showingInformation = false
+    @State private var mboardAvailable = false
     @ScaledMetric(relativeTo: .title3) private var transcriptLineSpacing: CGFloat = 12
     @ScaledMetric(relativeTo: .subheadline) private var bannerTitleLeading: CGFloat = 8
     @ScaledMetric(relativeTo: .footnote) private var bannerInstructionLeading: CGFloat = 7
@@ -77,7 +94,9 @@ private struct DictationView: View {
         }.frame(maxWidth: 640, maxHeight: .infinity)
         .frame(maxWidth: .infinity).tint(blue)
         .sheet(isPresented: $showingInformation) { AppInformation(session: session) }
+        .onAppear { refreshMBoardAvailability() }
         .onChange(of: scenePhase) { phase in
+            if phase == .active { refreshMBoardAvailability() }
             if phase == .background {
                 session.backgrounded()
                 if keyboard.starting { keyboard.end() }
@@ -87,6 +106,11 @@ private struct DictationView: View {
         .onChange(of: session.entries.first?.id) { _ in
             if let text = session.entries.first?.text { UIAccessibility.post(notification: .announcement, argument: text) }
         }
+    }
+
+    private func refreshMBoardAvailability() {
+        mboardAvailable = MBoardCompanion.supportsDictation
+        if !mboardAvailable && (keyboard.active || keyboard.starting) { keyboard.end() }
     }
 
     private var keyboardSessionBanner: some View {
@@ -124,15 +148,19 @@ private struct DictationView: View {
         recordButton(compact: compact)
         if session.phase == .ready && !keyboard.active {
             VStack(spacing: 6) {
-                Button { Task { await keyboard.start() } } label: {
-                    Label("MBoard တွင် အသံဖြင့် စာရိုက်ရန်", systemImage: "keyboard")
-                        .fixedSize(horizontal: false, vertical: true).frame(minHeight: 44)
-                }
-                .disabled(keyboard.starting)
-                .accessibilityIdentifier("keyboardSession")
-                if keyboard.starting { ProgressView("မိုက်ခရိုဖုန်း ဖွင့်နေသည်…") }
-                if let message = keyboard.message {
-                    Text(message).font(.footnote).foregroundStyle(.secondary)
+                if mboardAvailable {
+                    Button { Task { await keyboard.start() } } label: {
+                        Label("MBoard တွင် အသံဖြင့် စာရိုက်ရန်", systemImage: "keyboard")
+                            .fixedSize(horizontal: false, vertical: true).frame(minHeight: 44)
+                    }
+                    .disabled(keyboard.starting)
+                    .accessibilityIdentifier("keyboardSession")
+                    if keyboard.starting { ProgressView("မိုက်ခရိုဖုန်း ဖွင့်နေသည်…") }
+                    if let message = keyboard.message {
+                        Text(message).font(.footnote).foregroundStyle(.secondary)
+                    }
+                } else {
+                    GetMBoardLink()
                 }
             }
             .buttonStyle(.borderless).font(.subheadline).multilineTextAlignment(.center)

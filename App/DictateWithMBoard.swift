@@ -9,6 +9,9 @@ struct DictateWithMBoard: AudioRecordingIntent, LiveActivityIntent {
     static var authenticationPolicy: IntentAuthenticationPolicy = .requiresLocalDeviceAuthentication
 
     @MainActor func perform() async throws -> some IntentResult {
+        guard MBoardCompanion.supportsDictation else {
+            throw SpeechProblem("MBoard ဗားရှင်း 0.2.0 နှင့်အထက် လိုအပ်ပါသည်။")
+        }
         let keyboard = KeyboardDictation.shared
         guard RecordingSession.shared.phase == .ready, !keyboard.starting else {
             throw SpeechProblem("Finish the current recording first.")

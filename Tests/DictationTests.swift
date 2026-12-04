@@ -6,6 +6,8 @@ final class DictationTests: XCTestCase {
         app.launch()
         app.buttons["appInformation"].tap()
         XCTAssertTrue(app.navigationBars["About MSpeech"].exists)
+        let download = app.descendants(matching: .any).matching(identifier: "getMBoard").firstMatch
+        XCTAssertEqual(download.label, "MBoard ရယူရန်")
         XCTAssertTrue(app.buttons["Copy Email Address"].exists)
         XCTAssertTrue(app.buttons["supportEmail"].exists || app.links["supportEmail"].exists)
         XCTAssertTrue(app.buttons["supportIssues"].exists || app.links["supportIssues"].exists)
@@ -30,9 +32,16 @@ final class DictationTests: XCTestCase {
         XCTAssertEqual(record.label, "တို့ပြီး ပြောပါ")
         XCTAssertTrue(record.isEnabled)
         let keyboard = app.buttons["keyboardSession"]
-        XCTAssertTrue(keyboard.isHittable)
-        XCTAssertEqual(keyboard.label, "MBoard တွင် အသံဖြင့် စာရိုက်ရန်")
-        XCTAssertGreaterThan(keyboard.frame.midY, record.frame.maxY)
+        let download = app.descendants(matching: .any).matching(identifier: "getMBoard").firstMatch
+        XCTAssertNotEqual(keyboard.exists, download.exists)
+        if let expected = ProcessInfo.processInfo.environment["MSPEECH_EXPECT_MBOARD"] {
+            XCTAssertTrue(["installed", "absent"].contains(expected), "Expected installed or absent.")
+            XCTAssertEqual(keyboard.exists, expected == "installed", "Unexpected MBoard detection result.")
+        }
+        let action = keyboard.exists ? keyboard : download
+        XCTAssertTrue(action.isHittable)
+        XCTAssertEqual(action.label, keyboard.exists ? "MBoard တွင် အသံဖြင့် စာရိုက်ရန်" : "MBoard ရယူရန်")
+        XCTAssertGreaterThan(action.frame.midY, record.frame.maxY)
         XCTAssertFalse(app.buttons["sample"].exists)
         XCTAssertFalse(app.switches["rawSpacing"].exists)
     }

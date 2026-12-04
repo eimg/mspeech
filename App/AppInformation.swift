@@ -9,6 +9,7 @@ struct AppInformation: View {
     private let email = "eimg@fairwayweb.com"
     private let issues = URL(string: "https://github.com/eimg/MSpeech/issues")!
     @State private var copiedEmail = false
+    @ScaledMetric(relativeTo: .body) private var instructionLineSpacing: CGFloat = 10
 
     var body: some View {
         NavigationStack {
@@ -24,6 +25,16 @@ struct AppInformation: View {
                     } label: {
                         Label("Credits and Licenses", systemImage: "doc.text")
                     }.accessibilityIdentifier("credits")
+                }
+                Section {
+                    Text("MBoard တွင် အသံဖြင့် စာရေးရန် MBoard ဗားရှင်း 0.2.0 နှင့်အထက် လိုအပ်ပြီး Full Access ပေးထားရန်လည်း လိုအပ်ပါသည်။ ပင်မစာမျက်နှာရှိ “MBoard တွင် အသံဖြင့် စာရိုက်ရန်” ကို နှိပ်လိုက်လျှင် MBoard တွင် အသံဖြင့် စာရေးနိုင်ပါသည်။")
+                        .font(.body)
+                        .lineSpacing(instructionLineSpacing)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.vertical, instructionLineSpacing / 2)
+                    GetMBoardLink()
+                } header: {
+                    Text("Using MBoard")
                 }
                 Section {
                     Link(destination: URL(string: "mailto:" + email)!) {
@@ -128,6 +139,7 @@ private struct DocumentText: UIViewRepresentable {
     func makeUIView(context: Context) -> UITextView {
         let view = UITextView()
         view.isEditable = false
+        if ext == "md" { view.dataDetectorTypes = .link }
         view.textContainerInset = UIEdgeInsets(top: 16, left: 16, bottom: 20, right: 16)
         view.accessibilityIdentifier = "document-" + name
         return view

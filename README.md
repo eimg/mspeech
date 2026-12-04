@@ -6,11 +6,15 @@ Each successful transcript is saved automatically on this device. The latest res
 
 ## Develop alongside MBoard
 
+MSpeech checks for the dictation URL scheme registered by MBoard 0.2.0 and later when the main screen appears or the app returns to the foreground. With a compatible MBoard installed, the main screen offers keyboard dictation. Otherwise, **MBoard ရယူရန်** opens the MBoard App Store listing. The same download link is always available below **Using MBoard** in Info. Full Access is checked by the keyboard itself.
+
 Keep the `MSpeech` and `mboard` checkouts side by side. MSpeech owns recording, recognition and transcript history. MBoard owns the keyboard and its setup guidance. Enable Full Access for MBoard, tap **MBoard တွင် အသံဖြင့် စာရိုက်ရန်** below the main recorder in MSpeech, allow the microphone and return to the destination field. Tap the keyboard mic to dictate. The draft appears in the suggestion strip and a pause or Stop inserts the finished phrase. Tap the close button in the highlighted banner below the MSpeech header to end the session, or let it expire after two idle minutes. Tapping the main recorder switches directly to standalone recording. MSpeech finishes any keyboard phrase first and leaves its text available in MBoard for up to two minutes. While the keyboard is listening, its waveform follows the microphone level. Tap the waveform to finish. Older keyboards can still use Copy and Paste. Keyboard phrases are temporary and stay out of MSpeech history.
 
 On iOS 18+, **Dictate with MBoard** is also available in Shortcuts for use with the Action button or a Run Shortcut control. Set up microphone permission in MSpeech first and enable Live Activities. On device, sign the app and Live Activity extension with the same team as MBoard and provision the dedicated App Group `group.com.eimg.mboard.dictation` for the two apps and the keyboard. Test starting from a closed app, audio interruptions, locking the device, and insertion in Messages on a physical iPhone. Each app works independently and has its own release cycle. When the handoff changes, update both READMEs and test the corresponding app versions together. [MBoard project](https://github.com/eimg/mboard)
 
 ## Build and test
+
+To verify both MBoard buttons, run the MSpeech UI tests on a simulator without MBoard using `TEST_RUNNER_MSPEECH_EXPECT_MBOARD=absent` in the environment of `xcodebuild test`. Install a compatible MBoard on the same simulator and rerun with `TEST_RUNNER_MSPEECH_EXPECT_MBOARD=installed`. The main screen should switch from the download link to dictation. The Info screen offers the download link in both cases.
 
 Keep the build number fixed during local development. Assign a new build number when preparing the next upload to App Store Connect.
 
