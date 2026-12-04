@@ -80,6 +80,41 @@ final class SpeechTests: XCTestCase {
         XCTAssertEqual(session.draft, "မြန်မာစာရေးမယ်")
     }
 
+    func testEnglishMixUsesDistinctiveFullFormsAndPreservesSurroundingText() {
+        XCTAssertEqual(EnglishMix.suggestion(for: "ဒီနေ့ဇင်မီးတိန်မှာတွေ့မယ်။"), "ဒီနေ့ Zoom meeting မှာတွေ့မယ်။")
+        XCTAssertEqual(EnglishMix.suggestion(for: "ဇူးမ်မီတင်။"), "Zoom meeting။")
+        XCTAssertEqual(EnglishMix.suggestion(for: "ဖေ့စ်ဘွတ်ခ်မှာဗီဒီယိုတင်မယ်။"), "Facebook မှာ video တင်မယ်။")
+        XCTAssertEqual(EnglishMix.suggestion(for: "  အီးမေးလ် ပို့ပါ။"), "  email ပို့ပါ။")
+        XCTAssertEqual(EnglishMix.suggestion(for: "ဂူဂယ်ဝိုင်ဖိုင်"), "Google Wi-Fi")
+        XCTAssertNil(EnglishMix.suggestion(for: "စစ် ပါ ဇင် ဖေစပါ"))
+        XCTAssertNil(EnglishMix.suggestion(for: "ဇင်မီးတိန်း"))
+        XCTAssertNil(EnglishMix.suggestion(for: "ယူကျုပ်"))
+        XCTAssertNil(EnglishMix.suggestion(for: "မင်္ဂလာပါ။ နေကောင်းလား။"))
+    }
+
+    @MainActor func testLegacyTranscriptCanChooseEitherVersionAcrossLaunches() throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        let store = TranscriptStore(directory: directory)
+        let id = UUID()
+        let old = [["id": id.uuidString, "created": 12, "text": "ကွန်ပျူတာဝယ်မယ်"]] as [[String: Any]]
+        try JSONSerialization.data(withJSONObject: old).write(to: store.file)
+        let session = RecordingSession(store: store)
+        let original = try XCTUnwrap(session.entries.first)
+        XCTAssertEqual(original.displayedText, "ကွန်ပျူတာဝယ်မယ်")
+        session.toggleEnglishMix(for: original)
+        let restored = RecordingSession(store: store)
+        let mixed = try XCTUnwrap(restored.entries.first)
+        XCTAssertEqual(restored.entries.count, 1)
+        XCTAssertEqual(mixed.id, original.id)
+        XCTAssertEqual(mixed.created, original.created)
+        XCTAssertEqual(mixed.text, original.text)
+        XCTAssertEqual(mixed.displayedText, "computer ဝယ်မယ်")
+        restored.toggleEnglishMix(for: mixed)
+        XCTAssertEqual(try store.load().first?.displayedText, original.text)
+    }
+
     @MainActor func testClearHistoryRemovesEverySavedResultAcrossLaunches() throws {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: directory) }

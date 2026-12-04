@@ -11,7 +11,7 @@
 
 ## Maintaining the public links
 
-The public eimg/MSpeech repository hosts support documents, privacy, credits and the issue tracker. Publish policy or support updates there alongside the corresponding local changes. Keep the public privacy text identical to the copy bundled in the app. The iOS source repository is maintained separately on the development Mac.
+The public eimg/MSpeech repository hosts support documents, privacy, credits and the issue tracker. Publish policy or support updates there alongside the corresponding local changes. Keep the public privacy text identical to the copy bundled in the app. The private iOS source repository is eimg/MSpeech-iOS.
 
 ## Description
 

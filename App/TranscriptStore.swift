@@ -4,6 +4,11 @@ struct SavedTranscript: Identifiable, Codable, Equatable {
     let id: UUID
     let created: Date
     let text: String
+    var mixedText: String? = nil
+    var usesEnglishMix: Bool? = nil
+
+    var displayedText: String { usesEnglishMix == true ? mixedText ?? text : text }
+    var suggestedMix: String? { mixedText ?? EnglishMix.suggestion(for: text) }
 }
 
 struct TranscriptDay: Identifiable {

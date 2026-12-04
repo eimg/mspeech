@@ -10,6 +10,7 @@
 		0E0D59A4C507352BFF104812 /* Runtime-Notices.txt in Resources */ = {isa = PBXBuildFile; fileRef = 3A4638C7AABDACD0498BBDEB /* Runtime-Notices.txt */; };
 		0F8AAFE5AB14BDE57DECB960 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 032FCCDC77068A1617A4F140 /* PrivacyInfo.xcprivacy */; };
 		1298573029A08C4C5A473B4B /* TranscriptStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9314F6B413F650B154FB04CC /* TranscriptStore.swift */; };
+		6ED52A2982084CF594B18714 /* EnglishMix.swift in Sources */ = {isa = PBXBuildFile; fileRef = 96226BACD2CC4DE09575D341 /* EnglishMix.swift */; };
 		14F212E5182EF4C10EFCCAEF /* RecordingSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D0C06346DE354AFCC507016 /* RecordingSession.swift */; };
 		1A39BF8A83C37C9F952F3F7E /* MBoard-LICENSE.txt in Resources */ = {isa = PBXBuildFile; fileRef = 8B07E14136F8A7DF10A1BA5C /* MBoard-LICENSE.txt */; };
 		1BB5763B6FB7F1373A74EF3F /* SpeechTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 53D1EC5BA4BBD4C9E6904ADB /* SpeechTests.swift */; };
@@ -70,6 +71,7 @@
 		8B07E14136F8A7DF10A1BA5C /* MBoard-LICENSE.txt */ = {isa = PBXFileReference; includeInIndex = 1; path = "MBoard-LICENSE.txt"; sourceTree = "<group>"; };
 		8DB51A437AA26945CF57AB95 /* MSpeechIcon.icon */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = folder.iconcomposer.icon; path = MSpeechIcon.icon; sourceTree = "<group>"; };
 		9314F6B413F650B154FB04CC /* TranscriptStore.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TranscriptStore.swift; sourceTree = "<group>"; };
+		96226BACD2CC4DE09575D341 /* EnglishMix.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = EnglishMix.swift; sourceTree = "<group>"; };
 		9E9CBB8D14A0BE408CAAE9A2 /* BurmeseSpeechApp.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = BurmeseSpeechApp.swift; sourceTree = "<group>"; };
 		A17F39541E77B112C57D2826 /* PRIVACY.md */ = {isa = PBXFileReference; includeInIndex = 1; path = PRIVACY.md; sourceTree = "<group>"; };
 		B15EBF341C228532FB559918 /* BurmeseSpeechUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = BurmeseSpeechUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -197,6 +199,7 @@
 				391F2CC3B04F711B63E149AF /* Transcriber.swift */,
 				3B9256B83F97740A395941EF /* SpeechCapture.swift */,
 				9314F6B413F650B154FB04CC /* TranscriptStore.swift */,
+				96226BACD2CC4DE09575D341 /* EnglishMix.swift */,
 				75A6D4BF2B43C4D470898D67 /* AppInformation.swift */,
 			);
 			name = App;
@@ -353,6 +356,7 @@
 				DF147A07F43906C33A20DF32 /* Transcriber.swift in Sources */,
 				F13AB34567B82B2FA1D1CDC4 /* SpeechCapture.swift in Sources */,
 				1298573029A08C4C5A473B4B /* TranscriptStore.swift in Sources */,
+				6ED52A2982084CF594B18714 /* EnglishMix.swift in Sources */,
 				646EDB05D0212B6594C54F68 /* AppInformation.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

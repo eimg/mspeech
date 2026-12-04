@@ -198,6 +198,26 @@ final class RecordingSession: ObservableObject {
         } catch { message = "စာကို မသိမ်းနိုင်သေးပါ။ ကူးယူထားပါ သို့မဟုတ် ပြန်သိမ်းပါ။" }
     }
 
+    func toggleEnglishMix(for entry: SavedTranscript) {
+        func toggle(_ current: SavedTranscript) -> SavedTranscript {
+            var updated = current
+            updated.mixedText = current.suggestedMix
+            updated.usesEnglishMix = updated.mixedText != nil && current.usesEnglishMix != true
+            return updated
+        }
+        if let pending = unsaved, pending.id == entry.id {
+            unsaved = toggle(pending)
+            return
+        }
+        do {
+            var updated = try store.load()
+            guard let index = updated.firstIndex(where: { $0.id == entry.id }) else { return }
+            updated[index] = toggle(updated[index])
+            try store.save(updated)
+            entries = updated
+        } catch { message = "စာသားပုံစံကို မသိမ်းနိုင်ပါ။ ပြန်စမ်းကြည့်ပါ။" }
+    }
+
     func clearHistory() throws {
         try store.save([])
         entries = []

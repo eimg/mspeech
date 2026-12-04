@@ -4,6 +4,8 @@ MSpeech is an offline Burmese dictation app for iOS 16 and later. Its Home Scree
 
 Each successful transcript is saved automatically on this device. The latest result appears in larger type with its date and time. Earlier results are grouped by local calendar date below it, newest first. Tap the copy icon to use the text elsewhere. To delete an entry, open its ellipsis menu and tap Delete. To remove all saved transcripts, open Info, tap Clear History, and confirm. The microphone audio stays in memory during recognition. Only text, its date and its identifier are written to the app’s history.
 
+For recognized loanwords and names, tap **English Mix** beneath a finished transcript to use their English spellings. Tap **မြန်မာမူရင်း** to return to the original. Copy uses the selected version. The optional suggestion uses a small offline spelling list and also works with existing history.
+
 ## Develop alongside MBoard
 
 Keep the `MSpeech` and `mboard` checkouts side by side. MSpeech owns recording, recognition and transcript history. MBoard owns the keyboard and its setup guidance. For the current handoff, copy a transcript in MSpeech and paste it into the destination field. Each app works independently and has its own release cycle. When the handoff changes, update both READMEs and test the corresponding app versions together. [MBoard project](https://github.com/eimg/mboard)
