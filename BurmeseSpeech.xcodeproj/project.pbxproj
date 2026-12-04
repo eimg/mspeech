@@ -1,0 +1,553 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 46;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		0E0D59A4C507352BFF104812 /* Runtime-Notices.txt in Resources */ = {isa = PBXBuildFile; fileRef = 3A4638C7AABDACD0498BBDEB /* Runtime-Notices.txt */; };
+		14F212E5182EF4C10EFCCAEF /* RecordingSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D0C06346DE354AFCC507016 /* RecordingSession.swift */; };
+		38455603E3EA4B0A044A3EF8 /* onnxruntime.xcframework in Frameworks */ = {isa = PBXBuildFile; fileRef = 2E3B73E644DDCF40BDD745DC /* onnxruntime.xcframework */; };
+		5A763FCA9901CCD08BBA9C4B /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = F315765A8D58522D0A74FF69 /* Foundation.framework */; };
+		72B66251013E4A15725F5412 /* vocab.json in Resources */ = {isa = PBXBuildFile; fileRef = 026A7BC41F0352F16E356D19 /* vocab.json */; };
+		77BD472E90A89F8E38DEC6D6 /* freococo.onnx in Resources */ = {isa = PBXBuildFile; fileRef = D713B4F78E66BB1DF28A87B5 /* freococo.onnx */; };
+		9A9336D1C719868798F6E7D8 /* example.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = E59D419D9DF755029E464CEE /* example.mp3 */; };
+		9E374030A828CFB84529CF0C /* DictationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 444597C3AFD414D77AC7B412 /* DictationTests.swift */; };
+		B0410E439CB1B591D275D64D /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 1A0F04579CFCC0B21ECC3106 /* Assets.xcassets */; };
+		B68022489EF3854250498ECB /* Model-LICENSE.txt in Resources */ = {isa = PBXBuildFile; fileRef = 59084982F86B21EF22F56953 /* Model-LICENSE.txt */; };
+		B9C19D59A5E65ABBF32FE881 /* Runtime-LICENSE.txt in Resources */ = {isa = PBXBuildFile; fileRef = BDE2C45F0FA7F68E18E180ED /* Runtime-LICENSE.txt */; };
+		BC1C0A48939C776F1FEE5BCA /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = F315765A8D58522D0A74FF69 /* Foundation.framework */; };
+		D9173CB74141CBF259BA8DB8 /* Attribution.txt in Resources */ = {isa = PBXBuildFile; fileRef = 3E22B8D885F45971A9470FD6 /* Attribution.txt */; };
+		DA50D0326CDF6855CF0C707A /* Recognizer.mm in Sources */ = {isa = PBXBuildFile; fileRef = 072FE79E40D432C27B519173 /* Recognizer.mm */; };
+		DA822F9DB2C2851BC9D36D34 /* BurmeseSpeechApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9E9CBB8D14A0BE408CAAE9A2 /* BurmeseSpeechApp.swift */; };
+		DF147A07F43906C33A20DF32 /* Transcriber.swift in Sources */ = {isa = PBXBuildFile; fileRef = 391F2CC3B04F711B63E149AF /* Transcriber.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		039188BC5E67E45D6A4EA039 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 479D33FBEA3D46DD40917D5F /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 246768422C51FBD8772B3A88;
+			remoteInfo = BurmeseSpeech;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		026A7BC41F0352F16E356D19 /* vocab.json */ = {isa = PBXFileReference; includeInIndex = 1; path = vocab.json; sourceTree = "<group>"; };
+		072FE79E40D432C27B519173 /* Recognizer.mm */ = {isa = PBXFileReference; includeInIndex = 1; path = Recognizer.mm; sourceTree = "<group>"; };
+		1A0F04579CFCC0B21ECC3106 /* Assets.xcassets */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		2E3B73E644DDCF40BDD745DC /* onnxruntime.xcframework */ = {isa = PBXFileReference; includeInIndex = 1; path = onnxruntime.xcframework; sourceTree = "<group>"; };
+		38D8364001ECB2321002D3A4 /* BurmeseSpeech.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = BurmeseSpeech.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		391F2CC3B04F711B63E149AF /* Transcriber.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Transcriber.swift; sourceTree = "<group>"; };
+		3A4638C7AABDACD0498BBDEB /* Runtime-Notices.txt */ = {isa = PBXFileReference; includeInIndex = 1; path = "Runtime-Notices.txt"; sourceTree = "<group>"; };
+		3E22B8D885F45971A9470FD6 /* Attribution.txt */ = {isa = PBXFileReference; includeInIndex = 1; path = Attribution.txt; sourceTree = "<group>"; };
+		444597C3AFD414D77AC7B412 /* DictationTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = DictationTests.swift; sourceTree = "<group>"; };
+		4D0C06346DE354AFCC507016 /* RecordingSession.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = RecordingSession.swift; sourceTree = "<group>"; };
+		59084982F86B21EF22F56953 /* Model-LICENSE.txt */ = {isa = PBXFileReference; includeInIndex = 1; path = "Model-LICENSE.txt"; sourceTree = "<group>"; };
+		9E9CBB8D14A0BE408CAAE9A2 /* BurmeseSpeechApp.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = BurmeseSpeechApp.swift; sourceTree = "<group>"; };
+		B15EBF341C228532FB559918 /* BurmeseSpeechUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = BurmeseSpeechUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		BDE2C45F0FA7F68E18E180ED /* Runtime-LICENSE.txt */ = {isa = PBXFileReference; includeInIndex = 1; path = "Runtime-LICENSE.txt"; sourceTree = "<group>"; };
+		D713B4F78E66BB1DF28A87B5 /* freococo.onnx */ = {isa = PBXFileReference; includeInIndex = 1; path = freococo.onnx; sourceTree = "<group>"; };
+		E59D419D9DF755029E464CEE /* example.mp3 */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = audio.mp3; path = example.mp3; sourceTree = "<group>"; };
+		F315765A8D58522D0A74FF69 /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS26.0.sdk/System/Library/Frameworks/Foundation.framework; sourceTree = DEVELOPER_DIR; };
+		F43B25269CE748D89B0AF953 /* Recognizer.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = Recognizer.h; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		21A1E34F36D4277B84CBFB0C /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				BC1C0A48939C776F1FEE5BCA /* Foundation.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		2AAA6F51F9BD20E5E8D5C4B0 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				5A763FCA9901CCD08BBA9C4B /* Foundation.framework in Frameworks */,
+				38455603E3EA4B0A044A3EF8 /* onnxruntime.xcframework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		0AECC019FA09E3A9087B2C55 /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				1A0F04579CFCC0B21ECC3106 /* Assets.xcassets */,
+				3E22B8D885F45971A9470FD6 /* Attribution.txt */,
+				59084982F86B21EF22F56953 /* Model-LICENSE.txt */,
+				BDE2C45F0FA7F68E18E180ED /* Runtime-LICENSE.txt */,
+				3A4638C7AABDACD0498BBDEB /* Runtime-Notices.txt */,
+				D713B4F78E66BB1DF28A87B5 /* freococo.onnx */,
+				026A7BC41F0352F16E356D19 /* vocab.json */,
+			);
+			name = Resources;
+			path = Resources;
+			sourceTree = "<group>";
+		};
+		260737E5FDB8C57A131FFBAD /* Vendor */ = {
+			isa = PBXGroup;
+			children = (
+				2E3B73E644DDCF40BDD745DC /* onnxruntime.xcframework */,
+			);
+			name = Vendor;
+			path = Vendor;
+			sourceTree = "<group>";
+		};
+		4E1267887877C23AF4263FAF /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				38D8364001ECB2321002D3A4 /* BurmeseSpeech.app */,
+				B15EBF341C228532FB559918 /* BurmeseSpeechUITests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		575A9ED61A45403685494D29 = {
+			isa = PBXGroup;
+			children = (
+				4E1267887877C23AF4263FAF /* Products */,
+				C35674E0833CC0B5E15A479F /* Frameworks */,
+				DC74552624CBC011B87196A2 /* App */,
+				0AECC019FA09E3A9087B2C55 /* Resources */,
+				D75B4E0C14479E454E7F5AA0 /* Tests */,
+				260737E5FDB8C57A131FFBAD /* Vendor */,
+			);
+			sourceTree = "<group>";
+		};
+		5785920D9311554EA15129B2 /* iOS */ = {
+			isa = PBXGroup;
+			children = (
+				F315765A8D58522D0A74FF69 /* Foundation.framework */,
+			);
+			name = iOS;
+			sourceTree = "<group>";
+		};
+		C35674E0833CC0B5E15A479F /* Frameworks */ = {
+			isa = PBXGroup;
+			children = (
+				5785920D9311554EA15129B2 /* iOS */,
+			);
+			name = Frameworks;
+			sourceTree = "<group>";
+		};
+		D75B4E0C14479E454E7F5AA0 /* Tests */ = {
+			isa = PBXGroup;
+			children = (
+				E59D419D9DF755029E464CEE /* example.mp3 */,
+				444597C3AFD414D77AC7B412 /* DictationTests.swift */,
+			);
+			name = Tests;
+			path = Tests;
+			sourceTree = "<group>";
+		};
+		DC74552624CBC011B87196A2 /* App */ = {
+			isa = PBXGroup;
+			children = (
+				9E9CBB8D14A0BE408CAAE9A2 /* BurmeseSpeechApp.swift */,
+				F43B25269CE748D89B0AF953 /* Recognizer.h */,
+				072FE79E40D432C27B519173 /* Recognizer.mm */,
+				4D0C06346DE354AFCC507016 /* RecordingSession.swift */,
+				391F2CC3B04F711B63E149AF /* Transcriber.swift */,
+			);
+			name = App;
+			path = App;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		246768422C51FBD8772B3A88 /* BurmeseSpeech */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 221F357D7C9F4B0B3389E947 /* Build configuration list for PBXNativeTarget "BurmeseSpeech" */;
+			buildPhases = (
+				7AAE295CBD87170DF6349101 /* Sources */,
+				2AAA6F51F9BD20E5E8D5C4B0 /* Frameworks */,
+				D359037777075747A1AC2986 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = BurmeseSpeech;
+			productName = BurmeseSpeech;
+			productReference = 38D8364001ECB2321002D3A4 /* BurmeseSpeech.app */;
+			productType = "com.apple.product-type.application";
+		};
+		258D481982C1452AD57E9B54 /* BurmeseSpeechUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A3FB2BF4F567068611180E18 /* Build configuration list for PBXNativeTarget "BurmeseSpeechUITests" */;
+			buildPhases = (
+				0A5E98D27542850F421B0880 /* Sources */,
+				21A1E34F36D4277B84CBFB0C /* Frameworks */,
+				2C9C24FA220246C564942D72 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				8C73EF36CDD69F4CB6B48E4A /* PBXTargetDependency */,
+			);
+			name = BurmeseSpeechUITests;
+			productName = BurmeseSpeechUITests;
+			productReference = B15EBF341C228532FB559918 /* BurmeseSpeechUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		479D33FBEA3D46DD40917D5F /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				LastSwiftUpdateCheck = 1600;
+				LastUpgradeCheck = 1600;
+			};
+			buildConfigurationList = B33D408A540DAC364948DF88 /* Build configuration list for PBXProject "BurmeseSpeech" */;
+			compatibilityVersion = "Xcode 3.2";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = 575A9ED61A45403685494D29;
+			minimizedProjectReferenceProxies = 0;
+			preferredProjectObjectVersion = 100;
+			productRefGroup = 4E1267887877C23AF4263FAF /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				246768422C51FBD8772B3A88 /* BurmeseSpeech */,
+				258D481982C1452AD57E9B54 /* BurmeseSpeechUITests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		2C9C24FA220246C564942D72 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		D359037777075747A1AC2986 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B0410E439CB1B591D275D64D /* Assets.xcassets in Resources */,
+				D9173CB74141CBF259BA8DB8 /* Attribution.txt in Resources */,
+				B68022489EF3854250498ECB /* Model-LICENSE.txt in Resources */,
+				B9C19D59A5E65ABBF32FE881 /* Runtime-LICENSE.txt in Resources */,
+				0E0D59A4C507352BFF104812 /* Runtime-Notices.txt in Resources */,
+				77BD472E90A89F8E38DEC6D6 /* freococo.onnx in Resources */,
+				72B66251013E4A15725F5412 /* vocab.json in Resources */,
+				9A9336D1C719868798F6E7D8 /* example.mp3 in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		0A5E98D27542850F421B0880 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				9E374030A828CFB84529CF0C /* DictationTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		7AAE295CBD87170DF6349101 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				DA822F9DB2C2851BC9D36D34 /* BurmeseSpeechApp.swift in Sources */,
+				DA50D0326CDF6855CF0C707A /* Recognizer.mm in Sources */,
+				14F212E5182EF4C10EFCCAEF /* RecordingSession.swift in Sources */,
+				DF147A07F43906C33A20DF32 /* Transcriber.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		8C73EF36CDD69F4CB6B48E4A /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			name = BurmeseSpeech;
+			target = 246768422C51FBD8772B3A88 /* BurmeseSpeech */;
+			targetProxy = 039188BC5E67E45D6A4EA039 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		3650B4567356852D138A8D2E /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"DEBUG=1",
+					"$(inherited)",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		41F5D75F73403E5F7530C71A /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CLANG_CXX_LANGUAGE_STANDARD = "c++17";
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 4Q27NQ2UAF;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = "Burmese Speech";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Record a short phrase to transcribe into Burmese on this device.";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+				MARKETING_VERSION = 0.1;
+				OTHER_LDFLAGS = (
+					"$(inherited)",
+					"-lc++",
+					"-framework",
+					CoreML,
+					"-framework",
+					Accelerate,
+					"-framework",
+					Foundation,
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.eimg.burmesespeech;
+				SDKROOT = iphoneos;
+				SWIFT_OBJC_BRIDGING_HEADER = App/Recognizer.h;
+				SWIFT_VERSION = 5.0;
+				SYSTEM_HEADER_SEARCH_PATHS = "\"$(SRCROOT)/Vendor/Headers\"";
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		4573F7B1D01BF251823BB3EA /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 4Q27NQ2UAF;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MARKETING_VERSION = 0.1;
+				PRODUCT_BUNDLE_IDENTIFIER = com.eimg.burmesespeech.uitests;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = BurmeseSpeech;
+			};
+			name = Debug;
+		};
+		7231E21EA9255213FA3660E3 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CLANG_CXX_LANGUAGE_STANDARD = "c++17";
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 4Q27NQ2UAF;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = "Burmese Speech";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Record a short phrase to transcribe into Burmese on this device.";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+				MARKETING_VERSION = 0.1;
+				OTHER_LDFLAGS = (
+					"$(inherited)",
+					"-lc++",
+					"-framework",
+					CoreML,
+					"-framework",
+					Accelerate,
+					"-framework",
+					Foundation,
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.eimg.burmesespeech;
+				SDKROOT = iphoneos;
+				SWIFT_OBJC_BRIDGING_HEADER = App/Recognizer.h;
+				SWIFT_VERSION = 5.0;
+				SYSTEM_HEADER_SEARCH_PATHS = "\"$(SRCROOT)/Vendor/Headers\"";
+				TARGETED_DEVICE_FAMILY = "1,2";
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		BE05FF4C19FE9395515FD241 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 4Q27NQ2UAF;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MARKETING_VERSION = 0.1;
+				PRODUCT_BUNDLE_IDENTIFIER = com.eimg.burmesespeech.uitests;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = BurmeseSpeech;
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		FEDF867BBFF2A0BB384D1FED /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		221F357D7C9F4B0B3389E947 /* Build configuration list for PBXNativeTarget "BurmeseSpeech" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				7231E21EA9255213FA3660E3 /* Release */,
+				41F5D75F73403E5F7530C71A /* Debug */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		A3FB2BF4F567068611180E18 /* Build configuration list for PBXNativeTarget "BurmeseSpeechUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				BE05FF4C19FE9395515FD241 /* Release */,
+				4573F7B1D01BF251823BB3EA /* Debug */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		B33D408A540DAC364948DF88 /* Build configuration list for PBXProject "BurmeseSpeech" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				3650B4567356852D138A8D2E /* Debug */,
+				FEDF867BBFF2A0BB384D1FED /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 479D33FBEA3D46DD40917D5F /* Project object */;
+}

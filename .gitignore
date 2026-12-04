@@ -1,0 +1,10 @@
+.DS_Store
+xcuserdata/
+DerivedData/
+*.xcresult/
+*.xcarchive/
+*.ipa
+*.p12
+*.mobileprovision
+/Resources/freococo.onnx
+/Vendor/onnxruntime.xcframework/
