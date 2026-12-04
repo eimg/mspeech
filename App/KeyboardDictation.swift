@@ -85,7 +85,7 @@ final class KeyboardDictation: ObservableObject {
     }
 
     func start() async {
-        guard !active, !starting else { return }
+        guard !active, !starting, RecordingSession.shared.phase == .ready else { return }
         guard let bridge else { message = "MSpeech could not access the MBoard App Group."; return }
         let attempt = UUID()
         activation = attempt

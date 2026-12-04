@@ -21,4 +21,6 @@ Speak a short phrase in Burmese and MSpeech turns it into text on your iPhone or
 
 The shipping app processes dictation on the device. It collects no audio, transcripts, identifiers, usage analytics or tracking data for the developer. Users can choose to contact support outside the app. Use the public policy to review the answers in App Store Connect for the build being submitted.
 
-To try it, grant microphone access and speak Burmese for up to 20 seconds. The information button opens the bundled privacy policy, licenses and support contacts. For a mixed phrase, open Info → English Mix and complete setup if prompted. Say a Burmese sentence containing “Zoom meeting,” then pause. The Burmese transcript appears first. When MSpeech recognizes the English words, an English Mix option appears below it. Both recognition passes run on the device. No sign-in is required.
+To try it, grant microphone access and speak Burmese for up to 20 seconds. The information button opens the bundled privacy policy, licenses and support contacts. No sign-in is required.
+
+For keyboard dictation, enable Full Access for MBoard, start a session in MSpeech, and return to the text field. The keyboard microphone starts a phrase. Ending the session releases the microphone.

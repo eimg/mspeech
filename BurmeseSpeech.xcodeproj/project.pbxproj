@@ -22,7 +22,6 @@
 		5A763FCA9901CCD08BBA9C4B /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = F315765A8D58522D0A74FF69 /* Foundation.framework */; };
 		646EDB05D0212B6594C54F68 /* AppInformation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 75A6D4BF2B43C4D470898D67 /* AppInformation.swift */; };
 		67E764735A0B992481EA4BEC /* VoiceAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9C1352B516A84F936DEE4EEC /* VoiceAttributes.swift */; };
-		6ED52A2982084CF594B18714 /* EnglishMix.swift in Sources */ = {isa = PBXBuildFile; fileRef = 96226BACD2CC4DE09575D341 /* EnglishMix.swift */; };
 		72B66251013E4A15725F5412 /* vocab.json in Resources */ = {isa = PBXBuildFile; fileRef = 026A7BC41F0352F16E356D19 /* vocab.json */; };
 		768E0A99342414D6C4C082B7 /* VoiceActivity.appex in Embed App Extensions */ = {isa = PBXBuildFile; fileRef = 06A1CFBBED8338631B28627A /* VoiceActivity.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		77BD472E90A89F8E38DEC6D6 /* freococo.onnx in Resources */ = {isa = PBXBuildFile; fileRef = D713B4F78E66BB1DF28A87B5 /* freococo.onnx */; };
@@ -104,7 +103,6 @@
 		8B07E14136F8A7DF10A1BA5C /* MBoard-LICENSE.txt */ = {isa = PBXFileReference; includeInIndex = 1; path = "MBoard-LICENSE.txt"; sourceTree = "<group>"; };
 		8DB51A437AA26945CF57AB95 /* MSpeechIcon.icon */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = folder.iconcomposer.icon; path = MSpeechIcon.icon; sourceTree = "<group>"; };
 		9314F6B413F650B154FB04CC /* TranscriptStore.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TranscriptStore.swift; sourceTree = "<group>"; };
-		96226BACD2CC4DE09575D341 /* EnglishMix.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = EnglishMix.swift; sourceTree = "<group>"; };
 		9C1352B516A84F936DEE4EEC /* VoiceAttributes.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = VoiceAttributes.swift; sourceTree = "<group>"; };
 		9E9CBB8D14A0BE408CAAE9A2 /* BurmeseSpeechApp.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = BurmeseSpeechApp.swift; sourceTree = "<group>"; };
 		A17F39541E77B112C57D2826 /* PRIVACY.md */ = {isa = PBXFileReference; includeInIndex = 1; path = PRIVACY.md; sourceTree = "<group>"; };
@@ -258,7 +256,6 @@
 				391F2CC3B04F711B63E149AF /* Transcriber.swift */,
 				3B9256B83F97740A395941EF /* SpeechCapture.swift */,
 				9314F6B413F650B154FB04CC /* TranscriptStore.swift */,
-				96226BACD2CC4DE09575D341 /* EnglishMix.swift */,
 				75A6D4BF2B43C4D470898D67 /* AppInformation.swift */,
 				18D4A68A34360B5C78B90436 /* DictateWithMBoard.swift */,
 			);
@@ -445,7 +442,6 @@
 				DF147A07F43906C33A20DF32 /* Transcriber.swift in Sources */,
 				F13AB34567B82B2FA1D1CDC4 /* SpeechCapture.swift in Sources */,
 				1298573029A08C4C5A473B4B /* TranscriptStore.swift in Sources */,
-				6ED52A2982084CF594B18714 /* EnglishMix.swift in Sources */,
 				646EDB05D0212B6594C54F68 /* AppInformation.swift in Sources */,
 				0F3BF7EA64CC221D0613506D /* VoiceAttributes.swift in Sources */,
 				CA207652BAED83F65304C5FA /* DictateWithMBoard.swift in Sources */,
@@ -596,7 +592,6 @@
 				INFOPLIST_FILE = App/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = MSpeech;
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "သင်ပြောသော မြန်မာစကားကို ဤစက်ပေါ်တွင် စာအဖြစ် ပြောင်းပေးရန် မိုက်ခရိုဖုန်း အသုံးပြုခွင့် လိုအပ်ပါသည်။";
-				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "MSpeech uses on-device English recognition to suggest English words in Burmese dictation.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
@@ -677,7 +672,6 @@
 				INFOPLIST_FILE = App/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = MSpeech;
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "သင်ပြောသော မြန်မာစကားကို ဤစက်ပေါ်တွင် စာအဖြစ် ပြောင်းပေးရန် မိုက်ခရိုဖုန်း အသုံးပြုခွင့် လိုအပ်ပါသည်။";
-				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "MSpeech uses on-device English recognition to suggest English words in Burmese dictation.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";

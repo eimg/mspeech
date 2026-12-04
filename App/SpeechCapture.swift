@@ -17,6 +17,8 @@ final class SpeechCapture: @unchecked Sendable {
         samples.reserveCapacity(Int(rate * 20))
     }
 
+    private var hasVoice: Bool { Double(voicedFrames) >= rate * 0.12 }
+
     /// Returns true exactly once when silence or the length limit ends the phrase.
     func append(_ input: UnsafePointer<Float>, count: Int) -> Bool {
         lock.lock()
@@ -33,7 +35,6 @@ final class SpeechCapture: @unchecked Sendable {
             lastVoice = samples.count
         }
         let quiet = samples.count - lastVoice
-        let hasVoice = Double(voicedFrames) >= rate * 0.12
         let finishedPhrase = hasVoice && Double(quiet) >= rate * 1.7
         let stillWaiting = !hasVoice && Double(samples.count) >= rate * 6
         ended = finishedPhrase || stillWaiting || samples.count >= Int(rate * 20)
@@ -54,7 +55,7 @@ final class SpeechCapture: @unchecked Sendable {
     func nextPreview() -> Utterance? {
         lock.lock()
         defer { lock.unlock() }
-        guard !ended, lastVoice > lastPreviewVoice, Double(voicedFrames) >= rate * 0.12,
+        guard !ended, lastVoice > lastPreviewVoice, hasVoice,
               Double(samples.count) >= rate * 0.65 else { return nil }
         lastPreviewVoice = lastVoice
         // Own this copy so the next real-time append can reuse the capture's reserved storage.
@@ -66,7 +67,7 @@ final class SpeechCapture: @unchecked Sendable {
         lock.lock()
         defer { lock.unlock() }
         ended = true
-        guard voicedFrames > 0 else { samples.removeAll(); return nil }
+        guard hasVoice else { samples.removeAll(); return nil }
         return Utterance(mono: samples, sampleRate: rate)
     }
 }

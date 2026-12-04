@@ -2,7 +2,7 @@
 
 MSpeech turns short Burmese speech into text on your iPhone or iPad, including in airplane mode. Tap the microphone, speak, and pause for about 1.7 seconds. To delete a transcript, open its ellipsis menu and tap Delete. To remove all saved transcripts, open Info, tap Clear History, and confirm.
 
-For optional mixed Burmese and English dictation, open **Info → English Mix** to check whether on-device English is ready. Setup may need a one-time language download or speech recognition permission. Speak normally and pause. If a supported English phrase is detected, tap **English Mix** below the result. The Burmese original is saved first.
+To dictate into MBoard, enable Full Access for the keyboard, start an MBoard session in MSpeech, then return to your text field and tap the keyboard microphone. End the session in MSpeech when finished.
 
 **Private support** — [eimg@fairwayweb.com](mailto:eimg@fairwayweb.com)
 

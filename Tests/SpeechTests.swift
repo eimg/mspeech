@@ -114,44 +114,38 @@ final class SpeechTests: XCTestCase {
         XCTAssertEqual(session.draft, "မြန်မာစာရေးမယ်")
     }
 
-    func testEnglishMixUsesAudioTimesAndKeepsBurmeseOutsideThePhrase() {
-        let original = [TimedSyllable(text: "ဒီနေ့", time: 0.1), TimedSyllable(text: "ပါ", time: 0.75),
-                        TimedSyllable(text: "မှာတွေ့မယ်။", time: 1.5)]
-        let words = [EnglishWord(text: "Zoom", start: 0.4, end: 0.75, confidence: 0.8),
-                     EnglishWord(text: "meeting.", start: 0.8, end: 1.30, confidence: 0.82)]
-        XCTAssertEqual(EnglishMix.suggestion(syllables: original, words: words, duration: 2),
-                       "ဒီနေ့ Zoom meeting မှာတွေ့မယ်။")
-        XCTAssertEqual(EnglishMix.suggestion(syllables: [original[0], original[2]], words: words, duration: 2),
-                       "ဒီနေ့ Zoom meeting မှာတွေ့မယ်။")
-        XCTAssertNil(EnglishMix.suggestion(syllables: original, words: [], duration: 2))
-        XCTAssertNil(EnglishMix.suggestion(syllables: [original[1]], words: words, duration: 2))
-        let file = EnglishWord(text: "File.", start: 0.5, end: 0.95, confidence: 0.46)
-        XCTAssertEqual(EnglishMix.suggestion(syllables: original, words: [file], duration: 2),
-                       "ဒီနေ့ file မှာတွေ့မယ်။")
-        XCTAssertNil(EnglishMix.suggestion(syllables: original, words: [
-            EnglishWord(text: "the", start: 0.2, end: 0.4, confidence: 0.55), file
-        ], duration: 2))
-        for word in [EnglishWord(text: "file", start: 0.4, end: 0.8, confidence: 0.3),
-                     EnglishWord(text: "the", start: 0.4, end: 0.8, confidence: 0.99),
-                     EnglishWord(text: "Zoom", start: 4, end: 5, confidence: 0.99)] {
-            XCTAssertNil(EnglishMix.suggestion(syllables: original, words: [word], duration: 2))
-        }
-    }
-
-    @MainActor func testSavedAudioMixCanChooseEitherVersionAcrossLaunches() throws {
+    func testLegacyHistoryPreservesSelectedTextOnNextSave() throws {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: directory) }
         let store = TranscriptStore(directory: directory)
-        let item = SavedTranscript(id: UUID(), created: Date(), text: "ဒီနေ့ပါမှာ", mixedText: "ဒီနေ့ Zoom မှာ")
-        let old = SavedTranscript(id: UUID(), created: Date(), text: "ကွန်ပျူတာဝယ်မယ်")
-        try store.save([item, old])
-        let session = RecordingSession(store: store)
-        XCTAssertNil(session.entries.last?.mixedText)
-        session.toggleEnglishMix(for: item)
-        let restored = RecordingSession(store: store)
-        XCTAssertEqual(restored.entries.first?.displayedText, item.mixedText)
-        restored.toggleEnglishMix(for: item)
-        XCTAssertEqual(try store.load().first?.displayedText, item.text)
+        let ids = (0..<4).map { _ in UUID() }
+        let rows: [[String: Any]] = [
+            ["text": "က", "mixedText": "Zoom က", "usesEnglishMix": true],
+            ["text": "ခ", "mixedText": "Zoom ခ", "usesEnglishMix": false],
+            ["text": "ဂ", "usesEnglishMix": true],
+            ["text": "ဃ"]
+        ]
+        let legacy = zip(ids, rows).map { id, fields in
+            fields.merging(["id": id.uuidString, "created": 100]) { value, _ in value }
+        }
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        try JSONSerialization.data(withJSONObject: legacy).write(to: store.file)
+        let entries = try store.load()
+        XCTAssertEqual(entries.map(\.id), ids)
+        XCTAssertEqual(entries.map(\.text), ["Zoom က", "ခ", "ဂ", "ဃ"])
+        try store.save(entries)
+        XCTAssertEqual(try store.load(), entries)
+        let stored = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: store.file)) as? [[String: Any]])
+        XCTAssertTrue(stored.allSatisfy { Set($0.keys) == ["id", "created", "text"] })
+    }
+
+    func testBriefNoiseFollowedBySilenceDoesNotProduceATranscript() {
+        let capture = SpeechCapture(rate: 16_000)
+        let click = [Float](repeating: 0.2, count: 320)
+        let quiet = [Float](repeating: 0, count: 96_000)
+        XCTAssertFalse(capture.append(click, count: click.count))
+        XCTAssertTrue(capture.append(quiet, count: quiet.count))
+        XCTAssertNil(capture.finish())
     }
 
     @MainActor func testClearHistoryRemovesEverySavedResultAcrossLaunches() throws {

@@ -90,18 +90,16 @@ private struct DictationView: View {
             }
         }.frame(maxWidth: 640, maxHeight: .infinity)
         .frame(maxWidth: .infinity).tint(blue)
-        .task { await session.refreshEnglish() }
         .sheet(isPresented: $showingInformation) { AppInformation(session: session) }
         .onChange(of: scenePhase) { phase in
             if phase == .background {
                 session.backgrounded()
                 if keyboard.starting { keyboard.end() }
             }
-            if phase == .active { Task { await session.refreshEnglish() } }
         }
         .onChange(of: session.message) { if let text = $0 { UIAccessibility.post(notification: .announcement, argument: text) } }
         .onChange(of: session.entries.first?.id) { _ in
-            if let text = session.entries.first?.displayedText { UIAccessibility.post(notification: .announcement, argument: text) }
+            if let text = session.entries.first?.text { UIAccessibility.post(notification: .announcement, argument: text) }
         }
     }
 
@@ -151,7 +149,7 @@ private struct DictationView: View {
                 Spacer()
                 TranscriptActionButton(symbol: copied == entry.id ? "checkmark" : "doc.on.doc",
                                        label: copied == entry.id ? "ကူးယူပြီးပါပြီ" : "စာကို ကူးယူရန်") {
-                    UIPasteboard.general.string = entry.displayedText
+                    UIPasteboard.general.string = entry.text
                     copied = entry.id
                 }
                 .frame(width: 44, height: 44)
@@ -167,37 +165,10 @@ private struct DictationView: View {
                     .frame(width: 44, height: 44)
                 }
             }
-            transcriptText(entry).font(latest ? .title2.weight(.medium) : .body).lineSpacing(transcriptLineSpacing)
+            Text(verbatim: entry.text).font(latest ? .title2.weight(.medium) : .body).lineSpacing(transcriptLineSpacing)
                 .fixedSize(horizontal: false, vertical: true).textSelection(.enabled)
                 .frame(maxWidth: .infinity, alignment: .leading).accessibilityIdentifier("transcript")
-            if entry.mixedText != nil {
-                Button {
-                    if copied == entry.id { copied = nil }
-                    session.toggleEnglishMix(for: entry)
-                } label: {
-                    Label(entry.usesEnglishMix == true ? "မြန်မာမူရင်း" : "English Mix",
-                          systemImage: "arrow.left.arrow.right")
-                        .font(.subheadline).frame(minHeight: 44)
-                }
-                .buttonStyle(.borderless)
-                .accessibilityIdentifier("switchTranscriptVersion")
-            }
         }.padding(.bottom, 12)
-    }
-
-    private static let englishWord = try! Regex("[A-Za-z]+(?:-[A-Za-z]+)*")
-
-    private func transcriptText(_ entry: SavedTranscript) -> Text {
-        guard entry.usesEnglishMix == true else { return Text(verbatim: entry.text) }
-        var styled = AttributedString(entry.displayedText)
-        for match in entry.displayedText.matches(of: Self.englishWord) {
-            if let start = AttributedString.Index(match.range.lowerBound, within: styled),
-               let end = AttributedString.Index(match.range.upperBound, within: styled) {
-                styled[start..<end].foregroundColor = blue
-                styled[start..<end].inlinePresentationIntent = .stronglyEmphasized
-            }
-        }
-        return Text(styled)
     }
 
     @ViewBuilder private var feedback: some View {

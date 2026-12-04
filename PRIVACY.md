@@ -4,11 +4,11 @@
 
 ## အသံနှင့် စာသား
 
-မိုက်ခရိုဖုန်းကို နှိပ်ပြီး အသုံးပြုခွင့် ပေးသည့်အခါ MSpeech က သင်ပြောသော စကားကို ဤစက်ပေါ်တွင် စာအဖြစ် ပြောင်းပေးပါသည်။ အသံကို ယာယီမှတ်ဉာဏ်တွင်သာ အသုံးပြုပါသည်။ အသံဖိုင်အဖြစ် မသိမ်းပါ။ အသံနှင့် စာသားကို ဆာဗာသို့ မပို့ပါ။ English Mix အတွက် Apple ၏ အသံမှတ်သားစနစ်က ထိုအသံကို စက်ပေါ်တွင်သာ စစ်ဆေးပါသည်။ လိုအပ်ပါက အင်္ဂလိပ်ဘာသာစကား မော်ဒယ်ကို တစ်ကြိမ် ဒေါင်းလုဒ်လုပ်ရပါမည်။
+မိုက်ခရိုဖုန်းကို နှိပ်ပြီး အသုံးပြုခွင့် ပေးသည့်အခါ MSpeech က သင်ပြောသော စကားကို ဤစက်ပေါ်တွင် စာအဖြစ် ပြောင်းပေးပါသည်။ အသံကို ယာယီမှတ်ဉာဏ်တွင်သာ အသုံးပြုပါသည်။ အသံဖိုင်အဖြစ် မသိမ်းပါ။ အသံနှင့် စာသားကို ဆာဗာသို့ မပို့ပါ။
 
 ## သိမ်းထားသော စာများ
 
-ပြောင်းပြီးသော စာသား၊ ရက်စွဲ၊ အချိန်နှင့် စာတစ်ခုချင်းစီ၏ အမှတ်အသားကို အက်ပ်ထဲတွင် သိမ်းထားပါသည်။ အမှိုက်ပုံးကို နှိပ်၍ စာတစ်ခုချင်းစီကို ဖျက်နိုင်ပါသည်။ သင့်စက်၏ အရန်သိမ်းဆည်းမှု ဆက်တင်အလိုက် စာများကို စက်အရန်မိတ္တူတွင် ထည့်သွင်းနိုင်ပါသည်။
+ပြောင်းပြီးသော စာသား၊ ရက်စွဲ၊ အချိန်နှင့် စာတစ်ခုချင်းစီ၏ အမှတ်အသားကို အက်ပ်ထဲတွင် သိမ်းထားပါသည်။ စာတစ်ခုချင်းစီကို ၎င်း၏ မီနူးမှ ဖျက်နိုင်ပါသည်။ သင့်စက်၏ အရန်သိမ်းဆည်းမှု ဆက်တင်အလိုက် စာများကို စက်အရန်မိတ္တူတွင် ထည့်သွင်းနိုင်ပါသည်။
 
 ## MBoard ဖြင့် အသံသုံးခြင်း
 
@@ -30,7 +30,7 @@ Effective December 4, 2026
 
 ## Dictation and saved text
 
-MSpeech transcribes speech entirely on your device. Tapping the microphone starts capture after you grant permission. Audio is held in memory during recognition and discarded afterward. In standalone mode, the app saves each successful transcript with its date, time and a local identifier. For optional English Mix suggestions, Apple’s on-device speech recognizer processes the same audio locally. Setup may download an English language model. MSpeech does not transmit audio or transcripts to the developer or a speech provider.
+MSpeech transcribes speech entirely on your device. Tapping the microphone starts capture after you grant permission. Audio is held in memory during recognition and discarded afterward. In standalone mode, the app saves each successful transcript with its date, time and a local identifier. MSpeech does not transmit audio or transcripts to the developer or a speech provider.
 
 ## Optional MBoard keyboard session
 

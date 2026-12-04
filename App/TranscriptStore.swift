@@ -4,10 +4,23 @@ struct SavedTranscript: Identifiable, Codable, Equatable {
     let id: UUID
     let created: Date
     let text: String
-    var mixedText: String? = nil
-    var usesEnglishMix: Bool? = nil
+}
 
-    var displayedText: String { usesEnglishMix == true ? mixedText ?? text : text }
+// Older builds stored an optional alternate. Keep the text the user selected when
+// decoding those entries. New writes use the ordinary id, date and text schema.
+extension SavedTranscript {
+    private enum LegacyKeys: String, CodingKey { case mixedText, usesEnglishMix }
+
+    init(from decoder: Decoder) throws {
+        let fields = try decoder.container(keyedBy: CodingKeys.self)
+        let legacy = try decoder.container(keyedBy: LegacyKeys.self)
+        let original = try fields.decode(String.self, forKey: .text)
+        let selected = try legacy.decodeIfPresent(Bool.self, forKey: .usesEnglishMix) == true
+        let alternate = selected ? try legacy.decodeIfPresent(String.self, forKey: .mixedText) : nil
+        self.init(id: try fields.decode(UUID.self, forKey: .id),
+                  created: try fields.decode(Date.self, forKey: .created),
+                  text: alternate ?? original)
+    }
 }
 
 struct TranscriptDay: Identifiable {
