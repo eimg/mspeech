@@ -1,0 +1,39 @@
+# MSpeech ကိုယ်ရေးအချက်အလက် မူဝါဒ
+
+၂၀၂၆ ဒီဇင်ဘာ ၄ ရက်
+
+## အသံနှင့် စာသား
+
+မိုက်ခရိုဖုန်းကို နှိပ်ပြီး အသုံးပြုခွင့် ပေးသည့်အခါ MSpeech က သင်ပြောသော စကားကို ဤစက်ပေါ်တွင် စာအဖြစ် ပြောင်းပေးပါသည်။ အသံကို ယာယီမှတ်ဉာဏ်တွင်သာ အသုံးပြုပါသည်။ အသံဖိုင်အဖြစ် မသိမ်းပါ။ အသံနှင့် စာသားကို ဆာဗာသို့ မပို့ပါ။
+
+## သိမ်းထားသော စာများ
+
+ပြောင်းပြီးသော စာသား၊ ရက်စွဲ၊ အချိန်နှင့် စာတစ်ခုချင်းစီ၏ အမှတ်အသားကို အက်ပ်ထဲတွင် သိမ်းထားပါသည်။ အမှိုက်ပုံးကို နှိပ်၍ စာတစ်ခုချင်းစီကို ဖျက်နိုင်ပါသည်။ သင့်စက်၏ အရန်သိမ်းဆည်းမှု ဆက်တင်အလိုက် စာများကို စက်အရန်မိတ္တူတွင် ထည့်သွင်းနိုင်ပါသည်။
+
+## ကူးယူခြင်းနှင့် ခွင့်ပြုချက်
+
+ကူးယူရန် ခလုတ်ကို နှိပ်လျှင် ထိုစာသားကို စနစ်၏ ကလစ်ဘုတ်သို့ ကူးယူပါသည်။ ကူးယူပြီးသော စာကို အခြားအက်ပ်တွင် ကူးထည့်နိုင်ပါသည်။ မိုက်ခရိုဖုန်း အသုံးပြုခွင့်ကို စက်၏ ဆက်တင်တွင် အချိန်မရွေး ပိတ်နိုင်ပါသည်။
+
+## အကူအညီ တောင်းခံခြင်း
+
+အကောင့်ဖွင့်ရန် မလိုပါ။ ကြော်ငြာ၊ အသုံးပြုမှု ခြေရာခံစနစ်နှင့် အသုံးပြုမှုဆိုင်ရာ အချက်အလက် စုဆောင်းခြင်း မရှိပါ။ အီးမေးလ်ပို့လျှင် သင်ပေးပို့သော အကြောင်းအရာနှင့် အီးမေးလ်လိပ်စာကို အကူအညီပေးရန် အသုံးပြုပြီး လိုအပ်သည့် ကာလအထိသာ ထိန်းသိမ်းပါသည်။ GitHub Issues တွင် တင်သော အကြောင်းအရာများကို အများမြင်နိုင်ပါသည်။ ကိုယ်ရေးအချက်အလက် ပါဝင်သည့် စာသားများကို မတင်ပါနှင့်။
+
+မူဝါဒအကြောင်း မေးရန် သို့မဟုတ် အကူအညီတောင်းခံရာတွင် ပေးပို့ခဲ့သော အချက်အလက်များကို ဖျက်ပေးရန် eimg@fairwayweb.com သို့ ဆက်သွယ်နိုင်ပါသည်။
+
+# MSpeech Privacy Policy
+
+Effective December 4, 2026
+
+## Dictation and saved text
+
+MSpeech transcribes speech entirely on your device. Tapping the microphone starts capture after you grant permission. Audio is held in memory during recognition and discarded afterward. The app saves each successful transcript with its date, time and a local identifier. MSpeech does not transmit audio or transcripts to the developer, a speech provider or MBoard.
+
+## Your controls
+
+Delete a saved transcript with its trash button. Deleting the app removes its local history. Depending on your system settings, device backups may contain app data. Deleting a transcript does not remove copies you previously pasted or backed up. Copy places only the selected transcript on the system clipboard, which follows your device and Universal Clipboard settings. You can revoke microphone access in Settings.
+
+## Support and external services
+
+MSpeech requires no account and includes no advertising, tracking or analytics. Support is optional. Email sends your address and the information you choose to share to the maintainer, who uses it to respond and retains it only as needed to handle your request. GitHub issue reports are public and subject to GitHub’s privacy statement at https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement. Use fictional examples in public reports. Opening an external link uses your browser or mail app.
+
+For privacy questions or deletion of private support correspondence, contact eimg@fairwayweb.com.
