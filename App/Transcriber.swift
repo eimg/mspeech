@@ -18,11 +18,20 @@ struct Utterance {
             throw SpeechProblem("စကားသံ တိုလွန်းပါတယ်။ နည်းနည်းကြာကြာ ပြောကြည့်ပါ။")
         }
         if sampleRate == 16_000 { return mono.withUnsafeBytes { Data($0) } }
-        guard let source = AVAudioFormat(standardFormatWithSampleRate: sampleRate, channels: 1),
-              let target = AVAudioFormat(standardFormatWithSampleRate: 16_000, channels: 1),
+        guard let target = AVAudioFormat(standardFormatWithSampleRate: 16_000, channels: 1) else {
+            throw SpeechProblem("အသံကို ဖတ်၍ မရပါ။")
+        }
+        let output = try pcmBuffer(in: target)
+        return Data(bytes: output.floatChannelData![0], count: Int(output.frameLength) * MemoryLayout<Float>.size)
+    }
+
+    func pcmBuffer(in target: AVAudioFormat) throws -> AVAudioPCMBuffer {
+        let duration = Double(mono.count) / sampleRate
+        guard duration.isFinite, duration > 0, duration <= 21,
+              let source = AVAudioFormat(standardFormatWithSampleRate: sampleRate, channels: 1),
               let converter = AVAudioConverter(from: source, to: target),
               let input = AVAudioPCMBuffer(pcmFormat: source, frameCapacity: AVAudioFrameCount(mono.count)),
-              let output = AVAudioPCMBuffer(pcmFormat: target, frameCapacity: AVAudioFrameCount(ceil(duration * 16_000)) + 256)
+              let output = AVAudioPCMBuffer(pcmFormat: target, frameCapacity: AVAudioFrameCount(ceil(duration * target.sampleRate)) + 256)
         else { throw SpeechProblem("အသံကို ဖတ်၍ မရပါ။ ပြန်ပြောကြည့်ပါ။") }
         input.frameLength = input.frameCapacity
         mono.withUnsafeBufferPointer { input.floatChannelData![0].update(from: $0.baseAddress!, count: $0.count) }
@@ -37,7 +46,7 @@ struct Utterance {
         guard status != .error, output.frameLength > 0 else {
             throw SpeechProblem("အသံကို ဖတ်၍ မရပါ။ ပြန်ပြောကြည့်ပါ။")
         }
-        return Data(bytes: output.floatChannelData![0], count: Int(output.frameLength) * MemoryLayout<Float>.size)
+        return output
     }
 }
 
@@ -46,6 +55,10 @@ actor Transcriber {
     private var vocabulary: [Int: String] = [:]
 
     func syllables(in utterance: Utterance) throws -> [String] {
+        try timedSyllables(in: utterance).map(\.text)
+    }
+
+    func timedSyllables(in utterance: Utterance) throws -> [TimedSyllable] {
         try Task.checkCancellation()
         let samples = try utterance.modelInput()
         if model == nil {
@@ -61,13 +74,14 @@ actor Transcriber {
         try Task.checkCancellation()
         let frames = try model.frameIDs(forSamples: samples)
         var previous = -1
-        var syllables: [String] = []
-        for frame in frames {
+        var syllables: [TimedSyllable] = []
+        let secondsPerFrame = Double(samples.count / MemoryLayout<Float>.size) / 16_000 / Double(max(frames.count, 1))
+        for (index, frame) in frames.enumerated() {
             let id = frame.intValue
             defer { previous = id }
             if id != previous && id != 0 {
                 guard let token = vocabulary[id] else { throw SpeechProblem("အသံကို စာအဖြစ် ပြောင်း၍ မရပါ။") }
-                syllables.append(id == 1 ? "�" : token)
+                syllables.append(TimedSyllable(text: id == 1 ? "�" : token, time: (Double(index) + 0.5) * secondsPerFrame))
             }
         }
         guard !syllables.isEmpty else { throw SpeechProblem("စကားသံ မကြားရပါ။ ပြန်ပြောကြည့်ပါ။") }

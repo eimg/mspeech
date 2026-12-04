@@ -4,7 +4,7 @@
 
 ## အသံနှင့် စာသား
 
-မိုက်ခရိုဖုန်းကို နှိပ်ပြီး အသုံးပြုခွင့် ပေးသည့်အခါ MSpeech က သင်ပြောသော စကားကို ဤစက်ပေါ်တွင် စာအဖြစ် ပြောင်းပေးပါသည်။ အသံကို ယာယီမှတ်ဉာဏ်တွင်သာ အသုံးပြုပါသည်။ အသံဖိုင်အဖြစ် မသိမ်းပါ။ အသံနှင့် စာသားကို ဆာဗာသို့ မပို့ပါ။
+မိုက်ခရိုဖုန်းကို နှိပ်ပြီး အသုံးပြုခွင့် ပေးသည့်အခါ MSpeech က သင်ပြောသော စကားကို ဤစက်ပေါ်တွင် စာအဖြစ် ပြောင်းပေးပါသည်။ အသံကို ယာယီမှတ်ဉာဏ်တွင်သာ အသုံးပြုပါသည်။ အသံဖိုင်အဖြစ် မသိမ်းပါ။ အသံနှင့် စာသားကို ဆာဗာသို့ မပို့ပါ။ English Mix အတွက် Apple ၏ အသံမှတ်သားစနစ်က ထိုအသံကို စက်ပေါ်တွင်သာ စစ်ဆေးပါသည်။ လိုအပ်ပါက အင်္ဂလိပ်ဘာသာစကား မော်ဒယ်ကို တစ်ကြိမ် ဒေါင်းလုဒ်လုပ်ရပါမည်။
 
 ## သိမ်းထားသော စာများ
 
@@ -26,7 +26,7 @@ Effective December 4, 2026
 
 ## Dictation and saved text
 
-MSpeech transcribes speech entirely on your device. Tapping the microphone starts capture after you grant permission. Audio is held in memory during recognition and discarded afterward. The app saves each successful transcript with its date, time and a local identifier. MSpeech does not transmit audio or transcripts to the developer, a speech provider or MBoard.
+MSpeech transcribes speech entirely on your device. Tapping the microphone starts capture after you grant permission. Audio is held in memory during recognition and discarded afterward. The app saves each successful transcript with its date, time and a local identifier. For optional English Mix suggestions, Apple’s on-device speech recognizer processes the same audio locally. Setup may download an English language model. MSpeech does not transmit audio or transcripts to the developer, a speech provider or MBoard.
 
 ## Your controls
 

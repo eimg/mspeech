@@ -488,6 +488,7 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = MSpeech;
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "သင်ပြောသော မြန်မာစကားကို ဤစက်ပေါ်တွင် စာအဖြစ် ပြောင်းပေးရန် မိုက်ခရိုဖုန်း အသုံးပြုခွင့် လိုအပ်ပါသည်။";
+				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "MSpeech uses on-device English recognition to suggest English words in Burmese dictation.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
@@ -545,6 +546,7 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = MSpeech;
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "သင်ပြောသော မြန်မာစကားကို ဤစက်ပေါ်တွင် စာအဖြစ် ပြောင်းပေးရန် မိုက်ခရိုဖုန်း အသုံးပြုခွင့် လိုအပ်ပါသည်။";
+				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "MSpeech uses on-device English recognition to suggest English words in Burmese dictation.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";

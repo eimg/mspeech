@@ -13,6 +13,9 @@ final class RecordingSession: ObservableObject {
     private var visibleSyllableCount = 0
     private var revealTask: Task<Void, Never>?
     private var previewTask: Task<Void, Never>?
+    @Published private(set) var englishState = EnglishSpeech.Readiness.checking
+    private var englishStatusRequest = UUID()
+    private var mixTask: Task<Void, Never>?
     private let transcriber = Transcriber()
     private let store: TranscriptStore
     private var engine: AVAudioEngine?
@@ -41,6 +44,7 @@ final class RecordingSession: ObservableObject {
         deadline?.cancel()
         previewTask?.cancel()
         revealTask?.cancel()
+        mixTask?.cancel()
     }
 
     func record() async {
@@ -96,6 +100,7 @@ final class RecordingSession: ObservableObject {
     }
 
     func listen(to capture: SpeechCapture) {
+        mixTask?.cancel()
         self.capture = capture
         visibleSyllableCount = 0
         draft = ""
@@ -157,9 +162,19 @@ final class RecordingSession: ObservableObject {
     private func recognize(_ utterance: Utterance) async {
         defer { draft = ""; phase = .ready }
         do {
-            let text = try await transcriber.syllables(in: utterance).joined()
-            unsaved = SavedTranscript(id: UUID(), created: Date(), text: text)
+            let syllables = try await transcriber.timedSyllables(in: utterance)
+            let id = UUID()
+            unsaved = SavedTranscript(id: id, created: Date(), text: syllables.map(\.text).joined())
             saveResult()
+            if englishState == .ready && UIApplication.shared.applicationState != .background {
+                mixTask = Task { [weak self] in
+                    guard let words = try? await EnglishSpeech.words(in: utterance), !Task.isCancelled,
+                          let mix = EnglishMix.suggestion(syllables: syllables, words: words,
+                                                         duration: Double(utterance.mono.count) / utterance.sampleRate)
+                    else { return }
+                    self?.attachMix(mix, to: id)
+                }
+            }
         } catch {
             message = (error as? SpeechProblem)?.message ?? "အသံကို စာအဖြစ် ပြောင်း၍ မရပါ။ ပြန်ပြောကြည့်ပါ။"
         }
@@ -182,6 +197,7 @@ final class RecordingSession: ObservableObject {
     }
 
     func backgrounded() {
+        mixTask?.cancel()
         if phase == .requesting { requestID = nil; phase = .ready }
         stop()
     }
@@ -198,10 +214,29 @@ final class RecordingSession: ObservableObject {
         } catch { message = "စာကို မသိမ်းနိုင်သေးပါ။ ကူးယူထားပါ သို့မဟုတ် ပြန်သိမ်းပါ။" }
     }
 
+    func refreshEnglish(setUp: Bool = false) async {
+        guard englishState != .preparing else { return }
+        let request = UUID()
+        englishStatusRequest = request
+        if setUp { englishState = .preparing }
+        let state = await EnglishSpeech.readiness(setUp: setUp)
+        if englishStatusRequest == request { englishState = state }
+    }
+
+    private func attachMix(_ mix: String, to id: UUID) {
+        if unsaved?.id == id { unsaved?.mixedText = mix; return }
+        do {
+            var updated = try store.load()
+            guard let index = updated.firstIndex(where: { $0.id == id }) else { return }
+            updated[index].mixedText = mix
+            try store.save(updated)
+            entries = updated
+        } catch { message = "စာသားပုံစံကို မသိမ်းနိုင်ပါ။ ပြန်စမ်းကြည့်ပါ။" }
+    }
+
     func toggleEnglishMix(for entry: SavedTranscript) {
         func toggle(_ current: SavedTranscript) -> SavedTranscript {
             var updated = current
-            updated.mixedText = current.suggestedMix
             updated.usesEnglishMix = updated.mixedText != nil && current.usesEnglishMix != true
             return updated
         }

@@ -4,7 +4,7 @@ MSpeech is an offline Burmese dictation app for iOS 16 and later. Its Home Scree
 
 Each successful transcript is saved automatically on this device. The latest result appears in larger type with its date and time. Earlier results are grouped by local calendar date below it, newest first. Tap the copy icon to use the text elsewhere. To delete an entry, open its ellipsis menu and tap Delete. To remove all saved transcripts, open Info, tap Clear History, and confirm. The microphone audio stays in memory during recognition. Only text, its date and its identifier are written to the app’s history.
 
-For recognized loanwords and names, tap **English Mix** beneath a finished transcript to use their English spellings. Tap **မြန်မာမူရင်း** to return to the original. Copy uses the selected version. The optional suggestion uses a small offline spelling list and also works with existing history.
+MSpeech saves the Burmese result first. If Apple’s on-device English recognition is ready, it checks the same in-memory audio for short English terms and phrases. When timing and confidence support a match, **English Mix** offers an alternative while keeping the surrounding Burmese. **မြန်မာမူရင်း** restores the original, and Copy uses the selected version. Open **Info → English Mix** to check availability, install Apple’s English model, or grant speech permission on older systems. Burmese works independently. Previously saved audio is unavailable for reanalysis.
 
 ## Develop alongside MBoard
 

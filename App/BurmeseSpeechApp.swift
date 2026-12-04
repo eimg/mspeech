@@ -73,8 +73,12 @@ private struct DictationView: View {
             }
         }.frame(maxWidth: 640, maxHeight: .infinity)
         .frame(maxWidth: .infinity).tint(blue)
+        .task { await session.refreshEnglish() }
         .sheet(isPresented: $showingInformation) { AppInformation(session: session) }
-        .onChange(of: scenePhase) { if $0 == .background { session.backgrounded() } }
+        .onChange(of: scenePhase) { phase in
+            if phase == .background { session.backgrounded() }
+            if phase == .active { Task { await session.refreshEnglish() } }
+        }
         .onChange(of: session.message) { if let text = $0 { UIAccessibility.post(notification: .announcement, argument: text) } }
         .onChange(of: session.entries.first?.id) { _ in
             if let text = session.entries.first?.displayedText { UIAccessibility.post(notification: .announcement, argument: text) }
@@ -146,7 +150,7 @@ private struct DictationView: View {
             transcriptText(entry).font(latest ? .title2.weight(.medium) : .body).lineSpacing(transcriptLineSpacing)
                 .fixedSize(horizontal: false, vertical: true).textSelection(.enabled)
                 .frame(maxWidth: .infinity, alignment: .leading).accessibilityIdentifier("transcript")
-            if entry.suggestedMix != nil {
+            if entry.mixedText != nil {
                 Button {
                     if copied == entry.id { copied = nil }
                     session.toggleEnglishMix(for: entry)

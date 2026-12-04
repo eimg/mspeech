@@ -8,7 +8,6 @@ struct SavedTranscript: Identifiable, Codable, Equatable {
     var usesEnglishMix: Bool? = nil
 
     var displayedText: String { usesEnglishMix == true ? mixedText ?? text : text }
-    var suggestedMix: String? { mixedText ?? EnglishMix.suggestion(for: text) }
 }
 
 struct TranscriptDay: Identifiable {

@@ -80,39 +80,44 @@ final class SpeechTests: XCTestCase {
         XCTAssertEqual(session.draft, "မြန်မာစာရေးမယ်")
     }
 
-    func testEnglishMixUsesDistinctiveFullFormsAndPreservesSurroundingText() {
-        XCTAssertEqual(EnglishMix.suggestion(for: "ဒီနေ့ဇင်မီးတိန်မှာတွေ့မယ်။"), "ဒီနေ့ Zoom meeting မှာတွေ့မယ်။")
-        XCTAssertEqual(EnglishMix.suggestion(for: "ဇူးမ်မီတင်။"), "Zoom meeting။")
-        XCTAssertEqual(EnglishMix.suggestion(for: "ဖေ့စ်ဘွတ်ခ်မှာဗီဒီယိုတင်မယ်။"), "Facebook မှာ video တင်မယ်။")
-        XCTAssertEqual(EnglishMix.suggestion(for: "  အီးမေးလ် ပို့ပါ။"), "  email ပို့ပါ။")
-        XCTAssertEqual(EnglishMix.suggestion(for: "ဂူဂယ်ဝိုင်ဖိုင်"), "Google Wi-Fi")
-        XCTAssertNil(EnglishMix.suggestion(for: "စစ် ပါ ဇင် ဖေစပါ"))
-        XCTAssertNil(EnglishMix.suggestion(for: "ဇင်မီးတိန်း"))
-        XCTAssertNil(EnglishMix.suggestion(for: "ယူကျုပ်"))
-        XCTAssertNil(EnglishMix.suggestion(for: "မင်္ဂလာပါ။ နေကောင်းလား။"))
+    func testEnglishMixUsesAudioTimesAndKeepsBurmeseOutsideThePhrase() {
+        let original = [TimedSyllable(text: "ဒီနေ့", time: 0.1), TimedSyllable(text: "ပါ", time: 0.75),
+                        TimedSyllable(text: "မှာတွေ့မယ်။", time: 1.5)]
+        let words = [EnglishWord(text: "Zoom", start: 0.4, end: 0.75, confidence: 0.8),
+                     EnglishWord(text: "meeting.", start: 0.8, end: 1.30, confidence: 0.82)]
+        XCTAssertEqual(EnglishMix.suggestion(syllables: original, words: words, duration: 2),
+                       "ဒီနေ့ Zoom meeting မှာတွေ့မယ်။")
+        XCTAssertEqual(EnglishMix.suggestion(syllables: [original[0], original[2]], words: words, duration: 2),
+                       "ဒီနေ့ Zoom meeting မှာတွေ့မယ်။")
+        XCTAssertNil(EnglishMix.suggestion(syllables: original, words: [], duration: 2))
+        XCTAssertNil(EnglishMix.suggestion(syllables: [original[1]], words: words, duration: 2))
+        let file = EnglishWord(text: "File.", start: 0.5, end: 0.95, confidence: 0.46)
+        XCTAssertEqual(EnglishMix.suggestion(syllables: original, words: [file], duration: 2),
+                       "ဒီနေ့ file မှာတွေ့မယ်။")
+        XCTAssertNil(EnglishMix.suggestion(syllables: original, words: [
+            EnglishWord(text: "the", start: 0.2, end: 0.4, confidence: 0.55), file
+        ], duration: 2))
+        for word in [EnglishWord(text: "file", start: 0.4, end: 0.8, confidence: 0.3),
+                     EnglishWord(text: "the", start: 0.4, end: 0.8, confidence: 0.99),
+                     EnglishWord(text: "Zoom", start: 4, end: 5, confidence: 0.99)] {
+            XCTAssertNil(EnglishMix.suggestion(syllables: original, words: [word], duration: 2))
+        }
     }
 
-    @MainActor func testLegacyTranscriptCanChooseEitherVersionAcrossLaunches() throws {
+    @MainActor func testSavedAudioMixCanChooseEitherVersionAcrossLaunches() throws {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: directory) }
-        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         let store = TranscriptStore(directory: directory)
-        let id = UUID()
-        let old = [["id": id.uuidString, "created": 12, "text": "ကွန်ပျူတာဝယ်မယ်"]] as [[String: Any]]
-        try JSONSerialization.data(withJSONObject: old).write(to: store.file)
+        let item = SavedTranscript(id: UUID(), created: Date(), text: "ဒီနေ့ပါမှာ", mixedText: "ဒီနေ့ Zoom မှာ")
+        let old = SavedTranscript(id: UUID(), created: Date(), text: "ကွန်ပျူတာဝယ်မယ်")
+        try store.save([item, old])
         let session = RecordingSession(store: store)
-        let original = try XCTUnwrap(session.entries.first)
-        XCTAssertEqual(original.displayedText, "ကွန်ပျူတာဝယ်မယ်")
-        session.toggleEnglishMix(for: original)
+        XCTAssertNil(session.entries.last?.mixedText)
+        session.toggleEnglishMix(for: item)
         let restored = RecordingSession(store: store)
-        let mixed = try XCTUnwrap(restored.entries.first)
-        XCTAssertEqual(restored.entries.count, 1)
-        XCTAssertEqual(mixed.id, original.id)
-        XCTAssertEqual(mixed.created, original.created)
-        XCTAssertEqual(mixed.text, original.text)
-        XCTAssertEqual(mixed.displayedText, "computer ဝယ်မယ်")
-        restored.toggleEnglishMix(for: mixed)
-        XCTAssertEqual(try store.load().first?.displayedText, original.text)
+        XCTAssertEqual(restored.entries.first?.displayedText, item.mixedText)
+        restored.toggleEnglishMix(for: item)
+        XCTAssertEqual(try store.load().first?.displayedText, item.text)
     }
 
     @MainActor func testClearHistoryRemovesEverySavedResultAcrossLaunches() throws {

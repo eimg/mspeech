@@ -44,6 +44,23 @@ struct AppInformation: View {
                 } footer: {
                     Text("Anyone can read a GitHub issue. For private support, use email.").lineSpacing(6)
                 }
+                Section("English Mix") {
+                    switch session.englishState {
+                    case .ready:
+                        Label("Ready on this device", systemImage: "checkmark.circle")
+                    case .download, .retry, .permission:
+                        Button(session.englishState == .permission ? "Allow On-Device Speech Recognition" : "Set Up On-Device English") {
+                            Task { await session.refreshEnglish(setUp: true) }
+                        }
+                        if session.englishState == .retry { Text("Setup did not finish. Check your connection and try again.") }
+                        else if session.englishState == .download { Text("Apple’s English speech model needs a one-time download.") }
+                    case .preparing: ProgressView("Setting up English…")
+                    case .checking: ProgressView("Checking availability…")
+                    case .denied:
+                        Link("Manage Speech Recognition in Settings", destination: URL(string: UIApplication.openSettingsURLString)!)
+                    case .unavailable: Text("On-device English recognition is unavailable on this device.")
+                    }
+                }
                 Section {
                     Button(role: .destructive) { confirmingClear = true } label: {
                         Label("Clear History…", systemImage: "trash")
