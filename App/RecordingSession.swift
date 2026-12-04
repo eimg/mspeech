@@ -94,6 +94,8 @@ final class RecordingSession: ObservableObject {
         }
     }
 
+    func takeMeterLevel() -> CGFloat { capture?.takeMeterLevel() ?? 0 }
+
     func stop() {
         guard phase == .recording, let capture else { return }
         releaseMicrophone()

@@ -6,13 +6,8 @@
     {
       "layers": [
         {
-          "image-name": "Wave.svg",
-          "name": "Wave",
-          "glass": false
-        },
-        {
-          "image-name": "MBoard.png",
-          "name": "MBoard",
+          "image-name": "SpeechMark.svg",
+          "name": "MSpeech",
           "glass": false
         }
       ],

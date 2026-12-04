@@ -11,6 +11,7 @@ private struct DictationView: View {
     @ObservedObject var session: RecordingSession
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.openURL) private var openURL
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.timeZone) private var timeZone
     @State private var copied: UUID?
     @ScaledMetric private var markSize = 42.0
@@ -21,10 +22,7 @@ private struct DictationView: View {
             HStack(spacing: 12) {
                 Image("SpeechMark").resizable().aspectRatio(contentMode: .fit)
                     .frame(width: markSize, height: markSize)
-                    .overlay(alignment: .bottom) {
-                        Image(systemName: "waveform").font(.system(size: markSize * 0.22, weight: .bold))
-                            .foregroundStyle(.white).padding(.bottom, markSize * 0.07)
-                    }
+                    .background(Color(red: 0, green: 0.478, blue: 1))
                     .clipShape(RoundedRectangle(cornerRadius: markSize * 0.24))
                     .accessibilityHidden(true)
                 Text(verbatim: "MSpeech").font(.title2.bold()).accessibilityAddTraits(.isHeader)
@@ -35,6 +33,12 @@ private struct DictationView: View {
                     VStack(spacing: 16) {
                         Spacer(minLength: 24)
                         recordButton(compact: false)
+                            .overlay(alignment: .top) {
+                                if session.phase == .recording {
+                                    RecordingFeedback(readLevel: session.takeMeterLevel, reduceMotion: reduceMotion).offset(y: -34)
+                                }
+                            }
+                            .padding(.top, 34)
                         feedback
                         Spacer(minLength: 24)
                     }.frame(maxWidth: .infinity)
@@ -61,6 +65,9 @@ private struct DictationView: View {
                 }.listStyle(.plain)
                 VStack(spacing: 12) {
                     feedback
+                    if session.phase == .recording {
+                        RecordingFeedback(readLevel: session.takeMeterLevel, reduceMotion: reduceMotion)
+                    }
                     recordButton(compact: true)
                 }.padding(.horizontal, 24).padding(.vertical, 12)
             }
@@ -165,5 +172,55 @@ private struct DictationView: View {
     @ViewBuilder private func glyph(busy: Bool, listening: Bool) -> some View {
         if busy { ProgressView().tint(.white) }
         else { Image(systemName: listening ? "stop.fill" : "mic.fill") }
+    }
+}
+
+/// A short history of microphone levels; updating this view does not redraw transcript history.
+struct RecordingFeedback: View {
+    let readLevel: () -> CGFloat
+    let reduceMotion: Bool
+    @State private var levels = Array(repeating: CGFloat.zero, count: 22)
+    @State private var pulse = false
+
+    var body: some View {
+        HStack(spacing: 9) {
+            Circle().fill(Color(uiColor: .systemRed))
+                .frame(width: 8, height: 8)
+                .opacity(reduceMotion || !pulse ? 1 : 0.48)
+            if reduceMotion {
+                Image(systemName: "waveform").font(.system(size: 17, weight: .semibold))
+                    .frame(width: 76)
+            } else {
+                HStack(spacing: 1.5) {
+                    ForEach(levels.indices, id: \.self) { index in
+                        Capsule().frame(width: 2, height: 3 + levels[index] * 17)
+                    }
+                }.frame(height: 20)
+                .task {
+                    while !Task.isCancelled {
+                        let next = readLevel()
+                        withAnimation(.linear(duration: 0.07)) {
+                            levels.removeFirst()
+                            levels.append(next)
+                        }
+                        do { try await Task.sleep(nanoseconds: 70_000_000) }
+                        catch { return }
+                    }
+                }
+            }
+        }
+        .foregroundStyle(Color(uiColor: .systemBlue))
+        .padding(.horizontal, 11).frame(height: 26)
+        .background(Color(uiColor: .secondarySystemBackground), in: Capsule())
+        .onAppear { updatePulse() }
+        .onChange(of: reduceMotion) { _ in updatePulse() }
+        .accessibilityHidden(true).allowsHitTesting(false)
+    }
+
+    private func updatePulse() {
+        if reduceMotion { pulse = false }
+        else {
+            withAnimation(.easeInOut(duration: 0.85).repeatForever(autoreverses: true)) { pulse = true }
+        }
     }
 }

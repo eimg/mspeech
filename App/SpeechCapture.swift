@@ -9,6 +9,7 @@ final class SpeechCapture: @unchecked Sendable {
     private var voicedFrames = 0
     private var lastVoice = 0
     private var ended = false
+    private var meterPeak: Float = 0
 
     init(rate: Double) {
         self.rate = rate
@@ -25,6 +26,7 @@ final class SpeechCapture: @unchecked Sendable {
         samples.append(contentsOf: UnsafeBufferPointer(start: input, count: length))
         var rms: Float = 0
         vDSP_rmsqv(input, 1, &rms, vDSP_Length(length))
+        meterPeak = max(meterPeak, rms)
         if rms > 0.006 {
             voicedFrames += length
             lastVoice = samples.count
@@ -35,6 +37,17 @@ final class SpeechCapture: @unchecked Sendable {
         let stillWaiting = !hasVoice && Double(samples.count) >= rate * 6
         ended = finishedPhrase || stillWaiting || samples.count >= Int(rate * 20)
         return ended
+    }
+
+    /// Read at display cadence. Preserve short peaks between reads, then let silence settle.
+    func takeMeterLevel() -> CGFloat {
+        lock.lock()
+        let peak = meterPeak
+        meterPeak = 0
+        lock.unlock()
+        guard peak > 0 else { return 0 }
+        let decibels = 20 * log10(peak)
+        return CGFloat(min(1, max(0, (decibels + 56) / 44)))
     }
 
     func finish() -> Utterance? {

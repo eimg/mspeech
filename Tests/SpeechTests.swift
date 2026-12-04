@@ -1,5 +1,6 @@
 import AVFoundation
 import XCTest
+import SwiftUI
 @testable import BurmeseSpeech
 
 final class SpeechTests: XCTestCase {
@@ -53,6 +54,49 @@ final class SpeechTests: XCTestCase {
         XCTAssertEqual(Set(try store.load().map(\.id)), Set([before.id, later.id]))
         session.delete(before)
         XCTAssertEqual(TranscriptDay.grouped(try store.load(), calendar: calendar).map(\.entries), [[later]])
+    }
+
+    func testMeterKeepsTheLoudestBufferBetweenUpdatesAndResetsOnRead() {
+        let capture = SpeechCapture(rate: 16_000)
+        func append(amplitude: Float) {
+            let samples = Array(repeating: amplitude, count: 256)
+            samples.withUnsafeBufferPointer { _ = capture.append($0.baseAddress!, count: $0.count) }
+        }
+        XCTAssertEqual(capture.takeMeterLevel(), 0)
+        append(amplitude: 0.01)
+        let quiet = capture.takeMeterLevel()
+        append(amplitude: 0.08)
+        append(amplitude: 0.001)
+        XCTAssertGreaterThan(capture.takeMeterLevel(), quiet)
+        XCTAssertGreaterThan(quiet, 0)
+        XCTAssertEqual(capture.takeMeterLevel(), 0)
+        append(amplitude: 1)
+        XCTAssertEqual(capture.takeMeterLevel(), 1)
+    }
+
+    @MainActor func testRecordingFeedbackHonorsReduceMotion() async throws {
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let window = UIWindow(windowScene: scene)
+        var reads = 0
+        let readLevel: () -> CGFloat = {
+            reads += 1
+            return 0.6
+        }
+        let host = UIHostingController(rootView: RecordingFeedback(readLevel: readLevel, reduceMotion: true))
+        window.rootViewController = host
+        window.isHidden = false
+        defer { window.isHidden = true }
+        try await Task.sleep(nanoseconds: 250_000_000)
+        XCTAssertEqual(reads, 0)
+        host.rootView = RecordingFeedback(readLevel: readLevel, reduceMotion: false)
+        let timeout = ContinuousClock.now.advanced(by: .seconds(5))
+        while reads < 2 && ContinuousClock.now < timeout { try await Task.sleep(nanoseconds: 50_000_000) }
+        XCTAssertGreaterThanOrEqual(reads, 2)
+        host.rootView = RecordingFeedback(readLevel: readLevel, reduceMotion: true)
+        try await Task.sleep(nanoseconds: 200_000_000)
+        let stopped = reads
+        try await Task.sleep(nanoseconds: 250_000_000)
+        XCTAssertEqual(reads, stopped)
     }
 
     func testSilenceProducesNoRecording() {
