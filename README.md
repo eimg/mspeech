@@ -2,13 +2,15 @@
 
 MSpeech is an offline Burmese dictation app for iOS 16 and later. Its Home Screen name is **MSpeech**. Tap the microphone and speak. A Burmese draft appears a syllable at a time as you talk and can revise earlier syllables as the model hears more. After about 1.7 seconds of quiet, MSpeech stops listening and recognizes the full phrase for the saved result. Speaking again during a shorter pause resets the timer. While listening, a blue waveform above the microphone follows your voice beside a gently pulsing red dot. Reduce Motion gives you a steady indicator. You can also tap Stop. The app transcribes one phrase at a time, up to 20 seconds.
 
-Each successful transcript is saved automatically on this device. The latest result appears in larger type with its date and time. Earlier results are grouped by local calendar date below it, newest first. Tap the copy icon to use the text elsewhere. To delete an entry, open its ellipsis menu and tap Delete. The microphone audio stays in memory during recognition. Only text, its date and its identifier are written to the app’s history.
+Each successful transcript is saved automatically on this device. The latest result appears in larger type with its date and time. Earlier results are grouped by local calendar date below it, newest first. Tap the copy icon to use the text elsewhere. To delete an entry, open its ellipsis menu and tap Delete. To remove all saved transcripts, open Info, tap Clear History, and confirm. The microphone audio stays in memory during recognition. Only text, its date and its identifier are written to the app’s history.
 
 ## Develop alongside MBoard
 
 Keep the `MSpeech` and `mboard` checkouts side by side. MSpeech owns recording, recognition and transcript history. MBoard owns the keyboard and its setup guidance. For the current handoff, copy a transcript in MSpeech and paste it into the destination field. Each app works independently and has its own release cycle. When the handoff changes, update both READMEs and test the corresponding app versions together. [MBoard project](https://github.com/eimg/mboard)
 
 ## Build and test
+
+Keep the build number fixed during local development. Assign a new build number when preparing the next upload to App Store Connect.
 
 On a fresh checkout, run `./Scripts/prepare-assets.sh` on a Mac to restore the pinned model and runtime. Open **BurmeseSpeech.xcodeproj**, select the **BurmeseSpeech** scheme and run on an iPhone or simulator. For a physical device, select your development team under **Signing & Capabilities**. The app uses the bundle ID `com.eimg.burmesespeech`.
 

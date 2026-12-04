@@ -2,6 +2,9 @@ import SwiftUI
 import UIKit
 
 struct AppInformation: View {
+    @ObservedObject var session: RecordingSession
+    @State private var confirmingClear = false
+    @State private var clearFailed = false
     @Environment(\.dismiss) private var dismiss
     private let email = "eimg@fairwayweb.com"
     private let issues = URL(string: "https://github.com/eimg/MSpeech/issues")!
@@ -40,6 +43,27 @@ struct AppInformation: View {
                     Text("Support")
                 } footer: {
                     Text("Anyone can read a GitHub issue. For private support, use email.").lineSpacing(6)
+                }
+                Section {
+                    Button(role: .destructive) { confirmingClear = true } label: {
+                        Label("Clear History…", systemImage: "trash")
+                    }
+                    .disabled(session.entries.isEmpty)
+                    .accessibilityIdentifier("clearHistory")
+                    .alert("Clear all history?", isPresented: $confirmingClear) {
+                        Button("Cancel", role: .cancel) {}
+                        Button("Clear History", role: .destructive) {
+                            do {
+                                try session.clearHistory()
+                                clearFailed = false
+                            } catch { clearFailed = true }
+                        }
+                    } message: {
+                        Text("This permanently deletes every saved transcript on this device.")
+                    }
+                    if clearFailed {
+                        Text("History could not be cleared. Try again.").foregroundStyle(.secondary)
+                    }
                 }
                 Section {
                     LabeledContent("Version", value: version)

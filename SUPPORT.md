@@ -1,6 +1,6 @@
 # MSpeech support
 
-MSpeech turns short Burmese speech into text on your iPhone or iPad, including in airplane mode. Tap the microphone, speak, and pause for about 1.7 seconds. To delete a transcript, open its ellipsis menu and tap Delete.
+MSpeech turns short Burmese speech into text on your iPhone or iPad, including in airplane mode. Tap the microphone, speak, and pause for about 1.7 seconds. To delete a transcript, open its ellipsis menu and tap Delete. To remove all saved transcripts, open Info, tap Clear History, and confirm.
 
 **Private support** — [eimg@fairwayweb.com](mailto:eimg@fairwayweb.com)
 

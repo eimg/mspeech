@@ -73,7 +73,7 @@ private struct DictationView: View {
             }
         }.frame(maxWidth: 640, maxHeight: .infinity)
         .frame(maxWidth: .infinity).tint(blue)
-        .sheet(isPresented: $showingInformation) { AppInformation() }
+        .sheet(isPresented: $showingInformation) { AppInformation(session: session) }
         .onChange(of: scenePhase) { if $0 == .background { session.backgrounded() } }
         .onChange(of: session.message) { if let text = $0 { UIAccessibility.post(notification: .announcement, argument: text) } }
         .onChange(of: session.entries.first?.id) { _ in
@@ -121,7 +121,7 @@ private struct DictationView: View {
 
     private func row(_ entry: SavedTranscript, saved: Bool, latest: Bool = false) -> some View {
         VStack(alignment: .leading, spacing: 16) {
-            HStack {
+            HStack(spacing: 2) {
                 Text(entry.created, format: historyFormat(date: latest ? .abbreviated : .omitted, time: .shortened))
                     .font(.footnote).foregroundStyle(.secondary)
                 Spacer()
@@ -215,49 +215,24 @@ private extension View {
     }
 }
 
-/// Both actions use the same system button face inside a larger tap target.
+/// Plain system buttons keep the whole 44-point cell tappable.
 private struct TranscriptActionButton: UIViewRepresentable {
     let symbol: String
     let label: String
     var showsMenu = false
     let action: () -> Void
 
-    final class RowButton: UIButton {
-        private var tapBounds: CGRect { bounds.insetBy(dx: -6, dy: -6) }
-
-        override func point(inside point: CGPoint, with event: UIEvent?) -> Bool {
-            tapBounds.contains(point)
-        }
-
-        override var accessibilityFrame: CGRect {
-            get { UIAccessibility.convertToScreenCoordinates(tapBounds, in: self) }
-            set { super.accessibilityFrame = newValue }
-        }
-    }
-
-    final class Container: UIView {
-        let button = RowButton(type: .system)
+    final class Coordinator {
         var perform: () -> Void = {}
-
-        override func layoutSubviews() {
-            super.layoutSubviews()
-            button.bounds.size = CGSize(width: 32, height: 32)
-            button.center = CGPoint(x: bounds.midX, y: bounds.midY)
-        }
     }
 
-    func makeUIView(context: Context) -> Container {
-        let container = Container()
-        let button = container.button
-        var config: UIButton.Configuration
-        if #available(iOS 26, *) { config = .glass() } else { config = .tinted() }
-        config.cornerStyle = .capsule
-        config.contentInsets = .zero
-        config.preferredSymbolConfigurationForImage = UIImage.SymbolConfiguration(pointSize: 14, weight: .medium)
-        button.configuration = config
-        button.tintColor = .systemBlue
-        container.addSubview(button)
-        let handler: UIActionHandler = { [weak container] _ in container?.perform() }
+    func makeCoordinator() -> Coordinator { Coordinator() }
+
+    func makeUIView(context: Context) -> UIButton {
+        let button = UIButton(type: .system)
+        button.tintColor = showsMenu ? .secondaryLabel : .systemBlue
+        button.setPreferredSymbolConfiguration(.init(pointSize: 16, weight: .medium), forImageIn: .normal)
+        let handler: UIActionHandler = { [weak coordinator = context.coordinator] _ in coordinator?.perform() }
         if showsMenu {
             button.menu = UIMenu(children: [UIAction(title: "Delete", image: UIImage(systemName: "trash"),
                                                      attributes: .destructive, handler: handler)])
@@ -265,13 +240,13 @@ private struct TranscriptActionButton: UIViewRepresentable {
         } else {
             button.addAction(UIAction(handler: handler), for: .primaryActionTriggered)
         }
-        return container
+        return button
     }
 
-    func updateUIView(_ container: Container, context: Context) {
-        container.perform = action
-        container.button.configuration?.image = UIImage(systemName: symbol)
-        container.button.accessibilityLabel = label
+    func updateUIView(_ button: UIButton, context: Context) {
+        context.coordinator.perform = action
+        button.setImage(UIImage(systemName: symbol), for: .normal)
+        button.accessibilityLabel = label
     }
 }
 

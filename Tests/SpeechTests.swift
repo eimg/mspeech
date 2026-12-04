@@ -80,6 +80,18 @@ final class SpeechTests: XCTestCase {
         XCTAssertEqual(session.draft, "မြန်မာစာရေးမယ်")
     }
 
+    @MainActor func testClearHistoryRemovesEverySavedResultAcrossLaunches() throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = TranscriptStore(directory: directory)
+        try store.save(["မြန်မာစာ", "မင်္ဂလာပါ"].map { SavedTranscript(id: UUID(), created: Date(), text: $0) })
+        let session = RecordingSession(store: store)
+        try session.clearHistory()
+        XCTAssertTrue(session.entries.isEmpty)
+        XCTAssertTrue(try store.load().isEmpty)
+        XCTAssertTrue(RecordingSession(store: store).entries.isEmpty)
+    }
+
     @MainActor func testHistoryGroupsByLocalDayAndDeletesOnlyTheSelectedEntry() throws {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: directory) }

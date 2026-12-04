@@ -198,6 +198,11 @@ final class RecordingSession: ObservableObject {
         } catch { message = "စာကို မသိမ်းနိုင်သေးပါ။ ကူးယူထားပါ သို့မဟုတ် ပြန်သိမ်းပါ။" }
     }
 
+    func clearHistory() throws {
+        try store.save([])
+        entries = []
+    }
+
     func delete(_ entry: SavedTranscript) {
         do {
             let updated = try store.load().filter { $0.id != entry.id }
