@@ -1,3 +1,5 @@
+#import "NaraRecognizer.h"
+#import "RajRecognizer.h"
 #import <Foundation/Foundation.h>
 NS_ASSUME_NONNULL_BEGIN
 @interface Recognizer : NSObject

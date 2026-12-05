@@ -17,13 +17,24 @@ struct GetMBoardLink: View {
     }
 }
 
+final class AppDelegate: NSObject, UIApplicationDelegate {
+    func application(_ application: UIApplication, handleEventsForBackgroundURLSession identifier: String,
+                     completionHandler: @escaping () -> Void) {
+        if let assets = ModelAssets.all.first(where: { $0.pack.sessionID == identifier }) { assets.handleBackgroundEvents(completionHandler) }
+        else { completionHandler() }
+    }
+}
+
 @main
 struct BurmeseSpeechApp: App {
+    @UIApplicationDelegateAdaptor(AppDelegate.self) private var delegate
     @StateObject private var session = RecordingSession.shared
     var body: some Scene { WindowGroup { DictationView(session: session) } }
 }
 
 private struct DictationView: View {
+    @ObservedObject private var raj = ModelAssets.raj
+    @ObservedObject private var nara = ModelAssets.nara
     @StateObject private var keyboard = KeyboardDictation.shared
     @ObservedObject var session: RecordingSession
     @Environment(\.scenePhase) private var scenePhase
@@ -33,8 +44,12 @@ private struct DictationView: View {
     @State private var showingInformation = false
     @State private var mboardAvailable = false
     @ScaledMetric(relativeTo: .title3) private var transcriptLineSpacing: CGFloat = 12
+    @ScaledMetric(relativeTo: .footnote) private var refinementSpacing: CGFloat = 10
+    @ScaledMetric(relativeTo: .caption) private var modelCaptionTopPadding: CGFloat = 8
     @ScaledMetric(relativeTo: .subheadline) private var bannerTitleLeading: CGFloat = 8
     @ScaledMetric(relativeTo: .footnote) private var bannerInstructionLeading: CGFloat = 7
+    @State private var selectedModels: [UUID: String] = [:]
+    @State private var transcriptToDelete: SavedTranscript?
     @State private var copied: UUID?
     @ScaledMetric private var markSize = 42.0
     private let blue = Color(uiColor: .systemBlue)
@@ -50,7 +65,7 @@ private struct DictationView: View {
                 Text(verbatim: "MSpeech").font(.title2.bold()).accessibilityAddTraits(.isHeader)
                 Spacer()
                 Button { showingInformation = true } label: {
-                    Label("About MSpeech", systemImage: "info").labelStyle(.iconOnly)
+                    Label("MSpeech", systemImage: "info").labelStyle(.iconOnly)
                 }.nativeActionButton().accessibilityIdentifier("appInformation")
                     .disabled(session.phase != .ready)
             }.padding(.horizontal, 24).padding(.vertical, 16)
@@ -94,6 +109,12 @@ private struct DictationView: View {
         }.frame(maxWidth: 640, maxHeight: .infinity)
         .frame(maxWidth: .infinity).tint(blue)
         .sheet(isPresented: $showingInformation) { AppInformation(session: session) }
+        .alert(item: $transcriptToDelete) { entry in
+            Alert(title: Text("Delete transcript?"),
+                  message: Text("This deletes this transcript and all its saved versions."),
+                  primaryButton: .destructive(Text("Delete")) { session.delete(entry) },
+                  secondaryButton: .cancel())
+        }
         .onAppear { refreshMBoardAvailability() }
         .onChange(of: scenePhase) { phase in
             if phase == .active { refreshMBoardAvailability() }
@@ -207,14 +228,20 @@ private struct DictationView: View {
     }
 
     private func row(_ entry: SavedTranscript, saved: Bool, latest: Bool = false) -> some View {
-        VStack(alignment: .leading, spacing: 16) {
+        let choice = selectedModels[entry.id]
+        let alternate = choice == "" ? nil : entry.alternatives.first { $0.model.repositoryID == choice } ?? entry.alternatives.last
+        let selected = alternate?.model.repositoryID ?? ""
+        let displayedText = alternate?.text ?? entry.text
+        let available = (raj.enabled || nara.enabled) ? session.availableModels(for: entry) : []
+        let refining = session.refiningModel(entry.id)
+        return VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 2) {
                 Text(entry.created, format: historyFormat(date: latest ? .abbreviated : .omitted, time: .shortened))
                     .font(.footnote).foregroundStyle(.secondary)
                 Spacer()
                 TranscriptActionButton(symbol: copied == entry.id ? "checkmark" : "doc.on.doc",
                                        label: copied == entry.id ? "ကူးယူပြီးပါပြီ" : "စာကို ကူးယူရန်") {
-                    UIPasteboard.general.string = entry.text
+                    UIPasteboard.general.string = displayedText
                     copied = entry.id
                 }
                 .frame(width: 44, height: 44)
@@ -223,17 +250,71 @@ private struct DictationView: View {
                     try? await Task.sleep(nanoseconds: 1_600_000_000)
                     if !Task.isCancelled, copied == entry.id { copied = nil }
                 }
-                if saved {
-                    TranscriptActionButton(symbol: "ellipsis", label: "နောက်ထပ် လုပ်ဆောင်ချက်များ", showsMenu: true) {
-                        session.delete(entry)
+                if saved || !entry.alternatives.isEmpty || !available.isEmpty {
+                    Menu {
+                        Section("စာသား ရွေးရန်") {
+                            Picker("စာသား ရွေးရန်", selection: Binding(get: { selected }, set: { choice in
+                                selectedModels[entry.id] = choice
+                                copied = nil
+                            })) {
+                                Text("Freococo").tag("")
+                                ForEach(entry.alternatives, id: \.model.repositoryID) { result in
+                                    Text(verbatim: result.model.name).tag(result.model.repositoryID)
+                                }
+                            }.pickerStyle(.inline)
+                        }
+                        if !available.isEmpty {
+                            Section {
+                                ForEach(available, id: \.repositoryID) { model in
+                                    Button { transcribe(entry, with: model) } label: {
+                                        Label(model.name, systemImage: "waveform")
+                                    }
+                                }
+                            }
+                        }
+                        if saved {
+                            Button(role: .destructive) { transcriptToDelete = entry } label: {
+                                Label("Delete", systemImage: "trash")
+                            }
+                        }
+                    } label: {
+                        Image(systemName: "ellipsis")
+                            .frame(width: 44, height: 44).contentShape(Rectangle())
                     }
-                    .frame(width: 44, height: 44)
+                    .buttonStyle(.borderless).foregroundStyle(.secondary)
+                    .accessibilityLabel("နောက်ထပ် လုပ်ဆောင်ချက်များ")
+                    .accessibilityIdentifier("transcriptActions")
                 }
             }
-            Text(verbatim: entry.text).font(latest ? .title2.weight(.medium) : .body).lineSpacing(transcriptLineSpacing)
-                .fixedSize(horizontal: false, vertical: true).textSelection(.enabled)
-                .frame(maxWidth: .infinity, alignment: .leading).accessibilityIdentifier("transcript")
+            if let model = refining {
+                HStack(spacing: 8) {
+                    ProgressView().controlSize(.small)
+                    Text("\(model.name) ဖြင့် ပြန်စစ်နေသည်…")
+                        .font(.footnote).foregroundStyle(.secondary)
+                        .lineSpacing(refinementSpacing / 2)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .padding(.vertical, refinementSpacing)
+            }
+            Text(verbatim: displayedText).fixedSize(horizontal: false, vertical: true)
+                .textSelection(.enabled).accessibilityIdentifier("transcript")
+                .font(latest ? .title2.weight(.medium) : .body).lineSpacing(transcriptLineSpacing)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            if !entry.alternatives.isEmpty {
+                Text(verbatim: alternate?.model.name ?? "Freococo")
+                    .font(.caption).foregroundStyle(.secondary)
+                    .padding(.top, modelCaptionTopPadding)
+            }
         }.padding(.bottom, 12)
+    }
+
+    private func transcribe(_ entry: SavedTranscript, with model: SpeechModel) {
+        let previousChoice = selectedModels[entry.id]
+        session.refine(entry.id, with: model) {
+            guard selectedModels[entry.id] == previousChoice else { return }
+            selectedModels[entry.id] = model.repositoryID
+            copied = nil
+        }
     }
 
     @ViewBuilder private var feedback: some View {
@@ -307,7 +388,6 @@ private extension View {
 private struct TranscriptActionButton: UIViewRepresentable {
     let symbol: String
     let label: String
-    var showsMenu = false
     let action: () -> Void
 
     final class Coordinator {
@@ -318,16 +398,10 @@ private struct TranscriptActionButton: UIViewRepresentable {
 
     func makeUIView(context: Context) -> UIButton {
         let button = UIButton(type: .system)
-        button.tintColor = showsMenu ? .secondaryLabel : .systemBlue
+        button.tintColor = .systemBlue
         button.setPreferredSymbolConfiguration(.init(pointSize: 16, weight: .medium), forImageIn: .normal)
         let handler: UIActionHandler = { [weak coordinator = context.coordinator] _ in coordinator?.perform() }
-        if showsMenu {
-            button.menu = UIMenu(children: [UIAction(title: "Delete", image: UIImage(systemName: "trash"),
-                                                     attributes: .destructive, handler: handler)])
-            button.showsMenuAsPrimaryAction = true
-        } else {
-            button.addAction(UIAction(handler: handler), for: .primaryActionTriggered)
-        }
+        button.addAction(UIAction(handler: handler), for: .primaryActionTriggered)
         return button
     }
 

@@ -6,3 +6,7 @@ ONNX Runtime © Microsoft Corporation. Distributed under the MIT license.
 See Model-LICENSE.txt, Runtime-LICENSE.txt and Runtime-Notices.txt.
 
 The MSpeech mark adapts the MBoard logo by MBoard contributors and adds a waveform. The original MIT license is included in MBoard-LICENSE.txt.
+
+Standalone dictation also refines speech with Raj 0.6B by Aung Zay Thant, adapted from Qwen3-ASR-0.6B by Alibaba Cloud. See Raj-NOTICE.txt, Model-LICENSE.txt and RajRuntime-LICENSE.txt.
+
+Nara SAR by Nara contributors is adapted from Meta omniASR-CTC-300M. See Nara-NOTICE.txt for the native decoder port and full upstream notices.

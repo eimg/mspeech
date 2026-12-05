@@ -14,6 +14,16 @@ struct AppInformation: View {
     var body: some View {
         NavigationStack {
             List {
+                Section("Speech models") {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("Freococo").font(.headline)
+                        Text(verbatim: "freococo/myanmar_asr").font(.subheadline).foregroundStyle(.secondary)
+                        Text("Included · Live dictation").font(.subheadline).foregroundStyle(.secondary)
+                    }
+                    .padding(.vertical, 4)
+                    OptionalModelRow(session: session, assets: .raj)
+                    OptionalModelRow(session: session, assets: .nara)
+                }
                 Section {
                     NavigationLink {
                         BundledDocument(name: "PRIVACY", ext: "md", title: "Privacy Policy")
@@ -79,7 +89,7 @@ struct AppInformation: View {
                 Section {
                     LabeledContent("Version", value: version)
                 }
-            }.navigationTitle("About MSpeech").navigationBarTitleDisplayMode(.inline)
+            }.navigationTitle("MSpeech").navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: .confirmationAction) {
                         Button("Done") { dismiss() }.accessibilityIdentifier("closeInformation")
@@ -94,6 +104,81 @@ struct AppInformation: View {
     }
 }
 
+private struct OptionalModelRow: View {
+    @ObservedObject var session: RecordingSession
+    @ObservedObject var assets: ModelAssets
+    @State private var confirmingRemoval = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: 4) {
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 8) { modelHeading }
+                    VStack(alignment: .leading, spacing: 4) { modelHeading }
+                }
+                Text(verbatim: assets.pack.model.repositoryID)
+                    .font(.subheadline).foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                HStack(spacing: 12) {
+                    Text(assets.pack.downloadBytes, format: .byteCount(style: .decimal, allowedUnits: [.mb]))
+                        .font(.subheadline).foregroundStyle(.secondary)
+                    if assets.state == .absent {
+                        Spacer(minLength: 4)
+                        Button("Download") { assets.download() }
+                            .accessibilityIdentifier("download-" + assets.pack.key)
+                            .buttonStyle(.bordered)
+                            .buttonBorderShape(.capsule)
+                    }
+                }
+            }
+            .padding(.vertical, 4)
+
+            switch assets.state {
+            case .absent:
+                EmptyView()
+            case .downloading:
+                ProgressView(value: assets.progress) { Text("Downloading…") }
+                    currentValueLabel: { Text(assets.progress, format: .percent.precision(.fractionLength(0))) }
+                Button("Cancel Download", role: .cancel) { assets.remove() }
+                    .accessibilityIdentifier("cancel-" + assets.pack.key)
+            case .checking:
+                ProgressView("Checking model…")
+            case .failed(let reason):
+                Text(reason).font(.footnote).foregroundStyle(.secondary)
+                Button("Retry Download") { assets.download() }
+                Button("Remove Download", role: .destructive) { confirmingRemoval = true }
+            case .ready:
+                Toggle("Enable model", isOn: Binding(get: { assets.enabled }, set: { enabled in
+                    assets.setEnabled(enabled)
+                    if !enabled { session.disabled(assets.pack.model) }
+                }))
+                Button("Remove model", role: .destructive) { confirmingRemoval = true }
+            }
+        }.buttonStyle(.borderless)
+        .alert("Remove \(assets.pack.model.name)?", isPresented: $confirmingRemoval) {
+            Button("Cancel", role: .cancel) {}
+            Button("Remove", role: .destructive) {
+                let wasEnabled = assets.enabled
+                assets.remove()
+                if wasEnabled { session.disabled(assets.pack.model) }
+            }
+        } message: {
+            Text("You can download this model again.")
+        }
+    }
+
+    @ViewBuilder private var modelHeading: some View {
+        Text(verbatim: assets.pack.model.name).font(.headline)
+        if assets.pack.model == .raj {
+            Text("Recommended")
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(.tint)
+                .padding(.horizontal, 8).padding(.vertical, 3)
+                .background(.tint.opacity(0.12), in: Capsule())
+        }
+    }
+}
+
 private struct CreditsView: View {
     var body: some View {
         List {
@@ -102,14 +187,19 @@ private struct CreditsView: View {
                 Link("thura2 · ONNX Model and Vocabulary", destination: URL(string: "https://huggingface.co/thura2/freococo-myanmar-asr-onnx")!)
                 license("Apache License 2.0", "Model-LICENSE")
             }
+            Section("Burmese–English Refinement") {
+                Link("Aung Zay Thant · Raj 0.6B", destination: URL(string: "https://huggingface.co/aungzaythant/Raj-0.6B")!)
+                license("Raj · Model Notice", "Raj-NOTICE")
+                license("llama.cpp and ggml · Licenses", "RajRuntime-LICENSE")
+            }
             Section("On-Device Runtime") {
                 Link("Microsoft · ONNX Runtime 1.24.2", destination: URL(string: "https://www.nuget.org/packages/Microsoft.ML.OnnxRuntime/1.24.2")!)
                 license("Microsoft · MIT License", "Runtime-LICENSE")
                 license("Third-Party Runtime Notices", "Runtime-Notices")
             }
-            Section("App Artwork") {
-                Link("MBoard contributors · MBoard", destination: URL(string: "https://github.com/eimg/mboard")!)
-                license("MBoard · MIT License", "MBoard-LICENSE")
+            Section("Nara SAR") {
+                Link("Nara · Nara SAR", destination: URL(string: "https://huggingface.co/YeeNyunn/nara-sar")!)
+                license("Nara and Meta · Notices and licenses", "Nara-NOTICE")
             }
         }.navigationTitle("Credits and Licenses").navigationBarTitleDisplayMode(.inline)
     }

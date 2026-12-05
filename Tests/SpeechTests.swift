@@ -4,6 +4,83 @@ import SwiftUI
 @testable import BurmeseSpeech
 
 final class SpeechTests: XCTestCase {
+    func testModelWeightsAreOptionalAndIncompleteDownloadsAreRejected() throws {
+        for asset in ModelPack.nara.assets + ModelPack.raj.assets {
+            XCTAssertNil(Bundle.main.url(forResource: asset.name, withExtension: nil))
+        }
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: file) }
+        let asset = ModelAsset(path: "fixture", bytes: 3,
+            sha256: "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad")
+        for invalid in ["ab", "abd"] {
+            try Data(invalid.utf8).write(to: file)
+            XCTAssertThrowsError(try asset.verify(file))
+        }
+        try Data("abc".utf8).write(to: file)
+        XCTAssertNoThrow(try asset.verify(file))
+    }
+
+    #if targetEnvironment(simulator)
+    @MainActor func testOptInRajDownloadAndRecognition() async throws {
+        try await exerciseDownload(.raj)
+    }
+
+    @MainActor func testOptInNaraDownloadAndRecognition() async throws {
+        try await exerciseDownload(.nara)
+    }
+
+    @MainActor private func exerciseDownload(_ pack: ModelPack) async throws {
+        try XCTSkipUnless(ProcessInfo.processInfo.environment["MSPEECH_TEST_MODEL_DOWNLOAD"] == "1",
+                          "Explicit model download integration test")
+        let mirror = ProcessInfo.processInfo.environment["MSPEECH_TEST_MODEL_MIRROR"].flatMap(URL.init(string:))
+        let id = UUID().uuidString
+        let suite = "com.eimg.burmesespeech.test." + id
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(id)
+        let assets = ModelAssets(pack: pack, source: mirror?.appendingPathComponent(pack.key),
+                               directory: directory,
+                               defaults: defaults, sessionIdentifier: suite)
+        XCTAssertEqual(assets.state, .absent)
+        defer { assets.remove() }
+        if pack.model == .nara, let config = pack.assets.first(where: { $0.name == "sar.json" }) {
+            // Simulate a damaged file left on disk before the pack was marked ready.
+            try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+            try Data(repeating: 0, count: Int(config.bytes)).write(to: directory.appendingPathComponent(config.name))
+        }
+        assets.download()
+        let deadline = ContinuousClock.now.advanced(by: .seconds(1800))
+        while assets.state != .ready && ContinuousClock.now < deadline {
+            if case .failed(let reason) = assets.state { XCTFail(reason); return }
+            try await Task.sleep(nanoseconds: 250_000_000)
+        }
+        XCTAssertEqual(assets.state, .ready)
+        XCTAssertNil(assets.enabledFiles)
+        assets.setEnabled(true)
+        let reopened = ModelAssets(pack: pack, directory: directory, defaults: defaults, sessionIdentifier: suite)
+        XCTAssertEqual(reopened.state, .ready)
+        XCTAssertNotNil(reopened.enabledFiles)
+        let files = try XCTUnwrap(assets.enabledFiles)
+        let sample = try XCTUnwrap(Bundle(for: Self.self).url(forResource: "example", withExtension: "mp3"))
+        let audio = try AVAudioFile(forReading: sample)
+        let pcm = try XCTUnwrap(AVAudioPCMBuffer(pcmFormat: audio.processingFormat, frameCapacity: UInt32(audio.length)))
+        try audio.read(into: pcm)
+        let mono = Array(UnsafeBufferPointer(start: pcm.floatChannelData![0], count: Int(pcm.frameLength)))
+        let text = try await OptionalTranscriber.shared.text(in: Utterance(mono: mono, sampleRate: audio.processingFormat.sampleRate), files: files)
+        if pack.model == .nara {
+            // Upstream INT8 runner, two threads, using the same Apple-decoded Float32 PCM.
+            XCTAssertEqual(text, "စိတ်ကောင်စီအတွက် လေယာဉ်ဆီ ရောင်းချဖြန့်ဖြူးပေးနေတဲ့")
+            let longer = Utterance(mono: Array(repeating: mono, count: 4).flatMap { $0 },
+                                   sampleRate: audio.processingFormat.sampleRate)
+            let chunked = try await OptionalTranscriber.transcribe(longer, files)
+            XCTAssertEqual(chunked, "စစ်ကောင်စီအတွက် လေယာဉ် ရောင်းချဖြန့်ဖြူးပေးနေတယ် စစ်ကောင်စီအတွက် လော်ဆီ ရောင်းချဖြန့်ဖြူးပေးနေတယ် စစ်ကောင်စအတွက် လေယာဉ်စောင်းချဖြန့်ဖြူးပေးနေတယ် စိတ်ကောင်စီအတွက် လေယာဉ်ဆီ ရောင်းချဖြန့်ဖြူးပေးနေတဲ့")
+        } else { XCTAssertTrue(text.hasPrefix("စစ်ကောင်စီ"), text) }
+        assets.setEnabled(false)
+        XCTAssertNil(assets.enabledFiles)
+        XCTAssertEqual(assets.state, .ready)
+    }
+    #endif
+
     @MainActor func testNewSessionRemovesAnExpiredUnclaimedResult() throws {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: directory) }
@@ -90,7 +167,13 @@ final class SpeechTests: XCTestCase {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: directory) }
         let store = TranscriptStore(directory: directory)
-        let session = RecordingSession(store: store)
+        let packs = [SpeechModel.nara, .raj].map { ModelFiles(model: $0, directory: directory) }
+        var requests = 0
+        let session = RecordingSession(store: store, modelFiles: { packs }, secondPass: { _, files in
+            requests += 1
+            if files.model == .raj && requests == 2 { throw SpeechProblem("Test refinement failure") }
+            return files.model.name
+        })
         let bundle = Bundle(for: Self.self)
         let audio = try AVAudioFile(forReading: XCTUnwrap(bundle.url(forResource: "example", withExtension: "mp3")))
         let buffer = try XCTUnwrap(AVAudioPCMBuffer(pcmFormat: audio.processingFormat, frameCapacity: UInt32(audio.length)))
@@ -135,8 +218,39 @@ final class SpeechTests: XCTestCase {
         XCTAssertTrue(first.text.utf8.starts(with: "စစ်ကောင်စီ".utf8), first.text)
         XCTAssertGreaterThan(first.text.count, partial.count)
         XCTAssertNil(session.unsaved)
+        XCTAssertTrue(first.alternatives.isEmpty)
+        XCTAssertFalse(session.isRefining(first.id))
+        XCTAssertEqual(requests, 0)
+        XCTAssertEqual(session.availableModels(for: first), [.nara, .raj])
+        session.refine(first.id, with: .nara)
+        session.refine(first.id, with: .nara)
+        let refinementDeadline = ContinuousClock.now.advanced(by: .seconds(120))
+        while session.isRefining(first.id) && ContinuousClock.now < refinementDeadline {
+            try await Task.sleep(nanoseconds: 100_000_000)
+        }
+        let intermediate = try XCTUnwrap(session.entries.first)
+        XCTAssertEqual(intermediate.alternatives.map(\.model), [.nara])
+        XCTAssertEqual(requests, 1)
+        XCTAssertEqual(session.availableModels(for: intermediate), [.raj])
+        session.refine(first.id, with: .raj) { XCTFail("A failed pass must not select a transcript") }
+        while session.isRefining(first.id) && ContinuousClock.now < refinementDeadline {
+            try await Task.sleep(nanoseconds: 50_000_000)
+        }
+        XCTAssertEqual(session.entries.first, intermediate)
+        XCTAssertEqual(session.availableModels(for: intermediate), [.raj])
+        session.refine(first.id, with: .raj)
+        while session.isRefining(first.id) && ContinuousClock.now < refinementDeadline {
+            try await Task.sleep(nanoseconds: 50_000_000)
+        }
+        let combined = try XCTUnwrap(session.entries.first)
+        XCTAssertNil(session.message)
+        XCTAssertEqual(combined.text, first.text)
+        XCTAssertEqual(combined.alternatives.map(\.model), [.nara, .raj])
+        XCTAssertEqual(combined.alternatives.map(\.text), ["Nara SAR", "Raj-0.6B"])
+        XCTAssertEqual(requests, 3)
+        XCTAssertTrue(session.availableModels(for: combined).isEmpty)
         let restored = RecordingSession(store: store)
-        XCTAssertEqual(restored.entries, [first])
+        XCTAssertEqual(restored.entries, [combined])
         XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: directory.path), ["transcripts.json"])
         restored.delete(first)
         XCTAssertEqual(try store.load(), [])
@@ -160,6 +274,14 @@ final class SpeechTests: XCTestCase {
         XCTAssertEqual(session.draft, "မြန်မာ")
         session.showPreview(["မြန်", "မာ", "စာ", "ရေး", "မယ်"], progressively: false)
         XCTAssertEqual(session.draft, "မြန်မာစာရေးမယ်")
+    }
+
+    func testExistingSecondPassRetainsRajAttribution() throws {
+        let row: [String: Any] = ["id": UUID().uuidString, "created": 100, "text": "first", "refinedText": "second"]
+        let data = try JSONSerialization.data(withJSONObject: row)
+        let entry = try JSONDecoder().decode(SavedTranscript.self, from: data)
+        XCTAssertEqual(entry.alternatives.first?.model, .raj)
+        XCTAssertEqual(entry.alternatives.first?.text, "second")
     }
 
     func testLegacyHistoryPreservesSelectedTextOnNextSave() throws {

@@ -1,10 +1,12 @@
 # MSpeech ကိုယ်ရေးအချက်အလက် မူဝါဒ
 
-၂၀၂၆ ဒီဇင်ဘာ ၄ ရက်
+၂၀၂၆ ဒီဇင်ဘာ ၅ ရက်
 
 ## အသံနှင့် စာသား
 
 မိုက်ခရိုဖုန်းကို နှိပ်ပြီး အသုံးပြုခွင့် ပေးသည့်အခါ MSpeech က သင်ပြောသော စကားကို ဤစက်ပေါ်တွင် စာအဖြစ် ပြောင်းပေးပါသည်။ အသံကို ယာယီမှတ်ဉာဏ်တွင်သာ အသုံးပြုပါသည်။ အသံဖိုင်အဖြစ် မသိမ်းပါ။ အသံနှင့် စာသားကို ဆာဗာသို့ မပို့ပါ။
+
+Nara SAR သို့မဟုတ် Raj ကို ရွေးချယ်၍ ဒေါင်းလုဒ်လုပ်လျှင် မော်ဒယ်ဖိုင်များကို Hugging Face မှ ရယူပါသည်။ ထိုအခါ Hugging Face နှင့် ၎င်း၏ ဖိုင်ပို့ဆောင်ရေးဝန်ဆောင်မှုထံ သင့် IP လိပ်စာပါဝင်သော ဖိုင်တောင်းဆိုချက် ရောက်ရှိပါသည်။ ထပ်ဆောင်းမော်ဒယ်ကို ဖွင့်ထားလျှင် နောက်ဆုံးအသံကို စာပြန်ပြောင်းနိုင်ရန် ယာယီမှတ်ဉာဏ်တွင် ထားပေးပါသည်။ နောက်တစ်ကြိမ် အသံသွင်းလျှင်၊ ထိုစာကို ဖျက်လျှင်၊ ထပ်ဆောင်းမော်ဒယ်အားလုံးကို ပိတ်လျှင် သို့မဟုတ် အက်ပ်ကို ပိတ်လိုက်လျှင် ထိုအသံကို ဖယ်ရှားပါသည်။
 
 ## သိမ်းထားသော စာများ
 
@@ -28,11 +30,11 @@ MBoard ၏ အသံလှိုင်းပြပုံအတွက် အသ�
 
 # MSpeech Privacy Policy
 
-Effective December 4, 2026
+Effective December 5, 2026
 
 ## Dictation and saved text
 
-MSpeech transcribes speech entirely on your device. Tapping the microphone starts capture after you grant permission. Audio is held in memory during recognition and discarded afterward. In standalone mode, the app saves each successful transcript with its date, time and a local identifier. MSpeech does not transmit audio or transcripts to the developer or a speech provider.
+MSpeech transcribes speech entirely on your device. Tapping the microphone starts capture after you grant permission. Audio is held in memory. With an optional model enabled, the latest standalone phrase remains available for a manual second pass until a new recording begins, you delete the entry, turn all optional models off, or exit the app. In standalone mode, the app saves each successful transcript with its date, time and a local identifier. MSpeech does not transmit audio or transcripts to the developer or a speech provider.
 
 ## Optional MBoard keyboard session
 
@@ -43,6 +45,8 @@ When you start an MBoard session or the recording shortcut, the microphone stays
 Delete a saved transcript from its menu, or clear all saved transcripts from the information screen. Deleting the app removes its local history. Depending on your system settings, device backups may contain app data. Deleting a transcript does not remove copies you previously pasted or backed up. Copy places only the selected transcript on the system clipboard, which follows your device and Universal Clipboard settings. You can revoke microphone access in Settings.
 
 ## Support and external services
+
+Downloading an optional speech model contacts Hugging Face and its file delivery service to retrieve the model. The host receives a normal file request, including your IP address. All recognizers process speech on your device.
 
 MSpeech requires no account and includes no advertising, tracking or analytics. Support is optional. Email sends your address and the information you choose to share to the maintainer, who uses it to respond and retains it only as needed to handle your request. GitHub issue reports are public and subject to GitHub’s privacy statement at https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement. Use fictional examples in public reports. Opening an external link uses your browser or mail app.
 

@@ -6,6 +6,8 @@ To verify both MBoard buttons, run the MSpeech UI tests on a simulator without M
 
 Keep the build number fixed during local development. Assign a new build number when preparing the next upload to App Store Connect.
 
+Building the Raj runtime requires CMake and Ninja. The asset script builds the pinned llama.cpp libraries for iOS and the simulator. Only Freococo weights are bundled. Both optional downloads use the URLs and checksums in App/ModelAssets.swift. Nara SAR runs with the existing ONNX Runtime and its native CTC beam decoder.
+
 On a fresh checkout, run `./Scripts/prepare-assets.sh` on a Mac to restore the pinned model and runtime. Open **BurmeseSpeech.xcodeproj**, select the **BurmeseSpeech** scheme and run on an iPhone or simulator. For a physical device, select your development team under **Signing & Capabilities**. The app uses the bundle ID `com.eimg.burmesespeech`.
 
 For the test target, run `./Scripts/prepare-assets.sh --tests` to fetch the upstream test clip. Choose **Product → Test** on an iPhone simulator running iOS 17 or later. The test bundle contains the upstream sample clip for verifying pause detection, inference, and text persistence. On a phone, test a normal pause, manual stop, microphone permission and dictation in airplane mode.

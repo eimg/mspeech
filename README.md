@@ -26,7 +26,9 @@ Requires iOS or iPadOS 16 or later. You can use MSpeech on its own or dictate di
 
 1. Open MSpeech and tap the large microphone. Allow microphone access the first time.
 2. Speak in Burmese. Text appears as you talk. Pause for about two seconds or tap the waveform to finish.
-3. Tap the copy icon beside the finished text, then paste it wherever you want to write.
+3. Copy the Freococo result, or keep it in your history.
+
+Open **MSpeech → Speech models** to download and enable **Nara SAR** (449.8 MB) or **Raj-0.6B** (847.4 MB). After a new standalone dictation, open the latest transcript’s **•••** menu and choose an enabled model to run. Reopen the menu to run another model or switch between saved versions. Copy uses the text on screen. The latest audio stays in memory until the next recording, deletion, disabling all optional models, or app exit. MBoard uses Freococo.
 
 You can record up to 20 seconds at a time. Your latest phrase appears first, with earlier phrases grouped by day. Open a phrase’s menu to delete it. To delete everything, open **Info → Clear History** and confirm.
 

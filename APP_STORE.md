@@ -40,10 +40,16 @@ For this version, the App Privacy answer is **Data Not Collected**. The app uses
 
 ## Notes for App Review
 
-MSpeech works offline without an account or companion app. Tap the microphone, allow access, say “မင်္ဂလာပါ” (mingalaba, “hello”), then pause for two seconds. The Burmese transcript appears on screen.
+The attached iPhone recording (MSpeech-0.1-build-2-iPhone-dictation.mp4) shows a Burmese phrase being dictated, saved in history, and copied.
 
-The keyboard microphone in screenshot 3 requires MBoard 0.2.0 or later with Full Access. The current App Store version is 0.1.5. During a user-started keyboard session, background audio keeps the microphone available while the user dictates in another app. MSpeech discards audio between phrases and releases the microphone when the user closes the session or after two idle minutes.
+MSpeech is a free dictation tool for Burmese speakers who want to write messages or notes by voice, including without internet access. Features are the same in every region. There are no accounts, purchases, or public posts.
+
+Open MSpeech, tap the large microphone, allow microphone access, and say “မင်္ဂလာပါ” (mingalaba, “hello”). Pause for two seconds. The transcript appears in history. Tap its copy icon to paste it elsewhere. No sample file or companion app is needed.
+
+Optional keyboard dictation (screenshot 3) uses MBoard 0.2.0 or later. Add MBoard in iOS Keyboard settings and allow Full Access. In MSpeech, tap “MBoard တွင် အသံဖြင့် စာရိုက်ရန်”. In a text field, switch to MBoard, tap its microphone, speak, and pause to insert the text. Background audio keeps the microphone available during this user-started session. Audio between phrases is discarded. Close the banner to end the session, or it ends after two idle minutes.
+
+Freococo handles live dictation offline from the first launch. The MSpeech screen offers optional Nara SAR (450 MB) and Raj-0.6B (847 MB) model files from Hugging Face. All inference runtimes ship in the app. No external service receives audio or transcripts. Enable either or both, then open the ••• menu on a new standalone dictation to run a model or switch between saved transcripts. Model and runtime credits and licenses are available in the app and at https://github.com/eimg/mspeech/blob/main/THIRD_PARTY_NOTICES.md. MSpeech provides general-purpose dictation.
 
 ## Companion availability
 
-On December 4, 2026, the U.S. App Store offered MBoard 0.1.5. That release supports pasting a transcript copied from MSpeech. The integrated keyboard microphone is present in the MBoard 0.2.0 development source. Verify that a compatible MBoard build is available to App Review before presenting the integrated keyboard workflow as publicly available. The standalone recording steps above work with the system keyboard.
+On December 5, 2026, App Store Connect listed MBoard 0.2.0 as Ready for Sale. This version includes the integrated keyboard microphone. Standalone MSpeech dictation also works without MBoard.

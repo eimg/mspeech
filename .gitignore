@@ -9,3 +9,6 @@ DerivedData/
 /Resources/freococo.onnx
 /Vendor/onnxruntime.xcframework/
 /Tests/example.mp3
+/Resources/*Raj-0.6B-Q8_0.gguf
+/Vendor/RajHeaders/
+/Vendor/RajRuntime.xcframework/

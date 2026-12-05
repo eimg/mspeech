@@ -5,12 +5,25 @@ final class DictationTests: XCTestCase {
         let app = XCUIApplication()
         app.launch()
         app.buttons["appInformation"].tap()
-        XCTAssertTrue(app.navigationBars["About MSpeech"].exists)
+        XCTAssertTrue(app.navigationBars["MSpeech"].exists)
+        XCTAssertTrue(app.staticTexts["aungzaythant/Raj-0.6B"].isHittable)
+        XCTAssertTrue(app.staticTexts["Recommended"].isHittable)
+        XCTAssertTrue(app.staticTexts["847.4 MB"].isHittable)
+        XCTAssertTrue(app.buttons["download-Raj"].isHittable)
+        XCTAssertTrue(app.staticTexts["YeeNyunn/nara-sar"].isHittable)
+        XCTAssertTrue(app.staticTexts["freococo/myanmar_asr"].isHittable)
+        let card = XCTAttachment(screenshot: app.screenshot())
+        card.name = "Speech models"
+        card.lifetime = .keepAlways
+        add(card)
+        app.swipeUp()
         let download = app.descendants(matching: .any).matching(identifier: "getMBoard").firstMatch
         XCTAssertEqual(download.label, "MBoard ရယူရန်")
+        if !app.buttons["supportIssues"].exists && !app.links["supportIssues"].exists { app.swipeUp() }
         XCTAssertTrue(app.buttons["Copy Email Address"].exists)
         XCTAssertTrue(app.buttons["supportEmail"].exists || app.links["supportEmail"].exists)
         XCTAssertTrue(app.buttons["supportIssues"].exists || app.links["supportIssues"].exists)
+        app.swipeDown()
         app.buttons["privacyPolicy"].tap()
         let policy = app.textViews["document-PRIVACY"]
         XCTAssertTrue(policy.waitForExistence(timeout: 5))
@@ -22,6 +35,21 @@ final class DictationTests: XCTestCase {
         app.buttons["Apache License 2.0"].tap()
         XCTAssertTrue(app.textViews["document-Model-LICENSE"].waitForExistence(timeout: 5))
     }
+
+    #if targetEnvironment(simulator)
+    func testCancelRajDownloadRestoresDownloadButton() throws {
+        let app = XCUIApplication()
+        app.launch()
+        app.buttons["appInformation"].tap()
+        let download = app.buttons["download-Raj"]
+        let cancel = app.buttons["cancel-Raj"]
+        if download.exists { download.tap() }
+        try XCTSkipUnless(cancel.waitForExistence(timeout: 4), "Requires an uninstalled model or pending download")
+        cancel.tap()
+        XCTAssertTrue(download.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.switches["Enable model"].exists)
+    }
+    #endif
 
     func testLaunchOffersBurmeseMicrophone() {
         let app = XCUIApplication()

@@ -29,6 +29,11 @@ if ! { [ -f "$framework/Info.plist" ] &&
     unzip -p "$scratch/runtime.nupkg" runtimes/ios/native/onnxruntime.xcframework.zip > "$scratch/runtime.zip"
     ditto -x -k "$scratch/runtime.zip" Vendor
 fi
+if [ ! -f Vendor/RajRuntime.xcframework/Info.plist ] || [ ! -f Vendor/RajHeaders/mtmd.h ] ||
+   ! cmp -s Scripts/raj-arm-dotprod.patch Vendor/RajHeaders/raj-arm-dotprod.patch ||
+   ! cmp -s Scripts/build-raj-runtime.sh Vendor/RajHeaders/build-raj-runtime.sh; then
+    Scripts/build-raj-runtime.sh
+fi
 if [ "${1:-}" = "--tests" ]; then
     fixture=Tests/example.mp3
     fixture_sha=95a05898f25ec3e5a150710efe4c4032f678b6367c1236645ea057238bb3a140

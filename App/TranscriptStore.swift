@@ -1,15 +1,21 @@
 import Foundation
 
+struct ModelTranscript: Codable, Equatable {
+    let model: SpeechModel
+    let text: String
+}
+
 struct SavedTranscript: Identifiable, Codable, Equatable {
     let id: UUID
     let created: Date
     let text: String
+    var alternatives: [ModelTranscript] = []
 }
 
 // Older builds stored an optional alternate. Keep the text the user selected when
-// decoding those entries. New writes use the ordinary id, date and text schema.
+// decoding those entries. The optional Raj text belongs to the same phrase.
 extension SavedTranscript {
-    private enum LegacyKeys: String, CodingKey { case mixedText, usesEnglishMix }
+    private enum LegacyKeys: String, CodingKey { case mixedText, usesEnglishMix, refinedText, refinedModel }
 
     init(from decoder: Decoder) throws {
         let fields = try decoder.container(keyedBy: CodingKeys.self)
@@ -17,9 +23,23 @@ extension SavedTranscript {
         let original = try fields.decode(String.self, forKey: .text)
         let selected = try legacy.decodeIfPresent(Bool.self, forKey: .usesEnglishMix) == true
         let alternate = selected ? try legacy.decodeIfPresent(String.self, forKey: .mixedText) : nil
+        var alternatives = try fields.decodeIfPresent([ModelTranscript].self, forKey: .alternatives) ?? []
+        if alternatives.isEmpty, let text = try legacy.decodeIfPresent(String.self, forKey: .refinedText) {
+            let model = try legacy.decodeIfPresent(SpeechModel.self, forKey: .refinedModel) ?? .raj
+            alternatives = [ModelTranscript(model: model, text: text)]
+        }
         self.init(id: try fields.decode(UUID.self, forKey: .id),
                   created: try fields.decode(Date.self, forKey: .created),
-                  text: alternate ?? original)
+                  text: alternate ?? original, alternatives: alternatives)
+    }
+
+    private enum CodingKeys: String, CodingKey { case id, created, text, alternatives }
+    func encode(to encoder: Encoder) throws {
+        var fields = encoder.container(keyedBy: CodingKeys.self)
+        try fields.encode(id, forKey: .id)
+        try fields.encode(created, forKey: .created)
+        try fields.encode(text, forKey: .text)
+        if !alternatives.isEmpty { try fields.encode(alternatives, forKey: .alternatives) }
     }
 }
 
