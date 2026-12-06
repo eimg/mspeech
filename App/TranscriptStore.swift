@@ -10,6 +10,10 @@ struct SavedTranscript: Identifiable, Codable, Equatable {
     let created: Date
     let text: String
     var alternatives: [ModelTranscript] = []
+    var selectedModel: SpeechModel?
+    var selectedAlternative: ModelTranscript? {
+        alternatives.first { $0.model == selectedModel }
+    }
 }
 
 // Older builds stored an optional alternate. Keep the text the user selected when
@@ -28,18 +32,26 @@ extension SavedTranscript {
             let model = try legacy.decodeIfPresent(SpeechModel.self, forKey: .refinedModel) ?? .raj
             alternatives = [ModelTranscript(model: model, text: text)]
         }
+        // Before selections were saved, opening history displayed the newest alternative.
+        let selection = fields.contains(.selectedModel)
+            ? try fields.decodeIfPresent(SpeechModel.self, forKey: .selectedModel)
+            : alternatives.last?.model
         self.init(id: try fields.decode(UUID.self, forKey: .id),
                   created: try fields.decode(Date.self, forKey: .created),
-                  text: alternate ?? original, alternatives: alternatives)
+                  text: alternate ?? original, alternatives: alternatives, selectedModel: selection)
     }
 
-    private enum CodingKeys: String, CodingKey { case id, created, text, alternatives }
+    private enum CodingKeys: String, CodingKey { case id, created, text, alternatives, selectedModel }
     func encode(to encoder: Encoder) throws {
         var fields = encoder.container(keyedBy: CodingKeys.self)
         try fields.encode(id, forKey: .id)
         try fields.encode(created, forKey: .created)
         try fields.encode(text, forKey: .text)
-        if !alternatives.isEmpty { try fields.encode(alternatives, forKey: .alternatives) }
+        if !alternatives.isEmpty {
+            try fields.encode(alternatives, forKey: .alternatives)
+            // An explicit null records the choice of the original Freococo transcript.
+            try fields.encode(selectedModel, forKey: .selectedModel)
+        }
     }
 }
 

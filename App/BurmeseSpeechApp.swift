@@ -48,7 +48,6 @@ private struct DictationView: View {
     @ScaledMetric(relativeTo: .caption) private var modelCaptionTopPadding: CGFloat = 8
     @ScaledMetric(relativeTo: .subheadline) private var bannerTitleLeading: CGFloat = 8
     @ScaledMetric(relativeTo: .footnote) private var bannerInstructionLeading: CGFloat = 7
-    @State private var selectedModels: [UUID: String] = [:]
     @State private var transcriptToDelete: SavedTranscript?
     @State private var copied: UUID?
     @ScaledMetric private var markSize = 42.0
@@ -228,9 +227,7 @@ private struct DictationView: View {
     }
 
     private func row(_ entry: SavedTranscript, saved: Bool, latest: Bool = false) -> some View {
-        let choice = selectedModels[entry.id]
-        let alternate = choice == "" ? nil : entry.alternatives.first { $0.model.repositoryID == choice } ?? entry.alternatives.last
-        let selected = alternate?.model.repositoryID ?? ""
+        let alternate = entry.selectedAlternative
         let displayedText = alternate?.text ?? entry.text
         let available = (raj.enabled || nara.enabled) ? session.availableModels(for: entry) : []
         let refining = session.refiningModel(entry.id)
@@ -253,20 +250,20 @@ private struct DictationView: View {
                 if saved || !entry.alternatives.isEmpty || !available.isEmpty {
                     Menu {
                         Section("စာသား ရွေးရန်") {
-                            Picker("စာသား ရွေးရန်", selection: Binding(get: { selected }, set: { choice in
-                                selectedModels[entry.id] = choice
+                            Picker("စာသား ရွေးရန်", selection: Binding(get: { alternate?.model }, set: { choice in
+                                session.selectModel(choice, for: entry.id)
                                 copied = nil
                             })) {
-                                Text("Freococo").tag("")
+                                Text("Freococo").tag(nil as SpeechModel?)
                                 ForEach(entry.alternatives, id: \.model.repositoryID) { result in
-                                    Text(verbatim: result.model.name).tag(result.model.repositoryID)
+                                    Text(verbatim: result.model.name).tag(Optional(result.model))
                                 }
                             }.pickerStyle(.inline)
                         }
                         if !available.isEmpty {
                             Section {
                                 ForEach(available, id: \.repositoryID) { model in
-                                    Button { transcribe(entry, with: model) } label: {
+                                    Button { session.refine(entry.id, with: model) { copied = nil } } label: {
                                         Label(model.name, systemImage: "waveform")
                                     }
                                 }
@@ -306,15 +303,6 @@ private struct DictationView: View {
                     .padding(.top, modelCaptionTopPadding)
             }
         }.padding(.bottom, 12)
-    }
-
-    private func transcribe(_ entry: SavedTranscript, with model: SpeechModel) {
-        let previousChoice = selectedModels[entry.id]
-        session.refine(entry.id, with: model) {
-            guard selectedModels[entry.id] == previousChoice else { return }
-            selectedModels[entry.id] = model.repositoryID
-            copied = nil
-        }
     }
 
     @ViewBuilder private var feedback: some View {

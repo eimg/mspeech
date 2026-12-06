@@ -201,6 +201,27 @@ final class RecordingSession: ObservableObject {
         for refinement in refinementTasks.values where refinement.model == model { refinement.task.cancel() }
     }
 
+    @discardableResult
+    private func updateEntry(_ id: UUID, _ update: (inout SavedTranscript) -> Void) throws -> Bool {
+        if var entry = unsaved, entry.id == id {
+            update(&entry)
+            unsaved = entry
+            return true
+        }
+        var saved = try store.load()
+        guard let index = saved.firstIndex(where: { $0.id == id }) else { return false }
+        update(&saved[index])
+        try store.save(saved)
+        entries = saved
+        return true
+    }
+
+    func selectModel(_ model: SpeechModel?, for id: UUID) {
+        do {
+            try updateEntry(id) { $0.selectedModel = model }
+        } catch { message = "ရွေးထားသော စာသားကို မသိမ်းနိုင်ပါ။ ပြန်စမ်းကြည့်ပါ။" }
+    }
+
     func refine(_ id: UUID, with model: SpeechModel, onSuccess: @escaping () -> Void = {}) {
         guard let entry = unsaved?.id == id ? unsaved : entries.first(where: { $0.id == id }),
               availableModels(for: entry).contains(model), let utterance = latestAudio?.utterance,
@@ -213,15 +234,11 @@ final class RecordingSession: ObservableObject {
                 let refined = try await secondPass(utterance, files)
                 try Task.checkCancellation()
                 guard let self else { return }
-                if self.unsaved?.id == id {
-                    self.unsaved?.alternatives.append(ModelTranscript(model: model, text: refined))
-                } else {
-                    var saved = try self.store.load()
-                    guard let index = saved.firstIndex(where: { $0.id == id }) else { return }
-                    saved[index].alternatives.append(ModelTranscript(model: model, text: refined))
-                    try self.store.save(saved)
-                    self.entries = saved
+                let updated = try self.updateEntry(id) { current in
+                    current.alternatives.append(ModelTranscript(model: model, text: refined))
+                    if current.selectedModel == entry.selectedModel { current.selectedModel = model }
                 }
+                guard updated else { return }
                 onSuccess()
             } catch {
                 if !Task.isCancelled { self?.message = "\(files.model.name) ဖြင့် ပြန်စစ်၍ မရပါ။ မူလစာသားကို အသုံးပြုနိုင်ပါတယ်။" }

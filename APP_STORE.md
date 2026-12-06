@@ -6,7 +6,7 @@
 | Home Screen name | MSpeech |
 | App Store Connect | [MSpeech draft](https://appstoreconnect.apple.com/apps/6842864203/distribution/ios/version/inflight) |
 | Apple ID / SKU | 6842864203 / com.eimg.burmesespeech |
-| Version and build | 0.1 (2) |
+| Version and build | 0.2 (3) |
 | Subtitle | Offline Burmese dictation |
 | Category | Utilities |
 | Price | Free |
@@ -22,6 +22,12 @@ The public [mspeech repository](https://github.com/eimg/mspeech) hosts the app s
 ## Description
 
 Speak a short phrase in Burmese and MSpeech turns it into text on your iPhone or iPad. Tap the microphone and pause when you finish. Recognition works offline, even on the first launch. Copy a result into another app or revisit it in your history, grouped by day. Delete individual transcripts whenever you like.
+
+For a second opinion on a phrase, download Nara SAR or Raj-0.6B from the Info screen. Compare their wording with the live transcript and choose which version to copy. With the MBoard keyboard, you can also dictate directly into a text field.
+
+## What’s New in 0.2
+
+Compare versions of a Burmese phrase with two optional on-device speech models, Nara SAR and Raj-0.6B. Choose the wording you want to keep and copy. The Dictate with MBoard shortcut on iOS 18 or later releases the microphone after one phrase.
 
 ## Screenshots
 
@@ -40,8 +46,6 @@ For this version, the App Privacy answer is **Data Not Collected**. The app uses
 
 ## Notes for App Review
 
-The attached iPhone recording (MSpeech-0.1-build-2-iPhone-dictation.mp4) shows a Burmese phrase being dictated, saved in history, and copied.
-
 MSpeech is a free dictation tool for Burmese speakers who want to write messages or notes by voice, including without internet access. Features are the same in every region. There are no accounts, purchases, or public posts.
 
 Open MSpeech, tap the large microphone, allow microphone access, and say “မင်္ဂလာပါ” (mingalaba, “hello”). Pause for two seconds. The transcript appears in history. Tap its copy icon to paste it elsewhere. No sample file or companion app is needed.
@@ -50,7 +54,7 @@ Optional keyboard dictation (screenshot 3) uses MBoard 0.2.0 or later. Add MBoar
 
 On iOS 18 or later, the separate Dictate with MBoard shortcut records a single phrase for the active keyboard. Pause, tap the keyboard waveform, or run the same shortcut again while speaking to finish. The microphone and Live Activity end after the phrase. Starting the shortcut without speaking also releases the microphone.
 
-Freococo handles live dictation offline from the first launch. The MSpeech screen offers optional Nara SAR (450 MB) and Raj-0.6B (847 MB) model files from Hugging Face. All inference runtimes ship in the app. No external service receives audio or transcripts. Enable either or both, then open the ••• menu on a new standalone dictation to run a model or switch between saved transcripts. Model and runtime credits and licenses are available in the app and at https://github.com/eimg/mspeech/blob/main/THIRD_PARTY_NOTICES.md. MSpeech provides general-purpose dictation.
+Freococo handles live dictation offline from the first launch. Tap the Info button in the upper right to find Speech models. Download Nara SAR (450 MB) or Raj-0.6B (847 MB) from Hugging Face and turn on Enable model. Return to the recorder, dictate a new phrase, then open its ••• menu and choose the downloaded model. Reopen the menu to switch between saved transcripts. The chosen wording stays selected when you reopen the app. All recognition runs on the device. Model and runtime credits and licenses are available in the app and at https://github.com/eimg/mspeech/blob/main/THIRD_PARTY_NOTICES.md.
 
 ## Companion availability
 

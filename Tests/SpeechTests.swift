@@ -338,8 +338,15 @@ final class SpeechTests: XCTestCase {
         XCTAssertEqual(combined.alternatives.map(\.text), ["Nara SAR", "Raj-0.6B"])
         XCTAssertEqual(requests, 3)
         XCTAssertTrue(session.availableModels(for: combined).isEmpty)
+        XCTAssertEqual(combined.selectedAlternative?.text, "Raj-0.6B")
+        session.selectModel(.nara, for: first.id)
+        XCTAssertEqual(RecordingSession(store: store).entries.first?.selectedAlternative?.text, "Nara SAR")
+        session.selectModel(nil, for: first.id)
         let restored = RecordingSession(store: store)
-        XCTAssertEqual(restored.entries, [combined])
+        let original = try XCTUnwrap(restored.entries.first)
+        XCTAssertNil(original.selectedModel)
+        XCTAssertEqual(original.text, first.text)
+        XCTAssertEqual(original.alternatives, combined.alternatives)
         XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: directory.path), ["transcripts.json"])
         restored.delete(first)
         XCTAssertEqual(try store.load(), [])
@@ -371,6 +378,7 @@ final class SpeechTests: XCTestCase {
         let entry = try JSONDecoder().decode(SavedTranscript.self, from: data)
         XCTAssertEqual(entry.alternatives.first?.model, .raj)
         XCTAssertEqual(entry.alternatives.first?.text, "second")
+        XCTAssertEqual(entry.selectedAlternative?.text, "second")
     }
 
     func testLegacyHistoryPreservesSelectedTextOnNextSave() throws {
