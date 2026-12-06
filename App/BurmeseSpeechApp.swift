@@ -42,6 +42,9 @@ private struct DictationView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.timeZone) private var timeZone
     @State private var showingInformation = false
+    @State private var calendarStart: HistoryDatePicker.Start?
+    @State private var pendingTranscript: UUID?
+    @State private var visibleHistory = HistoryViewport()
     @State private var mboardAvailable = false
     @ScaledMetric(relativeTo: .title3) private var transcriptLineSpacing: CGFloat = 12
     @ScaledMetric(relativeTo: .footnote) private var refinementSpacing: CGFloat = 10
@@ -54,7 +57,13 @@ private struct DictationView: View {
     private let blue = Color(uiColor: .systemBlue)
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
+        let previous = session.unsaved == nil ? session.entries.dropFirst() : session.entries[...]
+        let days = showingDictation ? [] : TranscriptDay.grouped(previous, calendar: historyCalendar)
+        var savedDates = Set(days.map(\.date))
+        if !showingDictation, let latest = session.entries.first {
+            savedDates.insert(historyCalendar.startOfDay(for: latest.created))
+        }
+        return VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 12) {
                 Image("SpeechMark").resizable().aspectRatio(contentMode: .fit)
                     .frame(width: markSize, height: markSize)
@@ -63,6 +72,16 @@ private struct DictationView: View {
                     .accessibilityHidden(true)
                 Text(verbatim: "MSpeech").font(.title2.bold()).accessibilityAddTraits(.isHeader)
                 Spacer()
+                if savedDates.count >= 7 {
+                    Button {
+                        guard let newest = savedDates.max() else { return }
+                        let day = visibleHistory.topDay().flatMap { savedDates.contains($0) ? $0 : nil } ?? newest
+                        calendarStart = .init(day: day)
+                    } label: {
+                        Label("ရက်စွဲအလိုက် ရှာရန်", systemImage: "calendar").labelStyle(.iconOnly)
+                    }.nativeActionButton().accessibilityIdentifier("historyCalendar")
+                        .disabled(session.phase != .ready)
+                }
                 Button { showingInformation = true } label: {
                     Label("MSpeech", systemImage: "info").labelStyle(.iconOnly)
                 }.nativeActionButton().accessibilityIdentifier("appInformation")
@@ -98,7 +117,7 @@ private struct DictationView: View {
                     }
                     .frame(maxHeight: .infinity)
                 } else {
-                    history
+                    history(days: days, savedDates: savedDates)
                 }
                 VStack(spacing: 12) {
                     feedback
@@ -192,27 +211,55 @@ private struct DictationView: View {
         session.phase == .recording || session.phase == .transcribing
     }
 
-    private var history: some View {
+    private func history(days: [TranscriptDay], savedDates: Set<Date>) -> some View {
         let latest = session.unsaved ?? session.entries.first
-        let previous = session.unsaved == nil ? Array(session.entries.dropFirst()) : session.entries
-        let days = TranscriptDay.grouped(previous, calendar: historyCalendar)
-        return List {
-            if let latest {
-                row(latest, saved: session.unsaved == nil, latest: true)
-                    .listRowSeparator(.hidden)
-            }
-            ForEach(days) { day in
-                Section {
-                    ForEach(day.entries) { entry in
-                        row(entry, saved: true)
-                    }
-                } header: {
-                    Text(day.date, format: historyFormat(date: .long, time: .omitted))
-                        .padding(.top, day.id == days.first?.id ? 12 : 0)
-                        .accessibilityAddTraits(.isHeader)
+        return ScrollViewReader { proxy in
+            List {
+                if let latest {
+                    row(latest, saved: session.unsaved == nil, latest: true)
+                        .background(dayTracker(historyCalendar.startOfDay(for: latest.created), enabled: savedDates.count >= 7))
+                        .id(latest.id)
+                        .listRowSeparator(.hidden)
                 }
+                ForEach(days) { day in
+                    Section {
+                        ForEach(day.entries) { entry in
+                            row(entry, saved: true)
+                                .background(dayTracker(day.date, enabled: savedDates.count >= 7))
+                                .id(entry.id)
+                        }
+                    } header: {
+                        Text(day.date, format: historyFormat(date: .long, time: .omitted))
+                            .padding(.top, day.id == days.first?.id ? 12 : 0)
+                            .accessibilityAddTraits(.isHeader)
+                            .accessibilityIdentifier("historyDay-\(Int(day.date.timeIntervalSince1970))")
+                    }
+                }
+            }.listStyle(.plain)
+            .background(HistoryPositionMarker(viewport: visibleHistory, day: nil))
+            .sheet(item: $calendarStart, onDismiss: {
+                if let target = pendingTranscript {
+                    pendingTranscript = nil
+                    proxy.scrollTo(target, anchor: .top)
+                }
+            }) { start in
+                HistoryDatePicker(dates: savedDates, calendar: historyCalendar, initial: start.day) { date in
+                    let target: UUID?
+                    if let latest, historyCalendar.isDate(latest.created, inSameDayAs: date) {
+                        target = latest.id
+                    } else {
+                        target = days.first { $0.date == date }?.entries.first?.id
+                    }
+                    pendingTranscript = target
+                    calendarStart = nil
+                }
+                .presentationDragIndicator(.visible)
             }
-        }.listStyle(.plain)
+        }
+    }
+
+    @ViewBuilder private func dayTracker(_ date: Date, enabled: Bool) -> some View {
+        if enabled { HistoryPositionMarker(viewport: visibleHistory, day: date) }
     }
 
     private var historyCalendar: Calendar {

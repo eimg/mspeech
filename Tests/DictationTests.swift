@@ -37,6 +37,39 @@ final class DictationTests: XCTestCase {
     }
 
     #if targetEnvironment(simulator)
+    #if MSPEECH_HISTORY_TRIAL
+    func testJumpToSavedDay() throws {
+        let app = XCUIApplication()
+        app.launch()
+        let button = app.buttons["historyCalendar"]
+        XCTAssertTrue(button.waitForExistence(timeout: 10))
+        button.tap()
+        let sheet = app.navigationBars["ရက်စွဲ ရွေးရန်"]
+        XCTAssertTrue(sheet.waitForExistence(timeout: 4))
+        for weekday in ["နွေ", "လာ", "ဂါ", "ဟူး", "ကြာ", "သော", "နေ"] {
+            XCTAssertTrue(app.staticTexts[weekday].isHittable)
+        }
+        let previous = app.buttons["previousHistoryMonth"]
+        if previous.isEnabled { previous.tap() }
+        let available = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'calendarDay-' AND enabled == true"))
+        guard available.count > 0 else { return XCTFail("Expected a selectable date in the trial history.") }
+        let selected = available.element(boundBy: available.count / 2)
+        let id = selected.identifier
+        let screenshot = XCTAttachment(screenshot: app.screenshot())
+        screenshot.name = "Burmese calendar"
+        screenshot.lifetime = .keepAlways
+        add(screenshot)
+        selected.tap()
+        let header = app.descendants(matching: .any)[id.replacingOccurrences(of: "calendarDay-", with: "historyDay-")]
+        let reached = NSPredicate(format: "hittable == true")
+        expectation(for: reached, evaluatedWith: header)
+        waitForExpectations(timeout: 5)
+        XCTAssertTrue(app.buttons["record"].isHittable)
+        button.tap()
+        XCTAssertTrue(app.buttons[id].isHittable, "Calendar should reopen on the visible month.")
+    }
+    #endif
+
     func testCancelRajDownloadRestoresDownloadButton() throws {
         let app = XCUIApplication()
         app.launch()

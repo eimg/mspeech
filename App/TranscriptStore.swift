@@ -60,7 +60,7 @@ struct TranscriptDay: Identifiable {
     let entries: [SavedTranscript]
     var id: Date { date }
 
-    static func grouped(_ entries: [SavedTranscript], calendar: Calendar) -> [TranscriptDay] {
+    static func grouped(_ entries: some Sequence<SavedTranscript>, calendar: Calendar) -> [TranscriptDay] {
         let days = Dictionary(grouping: entries) { calendar.startOfDay(for: $0.created) }
         return days.keys.sorted(by: >).map { date in
             TranscriptDay(date: date, entries: days[date, default: []].sorted { $0.created > $1.created })
