@@ -6,21 +6,20 @@ import WidgetKit
 struct VoiceActivityWidget: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: VoiceAttributes.self) { context in
-            Label(context.state.listening ? "Listening for MBoard" : "MBoard microphone session active",
-                  systemImage: context.state.listening ? "waveform" : "mic")
+            Label(context.state.title,
+                  systemImage: context.state.switchToMBoard == true ? "keyboard" : (context.state.listening ? "waveform" : "mic"))
                 .padding().accessibilityElement(children: .combine)
         } dynamicIsland: { context in
             DynamicIsland {
                 DynamicIslandExpandedRegion(.center) {
-                    Label(context.state.listening ? "Listening for MBoard" : "MBoard microphone session active",
-                          systemImage: "mic.fill")
+                    Label(context.state.title, systemImage: context.state.switchToMBoard == true ? "keyboard" : "mic.fill")
                 }
             } compactLeading: {
-                Image(systemName: "mic.fill")
+                Image(systemName: context.state.switchToMBoard == true ? "keyboard" : "mic.fill")
             } compactTrailing: {
-                Text("MY")
+                Text(context.state.switchToMBoard == true ? "MBoard" : "MY")
             } minimal: {
-                Image(systemName: "mic.fill")
+                Image(systemName: context.state.switchToMBoard == true ? "keyboard" : "mic.fill")
             }
         }
     }

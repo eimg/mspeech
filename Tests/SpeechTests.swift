@@ -2,6 +2,7 @@ import AVFoundation
 import ActivityKit
 import XCTest
 import SwiftUI
+import notify
 @testable import BurmeseSpeech
 
 final class SpeechTests: XCTestCase {
@@ -22,15 +23,56 @@ final class SpeechTests: XCTestCase {
     }
 
     #if targetEnvironment(simulator)
+    @MainActor func testShortcutRequiresKeyboardAtInvocation() async throws {
+        guard #available(iOS 18, *) else { throw XCTSkip("Requires the recording shortcut") }
+        let bridge = DictationBridge(directory: FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString))
+        let keyboard = KeyboardDictation(bridge: bridge)
+        defer { bridge.clear() }
+        let invoked = Date()
+        var readySince = invoked.addingTimeInterval(-1)
+        var token: Int32 = 0
+        XCTAssertEqual(notify_register_dispatch(DictationBridge.shortcutChecks, &token, .main) { _ in
+            bridge.confirmShortcut(readySince: readySince)
+        }, UInt32(NOTIFY_STATUS_OK))
+        let confirmed = try await bridge.keyboardWasReady(at: invoked)
+        XCTAssertTrue(confirmed)
+        // The cursor appears after the press. Neither this reply nor the previous one can start audio.
+        readySince = invoked.addingTimeInterval(1)
+        let late = try await keyboard.startFromShortcut(invoked: invoked)
+        XCTAssertFalse(late)
+        notify_cancel(token)
+        let hidden = try await keyboard.startFromShortcut()
+        XCTAssertFalse(hidden)
+        XCTAssertFalse(keyboard.active)
+        XCTAssertNil(bridge.state())
+    }
+
     @MainActor func testInstalledShortcutStartsAndReleasesTheMicrophone() async throws {
         guard #available(iOS 18, *) else { throw XCTSkip("Requires the recording shortcut") }
         try XCTSkipUnless(ProcessInfo.processInfo.environment["MSPEECH_TEST_SHORTCUT"] == "1",
                           "Requires MBoard, Live Activities and microphone permission on a test simulator")
         let keyboard = KeyboardDictation.shared
         let bridge = try XCTUnwrap(DictationBridge.shared)
+        let inactivePress = Task { try await DictateWithMBoard().perform() }
+        let hintDeadline = ContinuousClock.now.advanced(by: .seconds(4))
+        while !Activity<VoiceAttributes>.activities.contains(where: { $0.content.state.switchToMBoard == true }),
+              ContinuousClock.now < hintDeadline {
+            try await Task.sleep(nanoseconds: 25_000_000)
+        }
+        let hint = try XCTUnwrap(Activity<VoiceAttributes>.activities.first { $0.content.state.switchToMBoard == true })
+        XCTAssertFalse(keyboard.active)
+        _ = try await inactivePress.value
+        XCTAssertTrue(hint.activityState == .dismissed || hint.activityState == .ended)
+        // The test host occupies the screen, so stand in for the visible keyboard's reply.
+        var token: Int32 = 0
+        XCTAssertEqual(notify_register_dispatch(DictationBridge.shortcutChecks, &token, .main) { _ in
+            bridge.confirmShortcut(readySince: .distantPast)
+        }, UInt32(NOTIFY_STATUS_OK))
+        defer { notify_cancel(token) }
         XCTAssertFalse(keyboard.active)
         defer { keyboard.end() }
-        _ = try await DictateWithMBoard().perform()
+        do { _ = try await DictateWithMBoard().perform() }
+        catch { return XCTFail("Shortcut start failed: \(error.localizedDescription)") }
         let listening = try XCTUnwrap(bridge.state())
         XCTAssertEqual(listening.phase, .listening)
         XCTAssertNotNil(listening.externalStart)

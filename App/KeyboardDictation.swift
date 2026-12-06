@@ -54,6 +54,7 @@ final class KeyboardDictation: ObservableObject {
     private var retainedResult: (id: UUID, cleanup: Task<Void, Never>)?
     private var activation: UUID?
     private var switchingToRecorder = false
+    private var checkingShortcut = false
 
     init(bridge: DictationBridge? = .shared, transcriber: Transcriber = .shared) {
         self.bridge = bridge
@@ -66,11 +67,22 @@ final class KeyboardDictation: ObservableObject {
     }
 
     @available(iOS 18, *)
-    func startFromShortcut() async throws {
+    @discardableResult
+    func startFromShortcut(invoked: Date = Date()) async throws -> Bool {
         guard RecordingSession.shared.phase == .ready else { throw SpeechProblem("MSpeech တွင် အသံသွင်းနေသည်။") }
-        let invoked = Date()
-        if state?.phase == .finishing { return }
-        if state?.phase == .listening { finishPhrase(); return }
+        if state?.phase == .finishing { return true }
+        if state?.phase == .listening { finishPhrase(); return true }
+        guard !checkingShortcut, !starting else { throw SpeechProblem("Dictation is starting.") }
+        checkingShortcut = true
+        defer { checkingShortcut = false }
+        guard let bridge, try await bridge.keyboardWasReady(at: invoked) else { return false }
+        guard !starting, RecordingSession.shared.phase == .ready,
+              state?.phase != .listening, state?.phase != .finishing else {
+            throw SpeechProblem("Finish the current recording first.")
+        }
+        guard AVAudioSession.sharedInstance().recordPermission == .granted else {
+            throw SpeechProblem("Open MSpeech and allow microphone access first.")
+        }
         if endActivity == nil {
             let content = ActivityContent(state: VoiceAttributes.ContentState(listening: true), staleDate: Date().addingTimeInterval(125))
             let activity = try Activity.request(attributes: VoiceAttributes(), content: content)
@@ -91,6 +103,7 @@ final class KeyboardDictation: ObservableObject {
             throw SpeechProblem(message ?? "Open MSpeech to start a microphone session.")
         }
         listen(SpeechCapture(rate: rate), id: UUID(), externalStart: invoked)
+        return true
     }
 
     func start() async {

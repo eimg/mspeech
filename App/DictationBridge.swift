@@ -8,6 +8,12 @@ struct DictationBridge {
     static let group = "group.com.eimg.mboard.dictation"
     static let updates = "com.eimg.mboard.dictation.state.v1"
     static let requests = "com.eimg.mboard.dictation.command.v1"
+    static let shortcutChecks = "com.eimg.mboard.dictation.check.v1"
+
+    private struct ShortcutCheck: Codable {
+        let id: UUID
+        let invoked: Date
+    }
 
     enum Phase: String, Codable { case ready, listening, finishing, finished, failed }
     struct State: Codable, Equatable {
@@ -47,6 +53,29 @@ struct DictationBridge {
     }
 
     private func file(_ name: String) -> URL { directory.appendingPathComponent(name) }
+
+    /// Only a live keyboard can acknowledge this particular invocation.
+    @available(macOS 13, *)
+    func keyboardWasReady(at invoked: Date) async throws -> Bool {
+        let check = ShortcutCheck(id: UUID(), invoked: invoked)
+        try prepare()
+        try write(JSONEncoder().encode(check), to: file("shortcut-check"))
+        signal(Self.shortcutChecks)
+        let expected = Data(check.id.uuidString.utf8)
+        let deadline = ContinuousClock.now.advanced(by: .milliseconds(500))
+        repeat {
+            try await Task.sleep(nanoseconds: 25_000_000)
+            if (try? Data(contentsOf: file("shortcut-ready"))) == expected { return true }
+        } while ContinuousClock.now < deadline
+        return false
+    }
+
+    func confirmShortcut(readySince: Date) {
+        guard let data = try? Data(contentsOf: file("shortcut-check")),
+              let check = try? JSONDecoder().decode(ShortcutCheck.self, from: data),
+              readySince <= check.invoked else { return }
+        try? write(Data(check.id.uuidString.utf8), to: file("shortcut-ready"))
+    }
 
     func state(now: Date = Date()) -> State? {
         guard let data = try? Data(contentsOf: file("state")),

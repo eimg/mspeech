@@ -9,6 +9,7 @@ struct DictateWithMBoard: AudioRecordingIntent, LiveActivityIntent {
     static var authenticationPolicy: IntentAuthenticationPolicy = .requiresLocalDeviceAuthentication
 
     @MainActor func perform() async throws -> some IntentResult {
+        let invoked = Date()
         guard MBoardCompanion.supportsDictation else {
             throw SpeechProblem("MBoard ဗားရှင်း 0.2.0 နှင့်အထက် လိုအပ်ပါသည်။")
         }
@@ -16,10 +17,15 @@ struct DictateWithMBoard: AudioRecordingIntent, LiveActivityIntent {
         guard RecordingSession.shared.phase == .ready, !keyboard.starting else {
             throw SpeechProblem("Finish the current recording first.")
         }
-        guard AVAudioSession.sharedInstance().recordPermission == .granted else {
-            throw SpeechProblem("Open MSpeech and allow microphone access first.")
+        if try await !keyboard.startFromShortcut(invoked: invoked) {
+            let hint = ActivityContent(state: VoiceAttributes.ContentState(listening: false, switchToMBoard: true),
+                                       staleDate: Date().addingTimeInterval(2))
+            guard let activity = try? Activity.request(attributes: VoiceAttributes(), content: hint, style: .transient) else {
+                throw SpeechProblem("Switch to MBoard first")
+            }
+            try? await Task.sleep(nanoseconds: 2_000_000_000)
+            await activity.end(nil, dismissalPolicy: .immediate)
         }
-        try await keyboard.startFromShortcut()
         return .result()
     }
 }
