@@ -14,7 +14,9 @@ Nara SAR သို့မဟုတ် Raj ကို ရွေးချယ်၍ �
 
 ## MBoard ဖြင့် အသံသုံးခြင်း
 
-MBoard session ကို ဖွင့်ချိန်တွင် မိုက်ခရိုဖုန်း အသုံးပြုပါသည်။ စကားစုတစ်ခုကို စတင်မှသာ အသံကို စာပြောင်းပါသည်။ စာကြမ်းနှင့် နောက်ဆုံးစာကို စက်ပေါ်ရှိ MBoard နှင့်သာ မျှဝေပြီး မှတ်တမ်းတွင် မသိမ်းပါ။ စကားစုအသစ် မစဘဲ နှစ်မိနစ်ကြာလျှင် သို့မဟုတ် ပိတ်ရန် ကို နှိပ်လျှင် ရပ်ပါသည်။
+Dictate with MBoard shortcut ကို အသုံးပြုလျှင် စကားစုတစ်ခုသာ အသံသွင်းပါသည်။ ခဏနားလျှင် သို့မဟုတ် shortcut ကို ထပ်နှိပ်လျှင် စာပြောင်းပြီး မိုက်ခရိုဖုန်းကို ပိတ်ပါသည်။ စကားသံ မကြားရလျှင် ခြောက်စက္ကန့်အကြာတွင် ပိတ်ပါသည်။ မထည့်သွင်းရသေးသော စာကို နှစ်မိနစ်အထိ ခေတ္တသိမ်းပါသည်။
+
+MSpeech ထဲမှ MBoard session ကို ဖွင့်ချိန်တွင် မိုက်ခရိုဖုန်း အသုံးပြုပါသည်။ စကားစုတစ်ခုကို စတင်မှသာ အသံကို စာပြောင်းပါသည်။ စာကြမ်းနှင့် နောက်ဆုံးစာကို စက်ပေါ်ရှိ MBoard နှင့်သာ မျှဝေပြီး မှတ်တမ်းတွင် မသိမ်းပါ။ စကားစုအသစ် မစဘဲ နှစ်မိနစ်ကြာလျှင် သို့မဟုတ် ပိတ်ရန် ကို နှိပ်လျှင် ရပ်ပါသည်။
 
 MBoard ၏ အသံလှိုင်းပြပုံအတွက် အသံအတိုးအကျယ် အဆင့်ကိုသာ ပို့ပါသည်။ MSpeech တွင် အသံသွင်းရန် ပြောင်းသည့်အခါ လက်ရှိ MBoard စကားစုကို အပြီးသတ်ပြီး ရလာသည့်စာကို ကီးဘုတ်မှ ထည့်သွင်းနိုင်ရန် နှစ်မိနစ်အထိ ခေတ္တသိမ်းပါသည်။
 
@@ -38,7 +40,7 @@ MSpeech transcribes speech entirely on your device. Tapping the microphone start
 
 ## Optional MBoard keyboard session
 
-When you start an MBoard session or the recording shortcut, the microphone stays active until you end the session, an interruption occurs or two minutes pass without a new phrase. Between phrases MSpeech discards the input. Only a requested phrase is recognized. MSpeech shares its draft, final text and a coarse microphone level for the waveform with MBoard in a device-local protected cache excluded from backups. MBoard sends phrase commands without the surrounding text. Keyboard phrases stay out of transcript history. Insertion consumes the result. A new phrase replaces the old result. Switching to standalone recording finishes the current keyboard phrase and leaves any unclaimed result available for insertion for up to two minutes. Ending the keyboard session with its Stop control clears the session cache.
+Dictate with MBoard in Shortcuts records one phrase. A pause or a second trigger ends the phrase. The microphone is released after recognition, or after six seconds without speech. Unclaimed text is available to MBoard for up to two minutes. When you open a multi-phrase MBoard session inside MSpeech, the microphone stays active until you end the session, an interruption occurs or two minutes pass without a new phrase. Between phrases MSpeech discards the input. Only a requested phrase is recognized. MSpeech shares its draft, final text and a coarse microphone level for the waveform with MBoard in a device-local protected cache excluded from backups. MBoard sends phrase commands without the surrounding text. Keyboard phrases stay out of transcript history. Insertion consumes the result. A new phrase replaces the old result. Switching to standalone recording finishes the current keyboard phrase and leaves any unclaimed result available for insertion for up to two minutes. Ending the keyboard session with its Stop control clears the session cache.
 
 ## Your controls
 

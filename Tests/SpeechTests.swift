@@ -1,4 +1,5 @@
 import AVFoundation
+import ActivityKit
 import XCTest
 import SwiftUI
 @testable import BurmeseSpeech
@@ -21,6 +22,31 @@ final class SpeechTests: XCTestCase {
     }
 
     #if targetEnvironment(simulator)
+    @MainActor func testInstalledShortcutStartsAndReleasesTheMicrophone() async throws {
+        guard #available(iOS 18, *) else { throw XCTSkip("Requires the recording shortcut") }
+        try XCTSkipUnless(ProcessInfo.processInfo.environment["MSPEECH_TEST_SHORTCUT"] == "1",
+                          "Requires MBoard, Live Activities and microphone permission on a test simulator")
+        let keyboard = KeyboardDictation.shared
+        let bridge = try XCTUnwrap(DictationBridge.shared)
+        XCTAssertFalse(keyboard.active)
+        defer { keyboard.end() }
+        _ = try await DictateWithMBoard().perform()
+        let listening = try XCTUnwrap(bridge.state())
+        XCTAssertEqual(listening.phase, .listening)
+        XCTAssertNotNil(listening.externalStart)
+        let activity = try XCTUnwrap(Activity<VoiceAttributes>.activities.first)
+        _ = try await DictateWithMBoard().perform()
+        let deadline = ContinuousClock.now.advanced(by: .seconds(10))
+        while (keyboard.active || activity.activityState == .active) && ContinuousClock.now < deadline {
+            try await Task.sleep(nanoseconds: 50_000_000)
+        }
+        XCTAssertFalse(keyboard.active)
+        XCTAssertTrue(activity.activityState == .dismissed || activity.activityState == .ended)
+        _ = try await DictateWithMBoard().perform()
+        XCTAssertEqual(bridge.state()?.phase, .listening)
+        XCTAssertNotEqual(bridge.state()?.session, listening.session)
+    }
+
     @MainActor func testOptInRajDownloadAndRecognition() async throws {
         try await exerciseDownload(.raj)
     }
@@ -161,6 +187,69 @@ final class SpeechTests: XCTestCase {
         XCTAssertTrue(try XCTUnwrap(bridge.take(id)).hasPrefix("စစ်ကောင်စီ"))
         XCTAssertNil(bridge.take(id))
         XCTAssertEqual(bridge.state()?.phase, .finished)
+    }
+
+    @MainActor func testSilentShortcutReleasesSessionWithoutPendingText() throws {
+        let bridge = DictationBridge(directory: FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString))
+        let keyboard = KeyboardDictation(bridge: bridge)
+        try bridge.prepare()
+        keyboard.beginSession()
+        let capture = SpeechCapture(rate: 16_000)
+        let id = UUID()
+        keyboard.listen(capture, id: id, externalStart: Date())
+        let silence = [Float](repeating: 0, count: 6 * 16_000)
+        XCTAssertTrue(capture.append(silence, count: silence.count))
+        keyboard.finishPhrase()
+        XCTAssertFalse(keyboard.active)
+        XCTAssertEqual(bridge.state()?.phase, .failed)
+        XCTAssertEqual(bridge.state()?.microphoneReleased, true)
+        XCTAssertNil(bridge.state(now: Date().addingTimeInterval(4)))
+        XCTAssertFalse(bridge.hasResult(id))
+    }
+
+    @MainActor func testShortcutCompletionAndStandaloneTakeover() async throws {
+        guard #available(iOS 18, *) else { throw XCTSkip("Requires the recording shortcut") }
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let bridge = DictationBridge(directory: directory)
+        let keyboard = KeyboardDictation(bridge: bridge)
+        let audio = try AVAudioFile(forReading: XCTUnwrap(Bundle(for: Self.self).url(forResource: "example", withExtension: "mp3")))
+        let pcm = try XCTUnwrap(AVAudioPCMBuffer(pcmFormat: audio.processingFormat, frameCapacity: UInt32(audio.length)))
+        try audio.read(into: pcm)
+        enum Finish { case shortcut, pause, takeover }
+        for finish in [Finish.shortcut, .pause, .takeover] {
+            try bridge.prepare()
+            keyboard.beginSession()
+            let id = UUID()
+            let start = Date()
+            let phrase = SpeechCapture(rate: audio.processingFormat.sampleRate)
+            keyboard.listen(phrase, id: id, externalStart: start)
+            _ = phrase.append(try XCTUnwrap(pcm.floatChannelData?[0]), count: Int(pcm.frameLength))
+            switch finish {
+            case .takeover:
+                await keyboard.releaseForRecording()
+            case .pause:
+                let silence = [Float](repeating: 0, count: Int(phrase.rate * 2))
+                XCTAssertTrue(phrase.append(silence, count: silence.count))
+                keyboard.finishPhrase()
+            case .shortcut:
+                try await keyboard.startFromShortcut()
+                XCTAssertEqual(bridge.state()?.phase, .finishing)
+                try await keyboard.startFromShortcut()
+            }
+            let deadline = ContinuousClock.now.advanced(by: .seconds(10))
+            while keyboard.active && ContinuousClock.now < deadline {
+                try await Task.sleep(nanoseconds: 20_000_000)
+            }
+            XCTAssertFalse(keyboard.active)
+            let result = try XCTUnwrap(bridge.state())
+            XCTAssertEqual(result.phase, .finished)
+            XCTAssertEqual(result.microphoneReleased, true)
+            XCTAssertEqual(result.shortcutCompleted == true, finish != .takeover)
+            XCTAssertEqual(result.externalStart, start)
+            XCTAssertTrue(try XCTUnwrap(bridge.take(id)).hasPrefix("စစ်ကောင်စီ"))
+            XCTAssertNil(bridge.state())
+        }
     }
 
     @MainActor func testPhraseEndsOnPauseAndSavesOnlyTextAcrossLaunches() async throws {

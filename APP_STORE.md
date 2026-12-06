@@ -48,6 +48,8 @@ Open MSpeech, tap the large microphone, allow microphone access, and say “မ�
 
 Optional keyboard dictation (screenshot 3) uses MBoard 0.2.0 or later. Add MBoard in iOS Keyboard settings and allow Full Access. In MSpeech, tap “MBoard တွင် အသံဖြင့် စာရိုက်ရန်”. In a text field, switch to MBoard, tap its microphone, speak, and pause to insert the text. Background audio keeps the microphone available during this user-started session. Audio between phrases is discarded. Close the banner to end the session, or it ends after two idle minutes.
 
+On iOS 18 or later, the separate Dictate with MBoard shortcut records a single phrase for the active keyboard. Pause, tap the keyboard waveform, or run the same shortcut again while speaking to finish. The microphone and Live Activity end after the phrase. Starting the shortcut without speaking also releases the microphone.
+
 Freococo handles live dictation offline from the first launch. The MSpeech screen offers optional Nara SAR (450 MB) and Raj-0.6B (847 MB) model files from Hugging Face. All inference runtimes ship in the app. No external service receives audio or transcripts. Enable either or both, then open the ••• menu on a new standalone dictation to run a model or switch between saved transcripts. Model and runtime credits and licenses are available in the app and at https://github.com/eimg/mspeech/blob/main/THIRD_PARTY_NOTICES.md. MSpeech provides general-purpose dictation.
 
 ## Companion availability

@@ -53,6 +53,7 @@ final class KeyboardDictation: ObservableObject {
     private var meter: Timer?
     private var retainedResult: (id: UUID, cleanup: Task<Void, Never>)?
     private var activation: UUID?
+    private var switchingToRecorder = false
 
     init(bridge: DictationBridge? = .shared, transcriber: Transcriber = .shared) {
         self.bridge = bridge
@@ -68,7 +69,8 @@ final class KeyboardDictation: ObservableObject {
     func startFromShortcut() async throws {
         guard RecordingSession.shared.phase == .ready else { throw SpeechProblem("MSpeech တွင် အသံသွင်းနေသည်။") }
         let invoked = Date()
-        if state?.phase == .finishing { throw SpeechProblem("Finishing the previous phrase.") }
+        if state?.phase == .finishing { return }
+        if state?.phase == .listening { finishPhrase(); return }
         if endActivity == nil {
             let content = ActivityContent(state: VoiceAttributes.ContentState(listening: true), staleDate: Date().addingTimeInterval(125))
             let activity = try Activity.request(attributes: VoiceAttributes(), content: content)
@@ -88,7 +90,6 @@ final class KeyboardDictation: ObservableObject {
             end()
             throw SpeechProblem(message ?? "Open MSpeech to start a microphone session.")
         }
-        if state?.phase == .listening { finishPhrase(); return }
         listen(SpeechCapture(rate: rate), id: UUID(), externalStart: invoked)
     }
 
@@ -128,8 +129,11 @@ final class KeyboardDictation: ObservableObject {
             for (name, object) in [(AVAudioSession.interruptionNotification, audio as AnyObject?),
                                    (.AVAudioEngineConfigurationChange, engine),
                                    (UIApplication.protectedDataWillBecomeUnavailableNotification, nil)] {
+                let session = state?.session
                 observers.append(NotificationCenter.default.addObserver(forName: name, object: object, queue: .main) { [weak self] _ in
-                    Task { @MainActor in self?.end() }
+                    Task { @MainActor in
+                        if self?.state?.session == session { self?.end() }
+                    }
                 })
             }
         } catch { end(); message = "MBoard အတွက် မိုက်ခရိုဖုန်း ဖွင့်၍ မရပါ။ ပြန်စမ်းပါ။" }
@@ -237,9 +241,14 @@ final class KeyboardDictation: ObservableObject {
                 do { try self.bridge?.save(text, for: id) }
                 catch { self.failPhrase("MBoard အတွက် စာကို ခေတ္တသိမ်း၍ မရပါ။"); return }
                 self.state?.preview = ""
-                self.deadline = Date().addingTimeInterval(120)
                 self.state?.phase = .finished
-                self.publish()
+                if self.switchingToRecorder || self.state?.externalStart != nil {
+                    if !self.switchingToRecorder { self.state?.shortcutCompleted = true }
+                    self.end(keepingPhraseStatus: true)
+                } else {
+                    self.deadline = Date().addingTimeInterval(120)
+                    self.publish()
+                }
             } catch {
                 guard !Task.isCancelled, self?.state?.session == session, self?.state?.phrase == id else { return }
                 self?.failPhrase((error as? SpeechProblem)?.message ?? "အသံကို စာအဖြစ် ပြောင်း၍ မရပါ။ ပြန်ပြောကြည့်ပါ။")
@@ -252,7 +261,12 @@ final class KeyboardDictation: ObservableObject {
         deadline = Date().addingTimeInterval(120)
         state?.preview = message
         state?.phase = .failed
-        publish()
+        if state?.externalStart != nil {
+            self.message = message
+            end(keepingPhraseStatus: true)
+        } else {
+            publish()
+        }
     }
 
     private func publish() {
@@ -268,11 +282,12 @@ final class KeyboardDictation: ObservableObject {
     /// still claim a result during the switch, using the same atomic rename as normal.
     func releaseForRecording() async {
         guard active || starting else { return }
+        switchingToRecorder = true
         let session = state?.session
         if capture != nil { finishPhrase() }
         if state?.phase == .finishing { await recognition?.value }
         guard state?.session == session else { return }
-        end(keepingFinishedPhrase: true)
+        end(keepingPhraseStatus: true)
     }
 
     private func scheduleCleanup(for retained: DictationBridge.State) {
@@ -289,13 +304,30 @@ final class KeyboardDictation: ObservableObject {
         retainedResult = (id, cleanup)
     }
 
-    func end(keepingFinishedPhrase: Bool = false) {
+    private func statusAfterRelease() -> DictationBridge.State? {
+        guard var retained = state else { return nil }
+        switch retained.phase {
+        case .finished:
+            guard let id = retained.phrase, bridge?.hasResult(id) == true else { return nil }
+            retained.expires = Date().addingTimeInterval(120)
+        case .failed where retained.externalStart != nil:
+            retained.phrase = nil
+            retained.expires = clearErrorAt
+        default:
+            return nil
+        }
+        retained.microphoneReleased = true
+        return retained
+    }
+
+    func end(keepingPhraseStatus: Bool = false) {
         activityUpdates?.cancel()
         activityUpdates = nil
         endActivity?()
         endActivity = nil
         showListening = nil
         activation = nil
+        switchingToRecorder = false
         starting = false
         active = false
         timer?.invalidate()
@@ -313,10 +345,7 @@ final class KeyboardDictation: ObservableObject {
         engine = nil
         meter?.invalidate()
         meter = nil
-        if keepingFinishedPhrase, var retained = state, retained.phase == .finished,
-           let id = retained.phrase, let bridge, bridge.hasResult(id) {
-            retained.microphoneReleased = true
-            retained.expires = Date().addingTimeInterval(120)
+        if keepingPhraseStatus, let retained = statusAfterRelease(), let bridge {
             do {
                 try bridge.publish(retained)
                 scheduleCleanup(for: retained)

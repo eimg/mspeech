@@ -19,4 +19,6 @@ For the test target, run `./Scripts/prepare-assets.sh --tests` to fetch the upst
 
 ## Testing with MBoard
 
+On a paired iPhone simulator with MSpeech microphone access granted and Live Activities enabled, set `TEST_RUNNER_MSPEECH_TEST_SHORTCUT=1` for `xcodebuild test`. The shortcut integration test invokes the installed action, finishes the phrase with a second invocation, checks that the Live Activity ends, and starts a fresh session. On a physical iPhone, also check Double Back Tap from a text field, pause-to-finish, and audio playback after the microphone closes.
+
 Keep the mspeech and mboard checkouts side by side. Sign the app and Live Activity extension with the same team as MBoard and provision the dedicated App Group `group.com.eimg.mboard.dictation` for both apps and the keyboard. On a physical iPhone, test starting from a closed app, audio interruptions, locking the device, and insertion in Messages. When the handoff changes, update both user guides and test the corresponding app versions together. [App Store listing and screenshots](APP_STORE.md)
