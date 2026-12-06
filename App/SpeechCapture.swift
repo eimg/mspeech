@@ -1,5 +1,5 @@
 import Accelerate
-import Foundation
+import AVFoundation
 
 /// One capture per tap. The audio callback appends while recognition reads snapshots.
 final class SpeechCapture: @unchecked Sendable {
@@ -11,6 +11,8 @@ final class SpeechCapture: @unchecked Sendable {
     private var lastVoice = 0
     private var ended = false
     private var meterPeak: Float = 0
+    private var inputChannel = 0
+    private static let voiceThreshold: Float = 0.006
 
     init(rate: Double) {
         self.rate = rate
@@ -20,17 +22,40 @@ final class SpeechCapture: @unchecked Sendable {
     private var hasVoice: Bool { Double(voicedFrames) >= rate * 0.12 }
 
     /// Returns true exactly once when silence or the length limit ends the phrase.
-    func append(_ input: UnsafePointer<Float>, count: Int) -> Bool {
+    func append(_ buffer: AVAudioPCMBuffer) -> Bool {
+        guard let channels = buffer.floatChannelData else { return false }
         lock.lock()
         defer { lock.unlock() }
-        guard !ended, count > 0 else { return false }
-        let length = min(count, Int(rate * 20) - samples.count)
-        guard length > 0 else { return false }
-        samples.append(contentsOf: UnsafeBufferPointer(start: input, count: length))
-        var rms: Float = 0
-        vDSP_rmsqv(input, 1, &rms, vDSP_Length(length))
+        let length = min(Int(buffer.frameLength), Int(rate * 20) - samples.count)
+        let channelCount = Int(buffer.format.channelCount)
+        guard !ended, length > 0, channelCount > 0 else { return false }
+        let stride = buffer.stride
+        func level(of channel: Int) -> Float {
+            var rms: Float = 0
+            vDSP_rmsqv(channels[channel], stride, &rms, vDSP_Length(length))
+            return rms
+        }
+        if inputChannel >= channelCount { inputChannel = 0 }
+        var rms = level(of: inputChannel)
+        // Keep using the same mic while it has voice. A USB interface may carry speech on another input.
+        if channelCount > 1 && rms <= Self.voiceThreshold {
+            let previous = inputChannel
+            for channel in 0..<channelCount where channel != previous {
+                let candidate = level(of: channel)
+                if candidate > rms {
+                    inputChannel = channel
+                    rms = candidate
+                }
+            }
+        }
+        let input = channels[inputChannel]
+        if stride == 1 {
+            samples.append(contentsOf: UnsafeBufferPointer(start: input, count: length))
+        } else {
+            for frame in 0..<length { samples.append(input[frame * stride]) }
+        }
         meterPeak = max(meterPeak, rms)
-        if rms > 0.006 {
+        if rms > Self.voiceThreshold {
             voicedFrames += length
             lastVoice = samples.count
         }

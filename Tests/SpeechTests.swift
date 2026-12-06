@@ -5,6 +5,17 @@ import SwiftUI
 import notify
 @testable import BurmeseSpeech
 
+private extension SpeechCapture {
+    /// Feed mono fixtures through the same PCM buffer entry point as the microphone taps.
+    func append(_ samples: UnsafePointer<Float>, count: Int) -> Bool {
+        let format = AVAudioFormat(standardFormatWithSampleRate: rate, channels: 1)!
+        let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: AVAudioFrameCount(count))!
+        buffer.frameLength = buffer.frameCapacity
+        buffer.floatChannelData![0].update(from: samples, count: count)
+        return append(buffer)
+    }
+}
+
 final class SpeechTests: XCTestCase {
     func testModelWeightsAreOptionalAndIncompleteDownloadsAreRejected() throws {
         for asset in ModelPack.nara.assets + ModelPack.raj.assets {
@@ -446,6 +457,29 @@ final class SpeechTests: XCTestCase {
         XCTAssertEqual(try store.load(), entries)
         let stored = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: store.file)) as? [[String: Any]])
         XCTAssertTrue(stored.allSatisfy { Set($0.keys) == ["id", "created", "text"] })
+    }
+
+    func testCaptureFollowsSpeechOnSecondInputInBothPCMLayouts() throws {
+        let frames = 1024
+        let signal: [Float] = (0..<frames).map { $0.isMultiple(of: 2) ? 0.012 : -0.012 }
+        for interleaved in [false, true] {
+            let format = try XCTUnwrap(AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: 16_000,
+                                                     channels: 2, interleaved: interleaved))
+            let buffer = try XCTUnwrap(AVAudioPCMBuffer(pcmFormat: format, frameCapacity: AVAudioFrameCount(frames)))
+            buffer.frameLength = buffer.frameCapacity
+            let channels = try XCTUnwrap(buffer.floatChannelData)
+            let capture = SpeechCapture(rate: format.sampleRate)
+            for frame in 0..<frames {
+                channels[0][frame * buffer.stride] = 0
+                channels[1][frame * buffer.stride] = signal[frame]
+            }
+            XCTAssertFalse(capture.append(buffer))
+            XCTAssertGreaterThan(capture.takeMeterLevel(), 0)
+            // A louder sound on input one should not switch away from ongoing speech.
+            for frame in 0..<frames { channels[0][frame * buffer.stride] = 0.1 }
+            XCTAssertFalse(capture.append(buffer))
+            XCTAssertEqual(try XCTUnwrap(capture.finish()).mono, signal + signal)
+        }
     }
 
     func testBriefNoiseFollowedBySilenceDoesNotProduceATranscript() {

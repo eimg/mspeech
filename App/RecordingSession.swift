@@ -103,8 +103,7 @@ final class RecordingSession: ObservableObject {
             else { throw SpeechProblem("မိုက်ခရိုဖုန်းကို ဖွင့်၍ မရပါ။") }
             let capture = SpeechCapture(rate: format.sampleRate)
             input.installTap(onBus: 0, bufferSize: 1024, format: format) { [weak self] buffer, _ in
-                guard let channel = buffer.floatChannelData?[0] else { return }
-                if capture.append(channel, count: Int(buffer.frameLength)) {
+                if capture.append(buffer) {
                     Task { @MainActor in
                         if self?.capture === capture { self?.stop() }
                     }

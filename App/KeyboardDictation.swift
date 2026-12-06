@@ -19,8 +19,7 @@ private final class PhraseInput: @unchecked Sendable {
         lock.lock()
         let target = capture
         lock.unlock()
-        guard let target, let samples = buffer.floatChannelData?[0],
-              target.append(samples, count: Int(buffer.frameLength)) else { return nil }
+        guard let target, target.append(buffer) else { return nil }
         return target
     }
 }
