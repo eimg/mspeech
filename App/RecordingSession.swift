@@ -3,7 +3,20 @@ import SwiftUI
 
 @MainActor
 final class RecordingSession: ObservableObject {
-    static let shared = RecordingSession()
+    static let shared: RecordingSession = {
+        let session = RecordingSession()
+        #if DEBUG && MSPEECH_HISTORY_TRIAL
+        // A failed initial read must never be mistaken for an empty history.
+        if session.message == nil {
+            do { session.entries = try HistoryTrial.install(in: session.store, alongside: session.entries) }
+            catch {
+                if let saved = try? session.store.load() { session.entries = saved }
+                session.message = "စမ်းသပ်ရန် မှတ်တမ်းများကို မထည့်နိုင်ပါ။"
+            }
+        }
+        #endif
+        return session
+    }()
 
     enum Phase { case ready, requesting, recording, transcribing }
     @Published private(set) var phase = Phase.ready
