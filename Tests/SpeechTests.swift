@@ -415,6 +415,50 @@ final class SpeechTests: XCTestCase {
         XCTAssertNil(capture.finish())
     }
 
+    @MainActor func testCalendarUsesLocalMidnightKeysAcrossClockChanges() throws {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = try XCTUnwrap(TimeZone(identifier: "America/Asuncion"))
+        let october = try XCTUnwrap(calendar.date(from: DateComponents(year: 2017, month: 10, day: 1)))
+        XCTAssertEqual(calendar.component(.hour, from: october), 1)
+        let next = try XCTUnwrap(HistoryDatePicker.localDay(2, in: october, calendar: calendar))
+        XCTAssertEqual(calendar.component(.hour, from: next), 0)
+
+        calendar.timeZone = try XCTUnwrap(TimeZone(identifier: "Pacific/Apia"))
+        let december = try XCTUnwrap(calendar.date(from: DateComponents(year: 2011, month: 12, day: 1)))
+        XCTAssertNil(HistoryDatePicker.localDay(30, in: december, calendar: calendar))
+        XCTAssertEqual(calendar.component(.day, from: try XCTUnwrap(HistoryDatePicker.localDay(31, in: december, calendar: calendar))), 31)
+    }
+
+    func testRetiredTrialCleanupPreservesRealHistoryAndSavedVersions() throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = TranscriptStore(directory: directory)
+        let now = Date()
+        let real = SavedTranscript(id: UUID(), created: now, text: "မြန်မာစာ",
+                                   alternatives: [ModelTranscript(model: .raj, text: "ရွေးထားသောစာ")], selectedModel: .raj)
+        func sample(_ index: Int) throws -> SavedTranscript {
+            let id = try XCTUnwrap(UUID(uuidString: String(format: "CCB733A6-6988-4574-B982-%012X", index)))
+            return SavedTranscript(id: id, created: now, text: real.text)
+        }
+        let outsideReservedRange = try sample(300)
+        let samples = try (0..<300).map(sample)
+        let marker = directory.appendingPathComponent("history-trial-v1.installed")
+        for hasMarker in [false, true] {
+            try store.save([real] + samples + [outsideReservedRange])
+            if hasMarker { try Data().write(to: marker) }
+            XCTAssertEqual(try store.loadForLaunch(), [real, outsideReservedRange])
+            XCTAssertEqual(try store.load(), [real, outsideReservedRange])
+            XCTAssertEqual(try store.loadForLaunch(), [real, outsideReservedRange])
+            XCTAssertFalse(FileManager.default.fileExists(atPath: marker.path))
+        }
+        let invalid = Data("incomplete".utf8)
+        try invalid.write(to: store.file)
+        try Data().write(to: marker)
+        XCTAssertThrowsError(try store.loadForLaunch())
+        XCTAssertEqual(try Data(contentsOf: store.file), invalid)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: marker.path))
+    }
+
     @MainActor func testClearHistoryRemovesEverySavedResultAcrossLaunches() throws {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: directory) }

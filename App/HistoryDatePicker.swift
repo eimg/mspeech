@@ -2,6 +2,8 @@ import SwiftUI
 import UIKit
 
 struct HistoryDatePicker: View {
+    static let minimumSavedDays = 7
+
     struct Start: Identifiable {
         let day: Date
         var id: Date { day }
@@ -40,8 +42,10 @@ struct HistoryDatePicker: View {
                             Color.clear.accessibilityHidden(true)
                         }
                         ForEach(calendar.range(of: .day, in: .month, for: month) ?? 1..<1, id: \.self) { number in
-                            if let date = calendar.date(byAdding: .day, value: number - 1, to: month) {
+                            if let date = Self.localDay(number, in: month, calendar: calendar) {
                                 dayButton(number: number, date: date)
+                            } else {
+                                Color.clear.accessibilityHidden(true)
                             }
                         }
                     }
@@ -57,6 +61,13 @@ struct HistoryDatePicker: View {
             }
         }
         .presentationDetents([.height(500), .large])
+    }
+
+    static func localDay(_ number: Int, in month: Date, calendar: Calendar) -> Date? {
+        var components = calendar.dateComponents([.year, .month], from: month)
+        components.day = number
+        guard let date = calendar.date(from: components), calendar.component(.day, from: date) == number else { return nil }
+        return calendar.startOfDay(for: date)
     }
 
     private func monthName(_ date: Date) -> String {

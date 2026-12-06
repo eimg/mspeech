@@ -37,10 +37,32 @@ final class DictationTests: XCTestCase {
     }
 
     #if targetEnvironment(simulator)
-    #if MSPEECH_HISTORY_TRIAL
-    func testJumpToSavedDay() throws {
+    // The debug simulator app stores this fixture in its own temporary directory.
+    private func launchCalendarHistory(days: Int) throws -> XCUIApplication {
+        let calendar = Calendar(identifier: .gregorian)
+        let newest = try XCTUnwrap(calendar.date(from: DateComponents(year: 2026, month: 3, day: 1, hour: 12)))
+        var entries = [[String: Any]]()
+        for offset in 0..<days {
+            let day = try XCTUnwrap(calendar.date(byAdding: .day, value: -offset, to: newest))
+            for row in 0..<(offset == 0 ? 1 : 8) {
+                entries.append(["id": UUID().uuidString, "text": "မှတ်တမ်း \(offset) · \(row)",
+                                "created": day.addingTimeInterval(Double(-row * 60)).timeIntervalSinceReferenceDate])
+            }
+        }
         let app = XCUIApplication()
+        app.launchEnvironment["MSPEECH_UI_TEST_TRANSCRIPTS"] = String(decoding: try JSONSerialization.data(withJSONObject: entries), as: UTF8.self)
         app.launch()
+        return app
+    }
+
+    func testCalendarHiddenBeforeSevenDistinctDays() throws {
+        let app = try launchCalendarHistory(days: 6)
+        XCTAssertTrue(app.buttons["record"].waitForExistence(timeout: 10))
+        XCTAssertFalse(app.buttons["historyCalendar"].exists)
+    }
+
+    func testJumpToSavedDay() throws {
+        let app = try launchCalendarHistory(days: 7)
         let button = app.buttons["historyCalendar"]
         XCTAssertTrue(button.waitForExistence(timeout: 10))
         button.tap()
@@ -50,9 +72,10 @@ final class DictationTests: XCTestCase {
             XCTAssertTrue(app.staticTexts[weekday].isHittable)
         }
         let previous = app.buttons["previousHistoryMonth"]
-        if previous.isEnabled { previous.tap() }
+        XCTAssertTrue(previous.isEnabled)
+        previous.tap()
         let available = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'calendarDay-' AND enabled == true"))
-        guard available.count > 0 else { return XCTFail("Expected a selectable date in the trial history.") }
+        XCTAssertEqual(available.count, 6)
         let selected = available.element(boundBy: available.count / 2)
         let id = selected.identifier
         let screenshot = XCTAttachment(screenshot: app.screenshot())
@@ -72,7 +95,6 @@ final class DictationTests: XCTestCase {
         button.tap()
         XCTAssertTrue(app.buttons[id].isHittable, "Calendar should reopen on the visible month.")
     }
-    #endif
 
     func testCancelRajDownloadRestoresDownloadButton() throws {
         let app = XCUIApplication()

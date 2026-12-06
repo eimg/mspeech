@@ -4,18 +4,18 @@ import SwiftUI
 @MainActor
 final class RecordingSession: ObservableObject {
     static let shared: RecordingSession = {
-        let session = RecordingSession()
-        #if DEBUG && MSPEECH_HISTORY_TRIAL
-        // A failed initial read must never be mistaken for an empty history.
-        if session.message == nil {
-            do { session.entries = try HistoryTrial.install(in: session.store, alongside: session.entries) }
-            catch {
-                if let saved = try? session.store.load() { session.entries = saved }
-                session.message = "စမ်းသပ်ရန် မှတ်တမ်းများကို မထည့်နိုင်ပါ။"
-            }
+        #if DEBUG && targetEnvironment(simulator)
+        if let fixture = ProcessInfo.processInfo.environment["MSPEECH_UI_TEST_TRANSCRIPTS"] {
+            let directory = FileManager.default.temporaryDirectory.appendingPathComponent("MSpeechCalendarUITest")
+            let store = TranscriptStore(directory: directory)
+            do {
+                let entries = try JSONDecoder().decode([SavedTranscript].self, from: Data(fixture.utf8))
+                try store.save(entries)
+            } catch { preconditionFailure("Invalid UI test fixture: \(error)") }
+            return RecordingSession(store: store)
         }
         #endif
-        return session
+        return RecordingSession()
     }()
 
     enum Phase { case ready, requesting, recording, transcribing }
@@ -50,7 +50,7 @@ final class RecordingSession: ObservableObject {
         self.modelFiles = modelFiles
         self.secondPass = secondPass
         self.store = store
-        do { entries = try store.load() }
+        do { entries = try store.loadForLaunch() }
         catch { message = "သိမ်းထားသော စာများကို ဖွင့်၍ မရပါ။" }
         // Remove a temporary recording left by an interrupted pre-release build.
         try? FileManager.default.removeItem(at: FileManager.default.temporaryDirectory.appendingPathComponent("microphone.caf"))

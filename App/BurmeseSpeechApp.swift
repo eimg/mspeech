@@ -74,7 +74,7 @@ private struct DictationView: View {
                     .accessibilityHidden(true)
                 Text(verbatim: "MSpeech").font(.title2.bold()).accessibilityAddTraits(.isHeader)
                 Spacer()
-                if savedDates.count >= 7 {
+                if savedDates.count >= HistoryDatePicker.minimumSavedDays {
                     Button {
                         guard let newest = savedDates.max() else { return }
                         let day = visibleHistory.topDay().flatMap { savedDates.contains($0) ? $0 : nil } ?? newest
@@ -220,7 +220,7 @@ private struct DictationView: View {
             List {
                 if let latest {
                     row(latest, saved: session.unsaved == nil, latest: true)
-                        .background(dayTracker(historyCalendar.startOfDay(for: latest.created), enabled: savedDates.count >= 7))
+                        .background(dayTracker(historyCalendar.startOfDay(for: latest.created), enabled: savedDates.count >= HistoryDatePicker.minimumSavedDays))
                         .id(latest.id)
                         .listRowSeparator(.hidden)
                 }
@@ -228,7 +228,7 @@ private struct DictationView: View {
                     Section {
                         ForEach(day.entries) { entry in
                             row(entry, saved: true)
-                                .background(dayTracker(day.date, enabled: savedDates.count >= 7))
+                                .background(dayTracker(day.date, enabled: savedDates.count >= HistoryDatePicker.minimumSavedDays))
                                 .id(entry.id)
                         }
                     } header: {
@@ -255,7 +255,7 @@ private struct DictationView: View {
             }) { start in
                 HistoryDatePicker(dates: savedDates, calendar: historyCalendar, initial: start.day) { date in
                     let target: UUID?
-                    if let latest, historyCalendar.isDate(latest.created, inSameDayAs: date) {
+                    if session.unsaved == nil, let latest, historyCalendar.isDate(latest.created, inSameDayAs: date) {
                         target = latest.id
                     } else {
                         target = days.first { $0.date == date }?.entries.first?.id

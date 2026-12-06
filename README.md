@@ -30,7 +30,7 @@ Requires iOS or iPadOS 16 or later. You can use MSpeech on its own or dictate di
 
 Open **MSpeech → Speech models** to download and enable **Nara SAR** (449.8 MB) or **Raj-0.6B** (847.4 MB). After a new standalone dictation, open the latest transcript’s **•••** menu and choose an enabled model to run. Reopen the menu to run another model or switch between saved versions. MSpeech remembers your choice for each phrase. Copy uses the text on screen. The latest audio stays in memory until the next recording, deletion, disabling all optional models, or app exit. MBoard uses Freococo.
 
-You can record up to 20 seconds at a time. Your latest phrase appears first, with earlier phrases grouped by day. Open a phrase’s menu to delete it. To delete everything, open **Info → Clear History** and confirm.
+You can record up to 20 seconds at a time. Your latest phrase appears first, with earlier phrases grouped by day. Once you have transcripts on seven different days, tap the calendar beside Info and choose a dotted date to jump to its first transcript. Open a phrase’s menu to delete it. To delete everything, open **Info → Clear History** and confirm.
 
 ## Voice typing with MBoard
 

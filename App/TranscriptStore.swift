@@ -80,6 +80,23 @@ struct TranscriptStore {
         catch let error as CocoaError where error.code == .fileReadNoSuchFile { return [] }
     }
 
+    // The device trial reserved precisely these 300 IDs. An interrupted install
+    // could have saved the rows before writing its marker.
+    private static let retiredTrialIDs = Set((0..<300).map {
+        UUID(uuidString: String(format: "CCB733A6-6988-4574-B982-%012X", $0))!
+    })
+
+    func loadForLaunch() throws -> [SavedTranscript] {
+        var entries = try load()
+        let count = entries.count
+        entries.removeAll { Self.retiredTrialIDs.contains($0.id) }
+        if entries.count != count { try save(entries) }
+
+        let marker = file.deletingLastPathComponent().appendingPathComponent("history-trial-v1.installed")
+        if FileManager.default.fileExists(atPath: marker.path) { try? FileManager.default.removeItem(at: marker) }
+        return entries
+    }
+
     func save(_ entries: [SavedTranscript]) throws {
         try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
         try JSONEncoder().encode(entries).write(to: file, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
