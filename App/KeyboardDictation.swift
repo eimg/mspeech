@@ -37,7 +37,7 @@ final class KeyboardDictation: ObservableObject {
     private let bridge: DictationBridge?
     private let transcriber: Transcriber
     private let input = PhraseInput()
-    private var ownsAudioSession = false
+    private var previousRecordingHaptics: Bool?
     private var engine: AVAudioEngine?
     private var rate: Double = 0
     private var capture: SpeechCapture?
@@ -123,7 +123,9 @@ final class KeyboardDictation: ObservableObject {
             try bridge.prepare()
             try audio.setCategory(.playAndRecord, mode: .measurement, options: [.mixWithOthers])
             try audio.setActive(true)
-            ownsAudioSession = true
+            previousRecordingHaptics = audio.allowHapticsAndSystemSoundsDuringRecording
+            // The input stays active between phrases, including while the user types.
+            try? audio.setAllowHapticsAndSystemSoundsDuringRecording(true)
             let engine = AVAudioEngine()
             let node = engine.inputNode
             let format = node.outputFormat(forBus: 0)
@@ -366,9 +368,11 @@ final class KeyboardDictation: ObservableObject {
             bridge?.clear()
         }
         state = nil
-        if ownsAudioSession {
-            ownsAudioSession = false
-            try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+        if let previousRecordingHaptics {
+            self.previousRecordingHaptics = nil
+            let audio = AVAudioSession.sharedInstance()
+            try? audio.setAllowHapticsAndSystemSoundsDuringRecording(previousRecordingHaptics)
+            try? audio.setActive(false, options: .notifyOthersOnDeactivation)
         }
     }
 }

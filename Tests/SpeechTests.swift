@@ -34,6 +34,25 @@ final class SpeechTests: XCTestCase {
     }
 
     #if targetEnvironment(simulator)
+    @MainActor func testKeyboardSessionAllowsHapticsAndRestoresRecordingPreference() async throws {
+        let audio = AVAudioSession.sharedInstance()
+        try XCTSkipUnless(AVAudioApplication.shared.recordPermission == .granted, "Grant simulator microphone access to MSpeech.")
+        let original = audio.allowHapticsAndSystemSoundsDuringRecording
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        let keyboard = KeyboardDictation(bridge: DictationBridge(directory: directory))
+        defer {
+            keyboard.end()
+            try? audio.setAllowHapticsAndSystemSoundsDuringRecording(original)
+            try? FileManager.default.removeItem(at: directory)
+        }
+        try audio.setAllowHapticsAndSystemSoundsDuringRecording(false)
+        await keyboard.start()
+        XCTAssertTrue(keyboard.active)
+        XCTAssertTrue(audio.allowHapticsAndSystemSoundsDuringRecording)
+        keyboard.end()
+        XCTAssertFalse(audio.allowHapticsAndSystemSoundsDuringRecording)
+    }
+
     @MainActor func testShortcutRequiresKeyboardAtInvocation() async throws {
         guard #available(iOS 18, *) else { throw XCTSkip("Requires the recording shortcut") }
         let bridge = DictationBridge(directory: FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString))
