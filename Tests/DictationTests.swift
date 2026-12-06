@@ -65,6 +65,10 @@ final class DictationTests: XCTestCase {
         expectation(for: reached, evaluatedWith: header)
         waitForExpectations(timeout: 5)
         XCTAssertTrue(app.buttons["record"].isHittable)
+        let pinnedDate = XCTAttachment(screenshot: app.screenshot())
+        pinnedDate.name = "Pinned transcript date"
+        pinnedDate.lifetime = .keepAlways
+        add(pinnedDate)
         button.tap()
         XCTAssertTrue(app.buttons[id].isHittable, "Calendar should reopen on the visible month.")
     }

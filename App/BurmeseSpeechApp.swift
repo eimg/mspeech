@@ -41,6 +41,7 @@ private struct DictationView: View {
     @Environment(\.openURL) private var openURL
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.timeZone) private var timeZone
+    @Environment(\.displayScale) private var displayScale
     @State private var showingInformation = false
     @State private var calendarStart: HistoryDatePicker.Start?
     @State private var pendingTranscript: UUID?
@@ -55,6 +56,7 @@ private struct DictationView: View {
     @State private var copied: UUID?
     @ScaledMetric private var markSize = 42.0
     private let blue = Color(uiColor: .systemBlue)
+    private let headerBackground = Color(uiColor: .systemBackground)
 
     var body: some View {
         let previous = session.unsaved == nil ? session.entries.dropFirst() : session.entries[...]
@@ -87,6 +89,7 @@ private struct DictationView: View {
                 }.nativeActionButton().accessibilityIdentifier("appInformation")
                     .disabled(session.phase != .ready)
             }.padding(.horizontal, 24).padding(.vertical, 16)
+                .background(headerBackground)
             if keyboard.active {
                 keyboardSessionBanner.padding(.horizontal, 20).padding(.bottom, 8)
             }
@@ -230,7 +233,14 @@ private struct DictationView: View {
                         }
                     } header: {
                         Text(day.date, format: historyFormat(date: .long, time: .omitted))
-                            .padding(.top, day.id == days.first?.id ? 12 : 0)
+                            .padding(.horizontal, 24)
+                            .padding(.vertical, 8)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .background(headerBackground)
+                            .overlay(alignment: .bottom) {
+                                Rectangle().fill(Color(uiColor: .separator)).frame(height: 1 / displayScale)
+                            }
+                            .listRowInsets(EdgeInsets())
                             .accessibilityAddTraits(.isHeader)
                             .accessibilityIdentifier("historyDay-\(Int(day.date.timeIntervalSince1970))")
                     }
