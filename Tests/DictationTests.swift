@@ -1,6 +1,31 @@
 import XCTest
 
 final class DictationTests: XCTestCase {
+    func testBackTapGuideAtAccessibilityTextSize() throws {
+        guard #available(iOS 18, *), UIDevice.current.userInterfaceIdiom == .phone else {
+            throw XCTSkip("Back Tap dictation requires an iPhone with iOS 18 or later.")
+        }
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
+        app.launch()
+        app.buttons["appInformation"].tap()
+        let guide = app.buttons["backTapGuide"]
+        for _ in 0..<20 where !guide.isHittable { app.swipeUp() }
+        guide.tap()
+        XCTAssertTrue(app.navigationBars["အသံဖြင့် အမြန်စာရေးရန်"].waitForExistence(timeout: 5))
+        let detail = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Settings → Accessibility")).firstMatch
+        for _ in 0..<24 where !detail.isHittable { app.swipeUp() }
+        XCTAssertTrue(detail.isHittable)
+        XCTAssertTrue(detail.label.hasSuffix("ထည့်ပေးပါမည်။"))
+        for _ in 0..<12 where detail.frame.maxY > app.frame.maxY { app.swipeUp() }
+        XCTAssertLessThanOrEqual(detail.frame.maxY, app.frame.maxY)
+        let screenshot = XCTAttachment(screenshot: app.screenshot())
+        screenshot.name = "Burmese guide at accessibility text size"
+        screenshot.lifetime = .keepAlways
+        add(screenshot)
+    }
+
     func testInformationIncludesOfflineDocumentsAndSupport() {
         let app = XCUIApplication()
         app.launch()
@@ -16,14 +41,40 @@ final class DictationTests: XCTestCase {
         card.name = "Speech models"
         card.lifetime = .keepAlways
         add(card)
-        app.swipeUp()
-        let download = app.descendants(matching: .any).matching(identifier: "getMBoard").firstMatch
+        func scrollTo(_ element: XCUIElement) {
+            for _ in 0..<12 {
+                if element.exists && element.isHittable { break }
+                app.swipeUp(velocity: .slow)
+            }
+            XCTAssertTrue(element.isHittable)
+        }
+        let list = app.collectionViews["informationList"]
+        let download = list.descendants(matching: .any).matching(identifier: "getMBoard").firstMatch
+        scrollTo(download)
         XCTAssertEqual(download.label, "MBoard ရယူရန်")
-        if !app.buttons["supportIssues"].exists && !app.links["supportIssues"].exists { app.swipeUp() }
-        XCTAssertTrue(app.buttons["Copy Email Address"].exists)
+        if #available(iOS 18, *), UIDevice.current.userInterfaceIdiom == .phone {
+            let guide = app.buttons["backTapGuide"]
+            scrollTo(guide)
+            XCTAssertGreaterThanOrEqual(guide.frame.minY, download.frame.maxY)
+            guide.tap()
+            let bar = app.navigationBars["အသံဖြင့် အမြန်စာရေးရန်"]
+            XCTAssertTrue(bar.waitForExistence(timeout: 4))
+            let guideImage = XCTAttachment(screenshot: app.screenshot())
+            guideImage.name = "MSpeech Burmese Back Tap guide"
+            guideImage.lifetime = .keepAlways
+            add(guideImage)
+            for heading in ["အကြိုပြင်ဆင်ခြင်း", "Shortcut ပြင်ဆင်ခြင်း", "အသံဖြင့် အမြန်ရေးရန်"] {
+                scrollTo(app.staticTexts[heading])
+            }
+            bar.buttons.firstMatch.tap()
+        }
+        scrollTo(app.buttons["Copy Email Address"])
         XCTAssertTrue(app.buttons["supportEmail"].exists || app.links["supportEmail"].exists)
         XCTAssertTrue(app.buttons["supportIssues"].exists || app.links["supportIssues"].exists)
-        app.swipeDown()
+        let version = list.descendants(matching: .any).matching(identifier: "appVersion").firstMatch
+        scrollTo(version)
+        XCTAssertLessThan(app.buttons["clearHistory"].frame.midY, app.buttons["privacyPolicy"].frame.midY)
+        XCTAssertLessThan(app.buttons["credits"].frame.midY, version.frame.midY)
         app.buttons["privacyPolicy"].tap()
         let policy = app.textViews["document-PRIVACY"]
         XCTAssertTrue(policy.waitForExistence(timeout: 5))
