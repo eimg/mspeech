@@ -161,27 +161,35 @@ private struct DictationView: View {
                 .font(.body.weight(.semibold)).foregroundStyle(blue)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 4) {
-                Text("MBoard အတွက် မိုက်ခရိုဖုန်း ဖွင့်ထားသည်")
-                    .font(.subheadline.weight(.semibold))
-                    .lineSpacing(bannerTitleLeading)
-                    .padding(.vertical, bannerTitleLeading / 2)
-                Text("စာရိုက်နေရာသို့ ပြန်သွားပြီး MBoard မိုက်ခရိုဖုန်းကို နှိပ်ပါ။")
-                    .font(.footnote).foregroundStyle(.secondary)
-                    .lineSpacing(bannerInstructionLeading)
-                    .padding(.vertical, bannerInstructionLeading / 2)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("MBoard အတွက် မိုက်ခရိုဖုန်း ဖွင့်ထားသည်")
+                        .font(.subheadline.weight(.semibold))
+                        .lineSpacing(bannerTitleLeading)
+                        .padding(.vertical, bannerTitleLeading / 2)
+                    Text("စာရိုက်နေရာသို့ ပြန်သွားပြီး MBoard မိုက်ခရိုဖုန်းကို နှိပ်ပါ။")
+                        .font(.footnote).foregroundStyle(.secondary)
+                        .lineSpacing(bannerInstructionLeading)
+                        .padding(.vertical, bannerInstructionLeading / 2)
+                }
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityElement(children: .combine)
+
+                Button { keyboard.end() } label: {
+                    Label("မိုက်ပိတ်ရန်", systemImage: "mic.slash.fill")
+                        .font(.subheadline.weight(.semibold))
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.horizontal, 10)
+                        .frame(minHeight: 44)
+                        .background(blue.opacity(0.10), in: Capsule())
+                        .contentShape(Capsule())
+                }
+                .buttonStyle(.plain).foregroundStyle(blue)
+                .accessibilityHint("MBoard တွင် အသံဖြင့် စာရိုက်ခြင်းကို ရပ်ပါမည်။")
+                .accessibilityIdentifier("endKeyboardSession")
             }
-            .fixedSize(horizontal: false, vertical: true)
-            .accessibilityElement(children: .combine)
             .frame(maxWidth: .infinity, alignment: .leading)
-            Button { keyboard.end() } label: {
-                Image(systemName: "xmark").font(.subheadline.weight(.semibold))
-                    .frame(width: 44, height: 44).contentShape(Rectangle())
-            }
-            .buttonStyle(.plain).foregroundStyle(.secondary)
-            .accessibilityLabel("MBoard မိုက်ခရိုဖုန်း ပိတ်ရန်")
-            .accessibilityIdentifier("endKeyboardSession")
         }
-        .padding(.leading, 14).padding(.trailing, 4).padding(.vertical, 10)
+        .padding(.horizontal, 14).padding(.vertical, 10)
         .background(blue.opacity(0.10), in: RoundedRectangle(cornerRadius: 14))
         .overlay { RoundedRectangle(cornerRadius: 14).strokeBorder(blue.opacity(0.25)) }
     }

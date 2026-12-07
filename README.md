@@ -42,7 +42,7 @@ With MBoard 0.2.0 or later, you can speak directly into a message or note. If MS
 2. In MSpeech, tap **MBoard တွင် အသံဖြင့် စာရိုက်ရန်** below the recorder.
 3. Return to your text field, select **MBoard** with the globe key, and tap the keyboard microphone. Speak, then pause to insert the phrase.
 
-Keyboard phrases stay out of MSpeech history. Close the session banner in MSpeech when you’re done, or let it close after two idle minutes. [MBoard keyboard guide](https://github.com/eimg/mboard#enable-mboard)
+Keyboard phrases stay out of MSpeech history. Tap **မိုက်ပိတ်ရန်** in the MSpeech banner to turn off the microphone. The session also ends after two idle minutes. [MBoard keyboard guide](https://github.com/eimg/mboard#enable-mboard)
 
 On iOS 18 or later, **Dictate with MBoard** in Shortcuts records one phrase. Allow microphone access in MSpeech first and turn on Live Activities. With the shortcut assigned to Double Back Tap, focus a text field with the MBoard 0.2.1 typing keyboard visible, double-back-tap, speak, and pause. If MBoard cannot confirm the cursor was ready at the time of the press, the shortcut indicator may appear briefly, then close. The microphone stays off. Double-back-tap again while speaking to finish early. MSpeech releases the microphone when the phrase finishes or when it hears no speech for six seconds. MBoard 0.2.1 inserts the text at the original cursor. If you moved the cursor or reopened the keyboard during the phrase, tap **စာထည့်ရန်** to insert the pending text. With MBoard 0.2.0, start the session inside MSpeech using the steps above.
 

@@ -164,6 +164,26 @@ final class DictationTests: XCTestCase {
     }
     #endif
 
+    func testStopButtonEndsMBoardSession() throws {
+        try XCTSkipUnless(ProcessInfo.processInfo.environment["MSPEECH_TEST_SHORTCUT"] == "1",
+                          "Requires MBoard and microphone permission.")
+        let app = XCUIApplication()
+        app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXL"]
+        app.launch()
+        let start = app.buttons["keyboardSession"]
+        XCTAssertTrue(start.waitForExistence(timeout: 5))
+        start.tap()
+        let stop = app.buttons["endKeyboardSession"]
+        XCTAssertTrue(stop.waitForExistence(timeout: 5))
+        XCTAssertEqual(stop.label, "မိုက်ပိတ်ရန်")
+        XCTAssertTrue(app.frame.contains(stop.frame))
+        XCTAssertGreaterThanOrEqual(stop.frame.height, 44)
+        XCTAssertTrue(stop.isHittable)
+        stop.tap()
+        XCTAssertTrue(start.waitForExistence(timeout: 5))
+        XCTAssertFalse(stop.exists)
+    }
+
     func testLaunchOffersBurmeseMicrophone() {
         let app = XCUIApplication()
         app.launch()
