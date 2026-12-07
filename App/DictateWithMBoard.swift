@@ -5,7 +5,7 @@ import AVFoundation
 @available(iOS 18, *)
 struct DictateWithMBoard: AudioRecordingIntent, LiveActivityIntent {
     static var title: LocalizedStringResource = "Dictate with MBoard"
-    static var description = IntentDescription("Speak a Burmese phrase for the active MBoard keyboard.")
+    static var description = IntentDescription("Start or stop continuous Burmese dictation for the active MBoard keyboard.")
     static var authenticationPolicy: IntentAuthenticationPolicy = .requiresLocalDeviceAuthentication
 
     @MainActor func perform() async throws -> some IntentResult {

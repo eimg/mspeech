@@ -14,10 +14,10 @@ final class DictationTests: XCTestCase {
         for _ in 0..<20 where !guide.isHittable { app.swipeUp() }
         guide.tap()
         XCTAssertTrue(app.navigationBars["အသံဖြင့် အမြန်စာရေးရန်"].waitForExistence(timeout: 5))
-        let detail = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Settings → Accessibility")).firstMatch
+        let detail = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "ခဏရပ်လိုက်လျှင်")).firstMatch
         for _ in 0..<24 where !detail.isHittable { app.swipeUp() }
         XCTAssertTrue(detail.isHittable)
-        XCTAssertTrue(detail.label.hasSuffix("ထည့်ပေးပါမည်။"))
+        XCTAssertTrue(detail.label.hasSuffix("နှစ်ချက် ထပ်တို့ပါ။"))
         for _ in 0..<12 where detail.frame.maxY > app.frame.maxY { app.swipeUp() }
         XCTAssertLessThanOrEqual(detail.frame.maxY, app.frame.maxY)
         let screenshot = XCTAttachment(screenshot: app.screenshot())

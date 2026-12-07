@@ -263,22 +263,47 @@ final class SpeechTests: XCTestCase {
         XCTAssertEqual(bridge.state()?.phase, .finished)
     }
 
-    @MainActor func testSilentShortcutReleasesSessionWithoutPendingText() throws {
+    @MainActor func testSilentShortcutWaitsForSpeechUntilToggledOff() async throws {
+        guard #available(iOS 18, *) else { throw XCTSkip("Requires the recording shortcut") }
         let bridge = DictationBridge(directory: FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString))
         let keyboard = KeyboardDictation(bridge: bridge)
         try bridge.prepare()
         keyboard.beginSession()
-        let capture = SpeechCapture(rate: 16_000)
-        let id = UUID()
-        keyboard.listen(capture, id: id, externalStart: Date())
-        let silence = [Float](repeating: 0, count: 6 * 16_000)
-        XCTAssertTrue(capture.append(silence, count: silence.count))
-        keyboard.finishPhrase()
+        defer { keyboard.end() }
+        let capture = SpeechCapture(rate: 16_000, waitsForSpeech: true)
+        keyboard.listen(capture, id: UUID(), externalStart: Date())
+        let silence = [Float](repeating: 0, count: 16_000)
+        for _ in 0..<25 { XCTAssertFalse(capture.append(silence, count: silence.count)) }
+        XCTAssertEqual(bridge.state()?.phase, .listening)
+        try await keyboard.startFromShortcut()
         XCTAssertFalse(keyboard.active)
-        XCTAssertEqual(bridge.state()?.phase, .failed)
-        XCTAssertEqual(bridge.state()?.microphoneReleased, true)
-        XCTAssertNil(bridge.state(now: Date().addingTimeInterval(4)))
-        XCTAssertFalse(bridge.hasResult(id))
+        XCTAssertNil(bridge.state())
+    }
+
+    @MainActor func testShortcutStartPreservesAnUninsertedResult() async throws {
+        guard #available(iOS 18, *) else { throw XCTSkip("Requires the recording shortcut") }
+        let bridge = DictationBridge(directory: FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString))
+        let keyboard = KeyboardDictation(bridge: bridge)
+        try bridge.prepare()
+        defer { bridge.clear() }
+        let phrase = UUID()
+        try bridge.save("မြန်မာစာ", for: phrase)
+        try bridge.publish(.init(session: UUID(), phrase: phrase, phase: .finished, preview: "",
+                                 expires: Date().addingTimeInterval(60), microphoneReleased: true))
+        var observer: Int32 = 0
+        XCTAssertEqual(notify_register_dispatch(DictationBridge.shortcutChecks, &observer, .main) { _ in
+            bridge.confirmShortcut(readySince: .distantPast)
+        }, UInt32(NOTIFY_STATUS_OK))
+        defer { notify_cancel(observer) }
+        do {
+            try await keyboard.startFromShortcut()
+            XCTFail("Starting another session should wait for the pending phrase.")
+        } catch let problem as SpeechProblem {
+            XCTAssertTrue(problem.message.contains("စာထည့်ရန်"))
+        }
+        XCTAssertFalse(keyboard.active)
+        XCTAssertEqual(bridge.state()?.phrase, phrase)
+        XCTAssertEqual(bridge.take(phrase), "မြန်မာစာ")
     }
 
     @MainActor func testShortcutCompletionAndStandaloneTakeover() async throws {
@@ -306,10 +331,42 @@ final class SpeechTests: XCTestCase {
                 let silence = [Float](repeating: 0, count: Int(phrase.rate * 2))
                 XCTAssertTrue(phrase.append(silence, count: silence.count))
                 keyboard.finishPhrase()
+                let insertionDeadline = ContinuousClock.now.advanced(by: .seconds(15))
+                while bridge.state()?.phase != .finished && ContinuousClock.now < insertionDeadline {
+                    try await Task.sleep(nanoseconds: 20_000_000)
+                }
+                XCTAssertTrue(keyboard.active)
+                XCTAssertNil(bridge.state()?.microphoneReleased)
+                var token: Int32 = 0
+                XCTAssertEqual(notify_register_dispatch(DictationBridge.shortcutChecks, &token, .main) { _ in
+                    bridge.confirmShortcut(readySince: .distantPast)
+                }, UInt32(NOTIFY_STATUS_OK))
+                defer { notify_cancel(token) }
+                XCTAssertTrue(try XCTUnwrap(bridge.take(id)).hasPrefix("စစ်ကောင်စီ"))
+                let resumeDeadline = ContinuousClock.now.advanced(by: .seconds(4))
+                while keyboard.capture == nil && ContinuousClock.now < resumeDeadline {
+                    try await Task.sleep(nanoseconds: 20_000_000)
+                }
+                let next = try XCTUnwrap(keyboard.capture)
+                let nextID = try XCTUnwrap(bridge.state()?.phrase)
+                XCTAssertNotEqual(id, nextID)
+                XCTAssertTrue(next.waitsForSpeech)
+                _ = next.append(try XCTUnwrap(pcm.floatChannelData?[0]), count: Int(pcm.frameLength))
+                keyboard.finishPhrase()
+                // Stop during recognition of the second phrase and retain its text exactly once.
+                try await keyboard.startFromShortcut()
+                let stopDeadline = ContinuousClock.now.advanced(by: .seconds(15))
+                while keyboard.active && ContinuousClock.now < stopDeadline {
+                    try await Task.sleep(nanoseconds: 20_000_000)
+                }
+                XCTAssertFalse(keyboard.active)
+                XCTAssertEqual(bridge.state()?.shortcutCompleted, true)
+                XCTAssertTrue(try XCTUnwrap(bridge.take(nextID)).hasPrefix("စစ်ကောင်စီ"))
+                XCTAssertNil(bridge.take(nextID))
+                continue
             case .shortcut:
                 try await keyboard.startFromShortcut()
-                XCTAssertEqual(bridge.state()?.phase, .finishing)
-                try await keyboard.startFromShortcut()
+                XCTAssertFalse(keyboard.active, "The stop intent must finish saving the final words before returning.")
             }
             let deadline = ContinuousClock.now.advanced(by: .seconds(10))
             while keyboard.active && ContinuousClock.now < deadline {

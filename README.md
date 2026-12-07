@@ -6,7 +6,7 @@ MSpeech turns spoken Burmese (မြန်မာ) into text on your iPhone or iP
 
 Requires iOS or iPadOS 16 or later. You can use MSpeech on its own or dictate directly into a text field with its companion keyboard, [MBoard](https://github.com/eimg/mboard).
 
-The current App Store release is MSpeech 0.2 (build 3). This guide covers the 0.2.1 release candidate (build 4).
+The current App Store release is MSpeech 0.2 (build 3). This guide covers the 0.2.2 release candidate (build 5).
 
 <p>
   <a href="AppStore/Screenshots/iPhone/02-dark.png"><img src="AppStore/Screenshots/iPhone/02-dark.png" width="30%" alt="MSpeech recorder in dark mode on iPhone"></a>
@@ -44,7 +44,7 @@ With MBoard 0.2.0 or later, you can speak directly into a message or note. If MS
 
 Keyboard phrases stay out of MSpeech history. Tap **မိုက်ပိတ်ရန်** in the MSpeech banner to turn off the microphone. The session also ends after two idle minutes. [MBoard keyboard guide](https://github.com/eimg/mboard#enable-mboard)
 
-In MSpeech 0.2.1, **Dictate with MBoard** records one phrase and requires iOS 18 or later and MBoard 0.2.2 or later. Allow microphone access in MSpeech first and turn on Live Activities. With the shortcut assigned to Double Back Tap, focus a text field with the MBoard typing keyboard visible, then double-back-tap. Start speaking when you feel the ready vibration, and pause to finish. If haptics are off, start speaking when MBoard shows **နားထောင်နေသည်…** on the keyboard. If MBoard cannot confirm the cursor was ready at the time of the press, the shortcut indicator may appear briefly, then close. The microphone stays off. Double-back-tap again while speaking to finish early. MSpeech releases the microphone when the phrase finishes or when it hears no speech for six seconds. MBoard inserts the text at the original cursor. If you moved the cursor or reopened the keyboard during the phrase, tap **စာထည့်ရန်** to insert the pending text. If you use MBoard 0.2.0 or 0.2.1, follow the steps above to start a session in MSpeech and dictate with the keyboard microphone.
+In MSpeech 0.2.2, **Dictate with MBoard** starts a dictation session and requires iOS 18 or later and MBoard 0.2.2 or later. Allow microphone access in MSpeech first and turn on Live Activities. With the shortcut assigned to Double Back Tap, focus a text field with the MBoard typing keyboard visible, then double-back-tap. Start speaking when you feel the ready vibration or when MBoard shows **နားထောင်နေသည်…** on the keyboard. If MBoard cannot confirm the cursor was ready at the time of the press, the shortcut indicator may appear briefly, then close. The microphone stays off. Pause to insert each phrase at its original cursor. When the text appears, you can speak again. Double-back-tap to close the microphone and finish any current phrase. The session also closes after two idle minutes. If you moved the cursor or reopened the keyboard during the phrase, tap **စာထည့်ရန်** to insert the pending text. If you use MBoard 0.2.0 or 0.2.1, follow the steps above to start a session in MSpeech and dictate with the keyboard microphone.
 
 ## Support and privacy
 

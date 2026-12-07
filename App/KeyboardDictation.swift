@@ -29,7 +29,7 @@ final class KeyboardDictation: ObservableObject {
     static let shared = KeyboardDictation()
     private var activityUpdates: Task<Void, Never>?
     private var endActivity: (() -> Void)?
-    private var showListening: ((Bool) async -> Void)?
+    private var updateActivity: ((_ listening: Bool, _ alert: Bool, _ changed: Date) async -> Void)?
     @Published private(set) var active = false
     @Published private(set) var starting = false
     @Published private(set) var message: String?
@@ -40,12 +40,15 @@ final class KeyboardDictation: ObservableObject {
     private var previousRecordingHaptics: Bool?
     private var engine: AVAudioEngine?
     private var rate: Double = 0
-    private var capture: SpeechCapture?
+    private(set) var capture: SpeechCapture?
     private var state: DictationBridge.State?
     private var deadline = Date.distantPast
     private var clearErrorAt = Date.distantFuture
     private var timer: Timer?
     private var token: Int32?
+    private var resultObserver: Int32?
+    private var continuationCheck: Task<Void, Never>?
+    private var closingShortcut = false
     private var observers: [NSObjectProtocol] = []
     private var recognition: Task<Void, Never>?
     private var preview: Task<Void, Never>?
@@ -69,6 +72,12 @@ final class KeyboardDictation: ObservableObject {
     @discardableResult
     func startFromShortcut(invoked: Date = Date()) async throws -> Bool {
         guard RecordingSession.shared.phase == .ready else { throw SpeechProblem("MSpeech တွင် အသံသွင်းနေသည်။") }
+        if state?.externalStart != nil {
+            closeShortcut()
+            // Keep the stopping intent alive after releasing the background audio session.
+            await recognition?.value
+            return true
+        }
         if state?.phase == .finishing { return true }
         if state?.phase == .listening { finishPhrase(); return true }
         guard !checkingShortcut, !starting else { throw SpeechProblem("Dictation is starting.") }
@@ -78,6 +87,10 @@ final class KeyboardDictation: ObservableObject {
         guard !starting, RecordingSession.shared.phase == .ready,
               state?.phase != .listening, state?.phase != .finishing else {
             throw SpeechProblem("Finish the current recording first.")
+        }
+        if let pending = bridge.state(), pending.phase == .finished,
+           let id = pending.phrase, bridge.hasResult(id) {
+            throw SpeechProblem("MBoard တွင် “စာထည့်ရန်” ကို နှိပ်ပြီးမှ ထပ်စပါ။")
         }
         guard AVAudioSession.sharedInstance().recordPermission == .granted else {
             throw SpeechProblem("Open MSpeech and allow microphone access first.")
@@ -93,11 +106,11 @@ final class KeyboardDictation: ObservableObject {
                 }
             }
             endActivity = { Task { await activity.end(nil, dismissalPolicy: .immediate) } }
-            showListening = { listening in
+            updateActivity = { listening, notify, changed in
                 let content = ActivityContent(state: VoiceAttributes.ContentState(listening: listening),
-                                              staleDate: Date().addingTimeInterval(125))
-                let alert = listening ? AlertConfiguration(title: "Speak now", body: "MBoard is listening.", sound: .default) : nil
-                await activity.update(content, alertConfiguration: alert)
+                                              staleDate: changed.addingTimeInterval(125))
+                let alert = notify ? AlertConfiguration(title: "Speak now", body: "MBoard is listening.", sound: .default) : nil
+                await activity.update(content, alertConfiguration: alert, timestamp: changed)
             }
         }
         if !active { await start() }
@@ -105,10 +118,23 @@ final class KeyboardDictation: ObservableObject {
             end()
             throw SpeechProblem(message ?? "Open MSpeech to start a microphone session.")
         }
-        listen(SpeechCapture(rate: rate), id: UUID(), externalStart: invoked)
+        listen(SpeechCapture(rate: rate, waitsForSpeech: true), id: UUID(), externalStart: invoked)
         // The audio tap now routes into this phrase. Deliver the cue before the intent returns.
-        await showListening?(true)
+        if capture != nil { await updateActivity?(true, true, Date()) }
         return true
+    }
+
+    private func closeShortcut() {
+        guard !closingShortcut else { return }
+        closingShortcut = true
+        if state?.phase == .finished { state?.shortcutCompleted = true }
+        stopAudio()
+        finishActivity()
+        if capture != nil {
+            finishPhrase()
+        } else if state?.phase != .finishing {
+            end(keepingPhraseStatus: true)
+        }
     }
 
     func start() async {
@@ -176,15 +202,30 @@ final class KeyboardDictation: ObservableObject {
         if notify_register_dispatch(DictationBridge.requests, &observer, .main, { [weak self] _ in
             self?.receive()
         }) == NOTIFY_STATUS_OK { token = observer }
+        if notify_register_dispatch(DictationBridge.updates, &observer, .main, { [weak self] _ in
+            self?.continueAfterInsertion()
+        }) == NOTIFY_STATUS_OK { resultObserver = observer }
         timer = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated {
                 guard let self else { return }
-                if Date() >= self.deadline { self.end(); return }
-                if self.state?.phase == .failed, Date() >= self.clearErrorAt {
+                if Date() >= self.deadline {
+                    if let remaining = self.capture?.remainingPhraseTime, self.state?.externalStart != nil {
+                        if remaining <= 0 {
+                            self.closeShortcut()
+                            return
+                        }
+                        self.deadline = Date().addingTimeInterval(remaining)
+                    } else {
+                        self.end()
+                        return
+                    }
+                }
+                if self.state?.phase == .failed, self.state?.externalStart == nil, Date() >= self.clearErrorAt {
                     self.state?.phase = .ready
                     self.state?.preview = ""
                 }
                 self.receive()
+                self.continueAfterInsertion()
                 self.publish()
             }
         }
@@ -195,6 +236,7 @@ final class KeyboardDictation: ObservableObject {
         guard RecordingSession.shared.phase == .ready, let state, let command = bridge?.command(), command.session == state.session else { return }
         switch command.action {
         case .start:
+            guard state.externalStart == nil else { return }
             guard state.phrase == command.previousPhrase, state.phrase != command.id,
                   state.phase != .listening && state.phase != .finishing, rate > 0 else { return }
             listen(SpeechCapture(rate: rate), id: command.id)
@@ -203,7 +245,42 @@ final class KeyboardDictation: ObservableObject {
         }
     }
 
+    private func continueAfterInsertion() {
+        guard let state, state.externalStart != nil, let id = state.phrase, let bridge,
+              !closingShortcut, !switchingToRecorder, continuationCheck == nil else { return }
+        switch state.phase {
+        case .finished where !bridge.hasResult(id): break
+        case .failed where Date() >= clearErrorAt: break
+        default: return
+        }
+        continuationCheck = Task { [weak self] in
+            // The first check can coincide with the host moving its caret after insertion.
+            for _ in 0..<2 {
+                guard let self, !Task.isCancelled else { return }
+                let next = SpeechCapture(rate: self.rate, waitsForSpeech: true)
+                let invoked = Date()
+                // A retry can confirm a different caret. Buffer only from this check.
+                self.input.route(to: next)
+                let ready = (try? await bridge.keyboardWasReady(at: invoked)) == true
+                guard !Task.isCancelled, self.state?.session == state.session,
+                      self.state?.phrase == id, !self.closingShortcut, !self.switchingToRecorder else { return }
+                if ready {
+                    self.continuationCheck = nil
+                    self.listen(next, id: UUID(), externalStart: invoked)
+                    if next.reachedEndpoint {
+                        self.finishPhrase()
+                    } else if self.capture === next {
+                        await self.updateActivity?(true, false, Date())
+                    }
+                    return
+                }
+            }
+            self?.end()
+        }
+    }
+
     func listen(_ phrase: SpeechCapture, id: UUID, externalStart: Date? = nil) {
+        rate = phrase.rate
         state?.externalStart = externalStart
         if let previous = state?.phrase { bridge?.discard(previous) }
         state?.phrase = id
@@ -230,7 +307,7 @@ final class KeyboardDictation: ObservableObject {
             while !Task.isCancelled {
                 do { try await Task.sleep(nanoseconds: 650_000_000) } catch { return }
                 guard let self, self.capture === phrase else { return }
-                if ContinuousClock.now >= limit { self.finishPhrase(); return }
+                if !phrase.waitsForSpeech && ContinuousClock.now >= limit { self.finishPhrase(); return }
                 guard let snapshot = phrase.nextPreview(),
                       let words = try? await transcriber.syllables(in: snapshot),
                       !Task.isCancelled, self.capture === phrase else { continue }
@@ -249,9 +326,16 @@ final class KeyboardDictation: ObservableObject {
         state?.level = nil
         preview?.cancel()
         preview = nil
-        if let showListening { Task { await showListening(false) } }
-        guard let utterance = capture.finish() else { failPhrase(); return }
+        if let updateActivity, !closingShortcut {
+            let changed = Date()
+            Task { await updateActivity(false, false, changed) }
+        }
+        guard let utterance = capture.finish() else {
+            if closingShortcut { end() } else { failPhrase() }
+            return
+        }
         state?.phase = .finishing
+        deadline = Date().addingTimeInterval(120)
         publish()
         recognition = Task { [weak self, transcriber] in
             do {
@@ -261,7 +345,7 @@ final class KeyboardDictation: ObservableObject {
                 catch { self.failPhrase("MBoard အတွက် စာကို ခေတ္တသိမ်း၍ မရပါ။"); return }
                 self.state?.preview = ""
                 self.state?.phase = .finished
-                if self.switchingToRecorder || self.state?.externalStart != nil {
+                if self.switchingToRecorder || self.closingShortcut {
                     if !self.switchingToRecorder { self.state?.shortcutCompleted = true }
                     self.end(keepingPhraseStatus: true)
                 } else {
@@ -280,7 +364,7 @@ final class KeyboardDictation: ObservableObject {
         deadline = Date().addingTimeInterval(120)
         state?.preview = message
         state?.phase = .failed
-        if state?.externalStart != nil {
+        if state?.externalStart != nil && (closingShortcut || switchingToRecorder) {
             self.message = message
             end(keepingPhraseStatus: true)
         } else {
@@ -340,11 +424,10 @@ final class KeyboardDictation: ObservableObject {
     }
 
     func end(keepingPhraseStatus: Bool = false) {
-        activityUpdates?.cancel()
-        activityUpdates = nil
-        endActivity?()
-        endActivity = nil
-        showListening = nil
+        continuationCheck?.cancel()
+        continuationCheck = nil
+        closingShortcut = false
+        finishActivity()
         activation = nil
         switchingToRecorder = false
         starting = false
@@ -353,15 +436,13 @@ final class KeyboardDictation: ObservableObject {
         timer = nil
         if let token { notify_cancel(token) }
         token = nil
-        observers.forEach(NotificationCenter.default.removeObserver)
-        observers.removeAll()
+        if let resultObserver { notify_cancel(resultObserver) }
+        resultObserver = nil
         preview?.cancel()
         recognition?.cancel()
         input.route(to: nil)
         capture = nil
-        engine?.stop()
-        engine?.inputNode.removeTap(onBus: 0)
-        engine = nil
+        stopAudio()
         meter?.invalidate()
         meter = nil
         if keepingPhraseStatus, let retained = statusAfterRelease(), let bridge {
@@ -373,11 +454,27 @@ final class KeyboardDictation: ObservableObject {
             bridge?.clear()
         }
         state = nil
+    }
+
+    private func stopAudio() {
+        observers.forEach(NotificationCenter.default.removeObserver)
+        observers.removeAll()
+        engine?.stop()
+        engine?.inputNode.removeTap(onBus: 0)
+        engine = nil
         if let previousRecordingHaptics {
             self.previousRecordingHaptics = nil
             let audio = AVAudioSession.sharedInstance()
             try? audio.setAllowHapticsAndSystemSoundsDuringRecording(previousRecordingHaptics)
             try? audio.setActive(false, options: .notifyOthersOnDeactivation)
         }
+    }
+
+    private func finishActivity() {
+        activityUpdates?.cancel()
+        activityUpdates = nil
+        endActivity?()
+        endActivity = nil
+        updateActivity = nil
     }
 }
