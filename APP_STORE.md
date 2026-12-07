@@ -28,7 +28,7 @@ For a second opinion on a phrase, download Nara SAR or Raj-0.6B from the Info sc
 
 ## What’s New in 0.2.1
 
-Once you have transcripts on seven different days, use the calendar to jump to a saved date. Dictation now picks up speech on multichannel microphones, and MBoard can give haptic feedback during a voice session. The Dictate with MBoard shortcut checks that the keyboard is ready before turning on the microphone. On iPhone with iOS 18 or later, open Info for a Burmese guide to setting up Back Tap with MBoard 0.2.1 or later.
+Once you have transcripts on seven different days, use the calendar to jump to a saved date. Dictation now picks up speech on multichannel microphones, and MBoard can give haptic feedback during a voice session. The Dictate with MBoard shortcut checks that the keyboard is ready before turning on the microphone. On iPhone with iOS 18 or later, open Info for a Burmese guide to setting up Back Tap with MBoard 0.2.2 or later. If you use MBoard 0.2.1, start a session in MSpeech and tap the keyboard microphone.
 
 ## Screenshots
 
@@ -53,10 +53,10 @@ Open MSpeech, tap the large microphone, allow microphone access, and say “မ�
 
 Optional keyboard dictation (screenshot 3) uses MBoard 0.2.0 or later. Add MBoard in iOS Keyboard settings and allow Full Access. In MSpeech, tap “MBoard တွင် အသံဖြင့် စာရိုက်ရန်”. In a text field, switch to MBoard, tap its microphone, speak, and pause to insert the text. Background audio keeps the microphone available during this user-started session. Audio between phrases is discarded. Tap “မိုက်ပိတ်ရန်” in the MSpeech banner to turn off the microphone and end the session, or it ends after two idle minutes.
 
-To test the separate Dictate with MBoard shortcut on iOS 18 or later, install MBoard 0.2.1 or later from the App Store, grant MSpeech microphone access and enable Live Activities. Focus a text field with the MBoard typing keyboard visible before triggering the shortcut. If the keyboard cannot confirm the cursor was ready, the microphone stays off. Pause, tap the keyboard waveform, or run the same shortcut again while speaking to finish. The microphone and Live Activity end after one phrase or six seconds without speech. MBoard inserts the phrase at the original cursor. If you move the cursor during dictation, tap “စာထည့်ရန်” to insert the pending text.
+To test the separate Dictate with MBoard shortcut on iOS 18 or later, install MBoard 0.2.2 or later, grant MSpeech microphone access and enable Live Activities. Focus a text field with the MBoard typing keyboard visible before triggering the shortcut. If the keyboard cannot confirm the cursor was ready, the microphone stays off. Pause, tap the keyboard waveform, or run the same shortcut again while speaking to finish. The microphone and Live Activity end after one phrase or six seconds without speech. MBoard inserts the phrase at the original cursor. If you move the cursor during dictation, tap “စာထည့်ရန်” to insert the pending text.
 
 Freococo handles live dictation offline from the first launch. Tap the Info button in the upper right to find Speech models. Download Nara SAR (450 MB) or Raj-0.6B (847 MB) from Hugging Face and turn on Enable model. Return to the recorder, dictate a new phrase, then open its ••• menu and choose the downloaded model. Reopen the menu to switch between saved transcripts. The chosen wording stays selected when you reopen the app. All recognition runs on the device. Model and runtime credits and licenses are available in the app and at https://github.com/eimg/mspeech/blob/main/THIRD_PARTY_NOTICES.md.
 
 ## Companion availability
 
-On December 7, 2026, App Store Connect listed MBoard 0.2.1 as Ready for Sale. This version supports both the keyboard microphone and the Dictate with MBoard shortcut. Standalone MSpeech dictation also works without MBoard.
+On December 7, 2026, App Store Connect listed MBoard 0.2.1 as Ready for Sale. With MSpeech 0.2.1, that keyboard supports sessions started in MSpeech. Before submitting, confirm reviewers can install MBoard 0.2.2 or later for the shortcut test. Standalone MSpeech dictation works without MBoard.

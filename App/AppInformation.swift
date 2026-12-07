@@ -125,7 +125,7 @@ private struct BackTapGuide: View {
     var body: some View {
         List {
             step("အကြိုပြင်ဆင်ခြင်း",
-                 "MSpeech ပင်မစာမျက်နှာရှိ “တို့ပြီး ပြောပါ” ကို နှိပ်၍ အသံဖြင့် စာရေးကြည့်ပါ။ မိုက်ခရိုဖုန်း အသုံးပြုခွင့် တောင်းလျှင် ခွင့်ပြုပေးပါ။ MBoard မရှိသေးပါက ရှေ့စာမျက်နှာရှိ “MBoard ရယူရန်” ကို နှိပ်ပါ။ MBoard ဗားရှင်း 0.2.1 နှင့်အထက် လိုအပ်ပါသည်။ MBoard အတွက် Allow Full Access နှင့် MSpeech အတွက် Live Activities ကို ဖွင့်ထားပါ။")
+                 "MSpeech ပင်မစာမျက်နှာရှိ “တို့ပြီး ပြောပါ” ကို နှိပ်၍ အသံဖြင့် စာရေးကြည့်ပါ။ မိုက်ခရိုဖုန်း အသုံးပြုခွင့် တောင်းလျှင် ခွင့်ပြုပေးပါ။ MBoard မရှိသေးပါက ရှေ့စာမျက်နှာရှိ “MBoard ရယူရန်” ကို နှိပ်ပါ။ Back Tap အတွက် MBoard ဗားရှင်း 0.2.2 နှင့်အထက် လိုအပ်ပါသည်။ MBoard အတွက် Allow Full Access နှင့် MSpeech အတွက် Live Activities ကို ဖွင့်ထားပါ။")
             step("Shortcut ပြင်ဆင်ခြင်း",
                  "Shortcuts အက်ပ်ကို ဖွင့်ပြီး + ကို နှိပ်ပါ။ MSpeech ကို ရှာပြီး Dictate with MBoard ကို ရွေးပါ။ Shortcut ကို Dictate with MBoard ဟု အမည်ပေး၍ သိမ်းပါ။")
             step("အသံဖြင့် အမြန်ရေးရန်",

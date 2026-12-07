@@ -4,7 +4,7 @@ MSpeech turns short Burmese speech into text on your iPhone or iPad, including i
 
 To dictate into MBoard, enable Full Access for the keyboard, start an MBoard session in MSpeech, then return to your text field and tap the keyboard microphone. End the session in MSpeech when finished. This workflow works with MBoard 0.2.0 or later.
 
-In MSpeech 0.2.1, the **Dictate with MBoard** shortcut on iOS 18 or later needs MBoard 0.2.1 and Live Activities enabled. If the shortcut closes without recording, grant microphone access in MSpeech, focus a text field and bring up the MBoard typing keyboard before trying again. Pause or trigger the shortcut again while speaking to finish. If you moved the cursor, tap **စာထည့်ရန်** in MBoard to insert the pending text.
+In MSpeech 0.2.1, the **Dictate with MBoard** shortcut on iOS 18 or later requires MBoard 0.2.2 or later and Live Activities enabled. If Back Tap stopped recording after you updated MSpeech, check your MBoard version. With MBoard 0.2.0 or 0.2.1, start a session in MSpeech and use the keyboard microphone as described above. If the shortcut closes without recording, grant microphone access in MSpeech, focus a text field and bring up the MBoard typing keyboard before trying again. Pause or trigger the shortcut again while speaking to finish. If you moved the cursor, tap **စာထည့်ရန်** in MBoard to insert the pending text.
 
 **Private support** — [eimg@fairwayweb.com](mailto:eimg@fairwayweb.com)
 

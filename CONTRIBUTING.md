@@ -21,6 +21,11 @@ To run the Nara SAR and Raj download and recognition tests, set `TEST_RUNNER_MSP
 
 ## Testing with MBoard
 
-On an iPhone simulator running iOS 18 or later with MBoard installed, MSpeech microphone access granted and Live Activities enabled, set `TEST_RUNNER_MSPEECH_TEST_SHORTCUT=1` for `xcodebuild test`. The test invokes the intent directly. It checks that a missing keyboard shows a brief hint with the microphone off, then simulates a ready keyboard, ends the phrase with a second invocation and checks that another session can start. On a physical iPhone with MBoard 0.2.1, check Double Back Tap from a focused text field, insertion after a pause, and audio playback after the microphone closes.
+On an iPhone simulator running iOS 18 or later with MBoard installed, MSpeech microphone access granted and Live Activities enabled, set `TEST_RUNNER_MSPEECH_TEST_SHORTCUT=1` for `xcodebuild test`. The test invokes the intent directly. It checks that a missing keyboard shows a brief hint with the microphone off, then simulates a ready keyboard, ends the phrase with a second invocation and checks that another session can start.
+
+On a physical iPhone running iOS 18 or later, grant MSpeech microphone access, enable Live Activities, and allow Full Access for MBoard. Assign **Dictate with MBoard** to Double Back Tap. Open a note in Notes and start each shortcut test with the microphone off.
+
+- With MBoard 0.2.1 (build 21), focus the note with the typing keys visible and double-back-tap. The mic should stay off. Start a session in MSpeech, return to Notes, and verify that tapping the keyboard mic still lets you dictate.
+- With MBoard 0.2.2 (build 22), repeat the Back Tap test with the typing keys visible. Speak and pause. Verify insertion at the original cursor and audio playback after the mic closes. Hide the keyboard and double-back-tap again. The mic should stay off.
 
 Keep the mspeech and mboard checkouts side by side. Sign the app and Live Activity extension with the same team as MBoard and provision the dedicated App Group `group.com.eimg.mboard.dictation` for both apps and the keyboard. On a physical iPhone, test starting from a closed app, audio interruptions, locking the device, and insertion in Messages. When the handoff changes, update both user guides and test the corresponding app versions together. [App Store listing and screenshots](APP_STORE.md)

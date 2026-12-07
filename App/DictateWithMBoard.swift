@@ -11,7 +11,7 @@ struct DictateWithMBoard: AudioRecordingIntent, LiveActivityIntent {
     @MainActor func perform() async throws -> some IntentResult {
         let invoked = Date()
         guard MBoardCompanion.supportsDictation else {
-            throw SpeechProblem("MBoard ဗားရှင်း 0.2.1 နှင့်အထက် လိုအပ်ပါသည်။")
+            throw SpeechProblem("ဤ shortcut အတွက် MBoard ဗားရှင်း 0.2.2 နှင့်အထက် လိုအပ်ပါသည်။")
         }
         let keyboard = KeyboardDictation.shared
         guard RecordingSession.shared.phase == .ready, !keyboard.starting else {
