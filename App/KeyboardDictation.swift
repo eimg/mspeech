@@ -29,7 +29,7 @@ final class KeyboardDictation: ObservableObject {
     static let shared = KeyboardDictation()
     private var activityUpdates: Task<Void, Never>?
     private var endActivity: (() -> Void)?
-    private var showListening: ((Bool) -> Void)?
+    private var showListening: ((Bool) async -> Void)?
     @Published private(set) var active = false
     @Published private(set) var starting = false
     @Published private(set) var message: String?
@@ -83,7 +83,8 @@ final class KeyboardDictation: ObservableObject {
             throw SpeechProblem("Open MSpeech and allow microphone access first.")
         }
         if endActivity == nil {
-            let content = ActivityContent(state: VoiceAttributes.ContentState(listening: true), staleDate: Date().addingTimeInterval(125))
+            let content = ActivityContent(state: VoiceAttributes.ContentState(listening: false, startingMicrophone: true),
+                                          staleDate: Date().addingTimeInterval(125))
             let activity = try Activity.request(attributes: VoiceAttributes(), content: content)
             activityUpdates = Task { [weak self] in
                 for await status in activity.activityStateUpdates {
@@ -93,7 +94,10 @@ final class KeyboardDictation: ObservableObject {
             }
             endActivity = { Task { await activity.end(nil, dismissalPolicy: .immediate) } }
             showListening = { listening in
-                Task { await activity.update(ActivityContent(state: .init(listening: listening), staleDate: Date().addingTimeInterval(125))) }
+                let content = ActivityContent(state: VoiceAttributes.ContentState(listening: listening),
+                                              staleDate: Date().addingTimeInterval(125))
+                let alert = listening ? AlertConfiguration(title: "Speak now", body: "MBoard is listening.", sound: .default) : nil
+                await activity.update(content, alertConfiguration: alert)
             }
         }
         if !active { await start() }
@@ -102,6 +106,8 @@ final class KeyboardDictation: ObservableObject {
             throw SpeechProblem(message ?? "Open MSpeech to start a microphone session.")
         }
         listen(SpeechCapture(rate: rate), id: UUID(), externalStart: invoked)
+        // The audio tap now routes into this phrase. Deliver the cue before the intent returns.
+        await showListening?(true)
         return true
     }
 
@@ -199,7 +205,6 @@ final class KeyboardDictation: ObservableObject {
 
     func listen(_ phrase: SpeechCapture, id: UUID, externalStart: Date? = nil) {
         state?.externalStart = externalStart
-        showListening?(true)
         if let previous = state?.phrase { bridge?.discard(previous) }
         state?.phrase = id
         state?.preview = ""
@@ -244,7 +249,7 @@ final class KeyboardDictation: ObservableObject {
         state?.level = nil
         preview?.cancel()
         preview = nil
-        showListening?(false)
+        if let showListening { Task { await showListening(false) } }
         guard let utterance = capture.finish() else { failPhrase(); return }
         state?.phase = .finishing
         publish()

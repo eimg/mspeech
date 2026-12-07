@@ -129,7 +129,7 @@ private struct BackTapGuide: View {
             step("Shortcut ပြင်ဆင်ခြင်း",
                  "Shortcuts အက်ပ်ကို ဖွင့်ပြီး + ကို နှိပ်ပါ။ MSpeech ကို ရှာပြီး Dictate with MBoard ကို ရွေးပါ။ Shortcut ကို Dictate with MBoard ဟု အမည်ပေး၍ သိမ်းပါ။")
             step("အသံဖြင့် အမြန်ရေးရန်",
-                 "Settings → Accessibility → Touch → Back Tap သို့ သွားပါ။ Double Tap ကို နှိပ်ပြီး Shortcuts ထဲမှ Dictate with MBoard ကို ရွေးပါ။ စာရေးမည့်နေရာတွင် MBoard ကီးဘုတ်ကို ဖွင့်ထားပြီး iPhone ၏ ကျောဘက်ကို နှစ်ချက်တို့၍ ပြောပါ။ ခဏရပ်လိုက်လျှင် ပြောထားသည့်စာကို ထည့်ပေးပါမည်။")
+                 "Settings → Accessibility → Touch → Back Tap သို့ သွားပါ။ Double Tap ကို နှိပ်ပြီး Shortcuts ထဲမှ Dictate with MBoard ကို ရွေးပါ။ စာရေးမည့်နေရာတွင် MBoard ကီးဘုတ်ကို ဖွင့်ထားပြီး iPhone ၏ ကျောဘက်ကို နှစ်ချက်တို့ပါ။ ဖုန်းတုန်သည့်အခါ သို့မဟုတ် MBoard ကီးဘုတ်တွင် “နားထောင်နေသည်…” ဟု ပေါ်လာသည့်အခါ စပြောပါ။ ခဏရပ်လိုက်လျှင် ပြောထားသည့်စာကို ထည့်ပေးပါမည်။")
         }
         .navigationTitle(Self.title)
         .navigationBarTitleDisplayMode(.inline)

@@ -107,6 +107,8 @@ final class SpeechTests: XCTestCase {
         XCTAssertEqual(listening.phase, .listening)
         XCTAssertNotNil(listening.externalStart)
         let activity = try XCTUnwrap(Activity<VoiceAttributes>.activities.first)
+        XCTAssertTrue(activity.content.state.listening)
+        XCTAssertNotEqual(activity.content.state.startingMicrophone, true)
         _ = try await DictateWithMBoard().perform()
         let deadline = ContinuousClock.now.advanced(by: .seconds(10))
         while (keyboard.active || activity.activityState == .active) && ContinuousClock.now < deadline {
