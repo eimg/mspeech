@@ -42,6 +42,7 @@ private struct DictationView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.timeZone) private var timeZone
     @Environment(\.displayScale) private var displayScale
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var showingInformation = false
     @State private var calendarStart: HistoryDatePicker.Start?
     @State private var pendingTranscript: UUID?
@@ -156,42 +157,59 @@ private struct DictationView: View {
     }
 
     private var keyboardSessionBanner: some View {
-        HStack(alignment: .top, spacing: 10) {
-            Image(systemName: "mic.fill")
-                .font(.body.weight(.semibold)).foregroundStyle(blue)
-                .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 4) {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("MBoard အတွက် မိုက်ခရိုဖုန်း ဖွင့်ထားသည်")
-                        .font(.subheadline.weight(.semibold))
-                        .lineSpacing(bannerTitleLeading)
-                        .padding(.vertical, bannerTitleLeading / 2)
-                    Text("စာရိုက်နေရာသို့ ပြန်သွားပြီး MBoard မိုက်ခရိုဖုန်းကို နှိပ်ပါ။")
-                        .font(.footnote).foregroundStyle(.secondary)
-                        .lineSpacing(bannerInstructionLeading)
-                        .padding(.vertical, bannerInstructionLeading / 2)
+        VStack(alignment: .leading, spacing: 12) {
+            if dynamicTypeSize.isAccessibilitySize {
+                VStack(alignment: .leading, spacing: 8) {
+                    bannerIcon
+                    bannerCopy
                 }
-                .fixedSize(horizontal: false, vertical: true)
-                .accessibilityElement(children: .combine)
-
-                Button { keyboard.end() } label: {
-                    Label("မိုက်ပိတ်ရန်", systemImage: "mic.slash.fill")
-                        .font(.subheadline.weight(.semibold))
-                        .fixedSize(horizontal: false, vertical: true)
-                        .padding(.horizontal, 10)
-                        .frame(minHeight: 44)
-                        .background(blue.opacity(0.10), in: Capsule())
-                        .contentShape(Capsule())
+                .frame(maxWidth: .infinity, alignment: .leading)
+            } else {
+                HStack(alignment: .top, spacing: 12) {
+                    bannerIcon
+                    bannerCopy
                 }
-                .buttonStyle(.plain).foregroundStyle(blue)
-                .accessibilityHint("MBoard တွင် အသံဖြင့် စာရိုက်ခြင်းကို ရပ်ပါမည်။")
-                .accessibilityIdentifier("endKeyboardSession")
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
+
+            Button { keyboard.end() } label: {
+                Label("မိုက်ပိတ်ရန်", systemImage: "mic.slash.fill")
+                    .font(.subheadline.weight(.semibold))
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.bordered)
+            .buttonBorderShape(.capsule)
+            .controlSize(.large)
+            .accessibilityHint("MBoard တွင် အသံဖြင့် စာရိုက်ခြင်းကို ရပ်ပါမည်။")
+            .accessibilityIdentifier("endKeyboardSession")
         }
-        .padding(.horizontal, 14).padding(.vertical, 10)
-        .background(blue.opacity(0.10), in: RoundedRectangle(cornerRadius: 14))
-        .overlay { RoundedRectangle(cornerRadius: 14).strokeBorder(blue.opacity(0.25)) }
+        .padding(16)
+        .background(Color(uiColor: .secondarySystemBackground),
+                    in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+    }
+
+    private var bannerIcon: some View {
+        Image(systemName: "mic.circle.fill")
+            .symbolRenderingMode(.hierarchical)
+            .font(.title2)
+            .foregroundStyle(.tint)
+            .accessibilityHidden(true)
+    }
+
+    private var bannerCopy: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text("MBoard အတွက် မိုက်ခရိုဖုန်း ဖွင့်ထားသည်")
+                .font(.subheadline.weight(.semibold))
+                .lineSpacing(bannerTitleLeading)
+                .padding(.vertical, bannerTitleLeading / 2)
+            Text("စာရိုက်နေရာသို့ ပြန်သွားပြီး MBoard မိုက်ခရိုဖုန်းကို နှိပ်ပါ။")
+                .font(.footnote).foregroundStyle(.secondary)
+                .lineSpacing(bannerInstructionLeading)
+                .padding(.vertical, bannerInstructionLeading / 2)
+        }
+        .fixedSize(horizontal: false, vertical: true)
+        .accessibilityElement(children: .combine)
     }
 
     @ViewBuilder private func dictationControl(compact: Bool) -> some View {
