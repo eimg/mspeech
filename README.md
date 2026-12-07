@@ -6,7 +6,7 @@ MSpeech turns spoken Burmese (မြန်မာ) into text on your iPhone or iP
 
 Requires iOS or iPadOS 16 or later. You can use MSpeech on its own or dictate directly into a text field with its companion keyboard, [MBoard](https://github.com/eimg/mboard).
 
-MSpeech 0.1.1 has been submitted for App Review. This guide covers the 0.2 development version (build 3).
+The current App Store release is MSpeech 0.2 (build 3). This guide covers the 0.2.1 release candidate (build 4).
 
 <p>
   <a href="AppStore/Screenshots/iPhone/02-dark.png"><img src="AppStore/Screenshots/iPhone/02-dark.png" width="30%" alt="MSpeech recorder in dark mode on iPhone"></a>

@@ -87,7 +87,7 @@ final class DictationTests: XCTestCase {
         XCTAssertTrue(app.textViews["document-Model-LICENSE"].waitForExistence(timeout: 5))
     }
 
-    #if targetEnvironment(simulator)
+    #if DEBUG && targetEnvironment(simulator)
     // The debug simulator app stores this fixture in its own temporary directory.
     private func launchCalendarHistory(days: Int) throws -> XCUIApplication {
         let calendar = Calendar(identifier: .gregorian)
@@ -146,18 +146,21 @@ final class DictationTests: XCTestCase {
         button.tap()
         XCTAssertTrue(app.buttons[id].isHittable, "Calendar should reopen on the visible month.")
     }
+    #endif
 
+    #if targetEnvironment(simulator)
     func testCancelRajDownloadRestoresDownloadButton() throws {
         let app = XCUIApplication()
         app.launch()
         app.buttons["appInformation"].tap()
         let download = app.buttons["download-Raj"]
         let cancel = app.buttons["cancel-Raj"]
+        try XCTSkipUnless(download.exists || cancel.exists, "Requires an uninstalled model or pending download")
         if download.exists { download.tap() }
-        try XCTSkipUnless(cancel.waitForExistence(timeout: 4), "Requires an uninstalled model or pending download")
+        XCTAssertTrue(cancel.waitForExistence(timeout: 4))
         cancel.tap()
         XCTAssertTrue(download.waitForExistence(timeout: 5))
-        XCTAssertFalse(app.switches["Enable model"].exists)
+        XCTAssertFalse(cancel.exists)
     }
     #endif
 
