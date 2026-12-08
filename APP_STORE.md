@@ -67,7 +67,7 @@ Freococo handles live dictation offline from the first launch. Open Menu → Spe
 
 App Store Connect showed MSpeech 0.2.2 (5) and MBoard 0.2.2 (22) as Ready for Distribution on December 8, 2026. Reviewers can use MBoard 0.2.2 for the shortcut; full microphone-startup reservation protection requires the matching 0.3.0 pair. Standalone MSpeech dictation works without MBoard. Submit each build with its own notes and do not describe MBoard’s direct capture as an MSpeech feature.
 
-The 0.3.0 draft stages the description, What’s New, review notes and refreshed screenshot sets. Build 0.3.0 (6) is uploaded; select it once Apple finishes processing. Recheck Data Not Collected, export compliance, current age-rating questions and reviewer contact details in App Store Connect. The upload and draft preparation do not submit the app for review.
+The 0.3.0 draft stages the description, What’s New, review notes and refreshed screenshot sets. Build 0.3.0 (6) is uploaded, processed as VALID and selected in the unsubmitted draft. Recheck Data Not Collected, export compliance, current age-rating questions and reviewer contact details in App Store Connect. The upload and draft preparation do not submit the app for review.
 
 ## Preparation review — December 8, 2026
 
