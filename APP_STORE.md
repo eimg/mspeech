@@ -53,15 +53,13 @@ For this version, the App Privacy answer is **Data Not Collected**. The app uses
 
 ## App Review notes for 0.3.0
 
-MSpeech is a free dictation tool for Burmese speakers who want to write messages or notes by voice, including without internet access. Features are the same in every region. There are no accounts, purchases, or public posts.
+MSpeech is a free, offline Burmese dictation app. There are no accounts, purchases, or public posts, and features are identical in all regions.
 
-Open MSpeech, tap the large microphone, allow microphone access, and say “မင်္ဂလာပါ” (mingalaba, “hello”). Pause for two seconds. The transcript appears in history. Tap its copy icon to paste it elsewhere. No sample file or companion app is needed.
+Standalone dictation: Open MSpeech, tap the microphone, grant Microphone permission, and say “မင်္ဂလာပါ” (mingalaba, “hello”). Pause for two seconds to transcribe and save to history, then tap Copy to paste elsewhere. No companion app is needed.
 
-Optional companion keyboard dictation uses Dictate with MBoard on iOS 18 or later with MBoard 0.2.2 or later. Add MBoard in iOS Keyboard settings and allow Full Access. The current source has no in-app session-start button. Background audio keeps the microphone available during a user-started shortcut session. Audio between phrases is discarded. Stop the session from MSpeech’s banner or trigger the shortcut again; it also ends after two idle minutes.
+Optional speech models: Freococo works offline on first launch. Open Menu → Speech Models to download Nara SAR (450 MB) or Raj-0.6B (847 MB) from Hugging Face and enable it. Dictate a phrase, open its ••• menu, and select the model to compare transcripts locally on device. Licenses are in the app and at https://github.com/eimg/mspeech/blob/main/THIRD_PARTY_NOTICES.md.
 
-To test the separate Dictate with MBoard shortcut on iOS 18 or later, install MBoard 0.2.2 or later, grant MSpeech microphone access and enable Live Activities. Focus a text field with the MBoard typing keyboard visible before triggering the shortcut. If the keyboard cannot confirm the cursor was ready, the microphone stays off. Pause to insert a phrase, then speak again after the text appears. Run the shortcut again to close the microphone and Live Activity. The session also ends after two idle minutes. MBoard inserts the phrase at the original cursor. If you move the cursor during dictation, tap “စာထည့်ရန်” to insert the pending text.
-
-Freococo handles live dictation offline from the first launch. Open Menu → Speech Models. Download Nara SAR (450 MB) or Raj-0.6B (847 MB) from Hugging Face and turn on Enable model. Return to the recorder, dictate a new phrase, then open its ••• menu and choose the downloaded model. Reopen the menu to switch between saved transcripts. The chosen wording stays selected when you reopen the app. All recognition runs on the device. Model and runtime credits and licenses are available in the app and at https://github.com/eimg/mspeech/blob/main/THIRD_PARTY_NOTICES.md.
+Optional MBoard companion (iOS 18+): Install MBoard (0.2.2+), enable Allow Full Access, grant MSpeech Microphone permission, and enable Live Activities. With MBoard visible in a focused text field, trigger the “Dictate with MBoard” shortcut. Background audio keeps the mic active during the user-started session (audio between phrases is discarded). Pause to insert each phrase; run the shortcut again or tap Stop in MSpeech’s banner to end (also ends after 2 idle minutes).
 
 ## Companion availability and review preparation
 
