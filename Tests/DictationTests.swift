@@ -1,6 +1,43 @@
 import XCTest
 
 final class DictationTests: XCTestCase {
+    /// Opt-in asset capture; simulator appearance and status bar are set by the caller.
+    func testCaptureAppStoreScreenshots() throws {
+        let appearance = ProcessInfo.processInfo.environment["MSPEECH_STORE_APPEARANCE"]
+        try XCTSkipUnless(appearance == "light" || appearance == "dark", "App Store asset capture only")
+        let app = XCUIApplication()
+        let date = ISO8601DateFormatter().date(from: "2026-12-08T03:10:00Z")!
+        let phrases = [
+            "ဒီနေ့ စာကြည့်တိုက်မှာ စာအုပ်အသစ်တစ်အုပ် ဖတ်ခဲ့တယ်။",
+            "မနက်ဖြန် မနက်ကိုးနာရီမှာ တွေ့ကြမယ်။",
+            "ဈေးသွားရင် သစ်သီးနဲ့ ဟင်းသီးဟင်းရွက် ဝယ်ခဲ့ပါ။",
+            "မင်္ဂလာပါ။ ဒီနေ့ နေကောင်းလား။"
+        ]
+        let entries: [[String: Any]] = phrases.enumerated().map { index, text in
+            ["id": UUID().uuidString, "text": text,
+             "created": date.addingTimeInterval(-Double(index) * 86_400).timeIntervalSinceReferenceDate]
+        }
+        app.launchEnvironment["MSPEECH_UI_TEST_TRANSCRIPTS"] = String(
+            decoding: try JSONSerialization.data(withJSONObject: entries), as: UTF8.self)
+        app.launch()
+        XCTAssertTrue(app.buttons["appMenu"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts[phrases[0]].exists)
+        func capture(_ name: String) {
+            let attachment = XCTAttachment(screenshot: app.screenshot())
+            attachment.name = name
+            attachment.lifetime = .keepAlways
+            add(attachment)
+        }
+        capture(appearance == "dark" ? "02-dark" : "01-light")
+        if appearance == "light" {
+            app.buttons["appMenu"].tap()
+            app.buttons["speechModels"].tap()
+            XCTAssertTrue(app.navigationBars["Speech Models"].waitForExistence(timeout: 5))
+            XCTAssertTrue(app.buttons["download-Raj"].isHittable)
+            capture("03-speech-models")
+        }
+    }
+
     func testBackTapGuideAtAccessibilityTextSize() throws {
         guard #available(iOS 18, *), UIDevice.current.userInterfaceIdiom == .phone else {
             throw XCTSkip("Back Tap dictation requires an iPhone with iOS 18 or later.")

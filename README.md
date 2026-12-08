@@ -6,12 +6,12 @@ MSpeech turns spoken Burmese (မြန်မာ) into text on your iPhone or iP
 
 Requires iOS or iPadOS 16 or later. You can use MSpeech on its own or dictate directly into a text field with its companion keyboard, [MBoard](https://github.com/eimg/mboard).
 
-The current App Store release is MSpeech 0.2 (build 3). This guide covers the 0.2.2 release candidate (build 5) and current source changes to the menu and MBoard workflow. MBoard’s embedded keyboard dictation is an unreleased source feature; its shortcut integration remains available with MBoard 0.2.2 or later.
+The current App Store release is MSpeech 0.2.2 (build 5). This guide covers MSpeech 0.3.0 (build 6), prepared for submission alongside MBoard 0.3.0. MBoard’s embedded keyboard dictation is new in that release; its shortcut integration remains available with MBoard 0.2.2 or later.
 
 <p>
   <a href="AppStore/Screenshots/iPhone/02-dark.png"><img src="AppStore/Screenshots/iPhone/02-dark.png" width="30%" alt="MSpeech recorder in dark mode on iPhone"></a>
   <a href="AppStore/Screenshots/iPhone/01-light.png"><img src="AppStore/Screenshots/iPhone/01-light.png" width="30%" alt="Burmese transcript history in light mode on iPhone"></a>
-  <a href="AppStore/Screenshots/iPhone/03-mboard-enabled.png"><img src="AppStore/Screenshots/iPhone/03-mboard-enabled.png" width="30%" alt="MBoard dictation enabled in MSpeech on iPhone"></a>
+  <a href="AppStore/Screenshots/iPhone/03-speech-models.png"><img src="AppStore/Screenshots/iPhone/03-speech-models.png" width="30%" alt="Optional offline speech models in MSpeech on iPhone"></a>
 </p>
 
 <details>
@@ -20,7 +20,7 @@ The current App Store release is MSpeech 0.2 (build 3). This guide covers the 0.
 <p>
   <a href="AppStore/Screenshots/iPad/02-dark.png"><img src="AppStore/Screenshots/iPad/02-dark.png" width="31%" alt="MSpeech recorder in dark mode on iPad"></a>
   <a href="AppStore/Screenshots/iPad/01-light.png"><img src="AppStore/Screenshots/iPad/01-light.png" width="31%" alt="Burmese transcript history in light mode on iPad"></a>
-  <a href="AppStore/Screenshots/iPad/03-mboard-enabled.png"><img src="AppStore/Screenshots/iPad/03-mboard-enabled.png" width="31%" alt="MBoard dictation enabled in MSpeech on iPad"></a>
+  <a href="AppStore/Screenshots/iPad/03-speech-models.png"><img src="AppStore/Screenshots/iPad/03-speech-models.png" width="31%" alt="Optional offline speech models in MSpeech on iPad"></a>
 </p>
 </details>
 
