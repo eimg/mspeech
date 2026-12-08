@@ -6,7 +6,7 @@ MSpeech turns spoken Burmese (မြန်မာ) into text on your iPhone or iP
 
 Requires iOS or iPadOS 16 or later. You can use MSpeech on its own or dictate directly into a text field with its companion keyboard, [MBoard](https://github.com/eimg/mboard).
 
-The current App Store release is MSpeech 0.2 (build 3). This guide covers the 0.2.2 release candidate (build 5).
+The current App Store release is MSpeech 0.2 (build 3). This guide covers the 0.2.2 release candidate (build 5) and current source changes to the menu and MBoard workflow. MBoard’s embedded keyboard dictation is an unreleased source feature; its shortcut integration remains available with MBoard 0.2.2 or later.
 
 <p>
   <a href="AppStore/Screenshots/iPhone/02-dark.png"><img src="AppStore/Screenshots/iPhone/02-dark.png" width="30%" alt="MSpeech recorder in dark mode on iPhone"></a>
@@ -30,21 +30,24 @@ The current App Store release is MSpeech 0.2 (build 3). This guide covers the 0.
 2. Speak in Burmese. Text appears as you talk. Pause for about two seconds or tap the waveform to finish.
 3. MSpeech saves the Freococo transcript in your history. Tap Copy to use it elsewhere.
 
-Open **Info → Speech models** to download and enable **Nara SAR** (449.8 MB) or **Raj-0.6B** (847.4 MB). After a new standalone dictation, open the latest transcript’s **•••** menu and choose an enabled model to run. Reopen the menu to run another model or switch between saved versions. MSpeech remembers your choice for each phrase. Copy uses the text on screen. If an optional model is enabled when you finish, MSpeech keeps that phrase’s audio in memory until you start another standalone recording, delete the phrase, disable all optional models, or exit the app. MBoard uses Freococo.
+Open **Menu → Speech Models** to download and enable **Nara SAR** (449.8 MB) or **Raj-0.6B** (847.4 MB). After a new standalone dictation, open the latest transcript’s **•••** menu and choose an enabled model to run. Reopen the menu to run another model or switch between saved versions. MSpeech remembers your choice for each phrase. Copy uses the text on screen. If an optional model is enabled when you finish, MSpeech keeps that phrase’s audio in memory until you start another standalone recording, delete the phrase, disable all optional models, or exit the app. MBoard uses Freococo.
 
-You can record up to 20 seconds at a time. Your latest phrase appears first, with earlier phrases grouped by day. Once you have transcripts on seven different days, tap the calendar beside Info and choose a dotted date to jump to its first transcript. Open a phrase’s menu to delete it. To delete everything, open **Info → Clear History** and confirm.
+You can record up to 20 seconds at a time. Your latest phrase appears first, with earlier phrases grouped by day. Once you have transcripts on seven different days, tap the calendar beside the menu and choose a dotted date to jump to its first transcript. Open a phrase’s menu to delete it. To delete everything, open **Menu → Clear History** and confirm.
 
 ## Voice typing with MBoard
 
-With MBoard 0.2.0 or later, you can speak directly into a message or note. If MSpeech shows **MBoard ရယူရန်** below the recorder, tap it to open MBoard’s App Store page. With MBoard 0.1.5, use Copy and Paste to move a phrase from MSpeech into your message.
+The current MBoard source includes its own embedded Burmese recognizer. For quick dictation, enable **ကီးဘုတ်တွင် အသံဖြင့် စာရေးရန်** in the MBoard app, grant **MBoard** Microphone permission, enable its **Allow Full Access**, then tap the keyboard microphone. This workflow needs no MSpeech installation or model download. See [direct keyboard dictation](https://github.com/eimg/mboard#dictate-directly-in-the-keyboard).
 
-1. In **Settings → General → Keyboard → Keyboards**, add **MBoard**, then open its entry and turn on **Allow Full Access**.
-2. In MSpeech, tap **MBoard တွင် အသံဖြင့် စာရိုက်ရန်** below the recorder.
-3. Return to your text field, select **MBoard** with the globe key, and tap the keyboard microphone. Speak, then pause to insert the phrase.
+MSpeech’s **Dictate with MBoard** shortcut provides continuous dictation using **MSpeech’s** Microphone permission and bundled Freococo model. Existing shortcuts keep working. Open **Menu → App Information → MBoard တွင် အသုံးပြုရန်** for the in-app guide.
 
-Keyboard phrases stay out of MSpeech history. Tap **မိုက်ပိတ်ရန်** in the MSpeech banner to turn off the microphone. The session also ends after two idle minutes. [MBoard keyboard guide](https://github.com/eimg/mboard#enable-mboard)
+1. Allow microphone access in MSpeech, enable Live Activities, and enable **Allow Full Access** for MBoard. Back Tap requires an iPhone running iOS 18 or later and MBoard 0.2.2 or later.
+2. In Shortcuts, add **MSpeech → Dictate with MBoard**. Assign it under **Settings → Accessibility → Touch → Back Tap → Double Tap**.
+3. Open MBoard in your text field and double-back-tap. Speak when the keyboard shows **နားထောင်နေသည်…**. Pause to insert each phrase, then continue speaking.
+4. Double-back-tap again to finish and close the microphone. The session also closes after two idle minutes. You can also stop an active shortcut session from MSpeech’s banner.
 
-In MSpeech 0.2.2, **Dictate with MBoard** starts a dictation session and requires iOS 18 or later and MBoard 0.2.2 or later. Allow microphone access in MSpeech first and turn on Live Activities. With the shortcut assigned to Double Back Tap, focus a text field with the MBoard typing keyboard visible, then double-back-tap. Start speaking when you feel the ready vibration or when MBoard shows **နားထောင်နေသည်…** on the keyboard. If MBoard cannot confirm the cursor was ready at the time of the press, the shortcut indicator may appear briefly, then close. The microphone stays off. Pause to insert each phrase at its original cursor. When the text appears, you can speak again. Double-back-tap to close the microphone and finish any current phrase. The session also closes after two idle minutes. If you moved the cursor or reopened the keyboard during the phrase, tap **စာထည့်ရန်** to insert the pending text. If you use MBoard 0.2.0 or 0.2.1, follow the steps above to start a session in MSpeech and dictate with the keyboard microphone.
+Finish any recording in MBoard before starting Back Tap. If the keyboard cannot confirm an eligible cursor, or its built-in recognizer is busy, the shortcut keeps MSpeech’s microphone off. While a companion session or unclaimed transcript exists, MBoard’s microphone controls that workflow. If you typed, moved the cursor or reopened the keyboard, tap **စာထည့်ရန်** to insert the pending phrase at an eligible cursor with no selection. Keyboard phrases stay out of MSpeech history.
+
+Earlier MSpeech builds also offer **MBoard တွင် အသံဖြင့် စာရိုက်ရန်** to start a session in the app with MBoard 0.2.0 or later. The current source uses the shortcut for companion sessions. [MBoard companion guide](https://github.com/eimg/mboard#companion-dictation-with-mspeech)
 
 ## Support and privacy
 

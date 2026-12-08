@@ -2,7 +2,7 @@
 
 ## Build and test
 
-To verify both MBoard buttons, run the MSpeech UI tests on a simulator without MBoard using `TEST_RUNNER_MSPEECH_EXPECT_MBOARD=absent` in the environment of `xcodebuild test`. Install a compatible MBoard on the same simulator and rerun with `TEST_RUNNER_MSPEECH_EXPECT_MBOARD=installed`. The main screen should switch from the download link to dictation. The Info screen offers the download link in both cases.
+Run the MSpeech UI tests with and without MBoard installed. The home screen offers the standalone recorder and a menu with Speech Models, App Information and Clear History. Clearing history requires confirmation. App Information opens the “MBoard တွင် အသုံးပြုရန်” guide, which groups the MBoard download link separately from the dictation instructions. Back Tap instructions appear on compatible iPhones. During a shortcut session, the home screen shows a session banner with a Stop control.
 
 Keep the build number fixed during local development. Assign a new build number when preparing the next upload to App Store Connect.
 
@@ -25,7 +25,13 @@ On an iPhone simulator running iOS 18 or later with MBoard installed, MSpeech mi
 
 On a physical iPhone running iOS 18 or later, grant MSpeech microphone access, enable Live Activities, and allow Full Access for MBoard. Assign **Dictate with MBoard** to Double Back Tap. Open a note in Notes and start each shortcut test with the microphone off.
 
-- With MBoard 0.2.1 (build 21), focus the note with the typing keys visible and double-back-tap. The mic should stay off. Start a session in MSpeech, return to Notes, and verify that tapping the keyboard mic still lets you dictate.
-- With MBoard 0.2.2 (build 22), repeat the Back Tap test with the typing keys visible. Speak and pause twice. Verify that both phrases appear at the cursor in order. Double-back-tap to close the mic and verify audio playback resumes. Hide the keyboard and double-back-tap again. The mic should stay off.
+- With MBoard 0.2.2 or later, speak and pause twice. Verify that both phrases appear in order. Double-back-tap to close the mic and verify audio playback resumes. Hide the keyboard and try again. The mic should stay off.
+- With the updated MBoard, start local dictation and trigger Back Tap during startup, recording and transcription. The local phrase should finish without MSpeech opening its microphone. With a shortcut session active, the keyboard mic should control that session. Test near-simultaneous taps and failed startup as well.
+
+### Microphone ownership and reservations
+
+MSpeech’s initial `shortcut-check` can include an optional `reservationExpires` date, five seconds after the request. The current MBoard source keeps its idle/caret/permission guards, calls `confirmShortcut(readySince:reservingMicrophone: true)`, and checks `shortcutReservation()` before accepting a local mic tap. Confirmation writes a request-specific reservation before the existing UUID acknowledgment. While reserved, show the starting state. A published MSpeech session then owns the toolbar. Release or expiry returns it to the normal state.
+
+MSpeech validates a granted reservation immediately before activating audio and releases it after publishing the session or on failure/cancellation. Existing MBoard versions can still return the original acknowledgment. Full startup overlap protection requires the matching MBoard integration; older released keyboards only provide the legacy readiness check. Keep MSpeech’s `App/DictationBridge.swift` and MBoard’s `Core/DictationBridge.swift` protocol behavior synchronized. Run MBoard’s `testShortcutReservationBlocksLocalStartAndRecovers` with the simulator App Group paths documented in its contributing guide, alongside MSpeech’s reservation and shortcut tests. MBoard’s built-in recognition uses its own bundled quantized model and its own microphone permission; MSpeech’s optional Nara and Raj models do not participate in keyboard dictation.
 
 Keep the mspeech and mboard checkouts side by side. Sign the app and Live Activity extension with the same team as MBoard and provision the dedicated App Group `group.com.eimg.mboard.dictation` for both apps and the keyboard. On a physical iPhone, test starting from a closed app, audio interruptions, locking the device, and insertion in Messages. When the handoff changes, update both user guides and test the corresponding app versions together. [App Store listing and screenshots](APP_STORE.md)
