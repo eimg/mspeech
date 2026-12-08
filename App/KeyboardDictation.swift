@@ -57,6 +57,7 @@ final class KeyboardDictation: ObservableObject {
     private var activation: UUID?
     private var switchingToRecorder = false
     private var checkingShortcut = false
+    private var shortcutReservation: DictationBridge.ShortcutReservation?
 
     init(bridge: DictationBridge? = .shared, transcriber: Transcriber = .shared) {
         self.bridge = bridge
@@ -83,7 +84,13 @@ final class KeyboardDictation: ObservableObject {
         guard !checkingShortcut, !starting else { throw SpeechProblem("Dictation is starting.") }
         checkingShortcut = true
         defer { checkingShortcut = false }
-        guard let bridge, try await bridge.keyboardWasReady(at: invoked) else { return false }
+        guard let bridge, try await bridge.keyboardWasReady(at: invoked, reservingMicrophone: true) else { return false }
+        shortcutReservation = bridge.shortcutReservation()
+        defer {
+            if let reservation = shortcutReservation { bridge.releaseShortcutReservation(reservation) }
+            shortcutReservation = nil
+        }
+        try Task.checkCancellation()
         guard !starting, RecordingSession.shared.phase == .ready,
               state?.phase != .listening, state?.phase != .finishing else {
             throw SpeechProblem("Finish the current recording first.")
@@ -151,6 +158,11 @@ final class KeyboardDictation: ObservableObject {
         }
         guard activation == attempt else { return }
         guard allowed else { message = "Settings တွင် MSpeech အတွက် မိုက်ခရိုဖုန်း သုံးခွင့်ပေးပါ။"; return }
+        guard !Task.isCancelled else { return }
+        if let reservation = shortcutReservation, bridge.shortcutReservation() != reservation {
+            message = "MBoard ကီးဘုတ်တွင် ပြန်စမ်းပါ။"
+            return
+        }
         do {
             try bridge.prepare()
             try audio.setCategory(.playAndRecord, mode: .measurement, options: [.mixWithOthers])
@@ -443,6 +455,8 @@ final class KeyboardDictation: ObservableObject {
         input.route(to: nil)
         capture = nil
         stopAudio()
+        if let reservation = shortcutReservation { bridge?.releaseShortcutReservation(reservation) }
+        shortcutReservation = nil
         meter?.invalidate()
         meter = nil
         if keepingPhraseStatus, let retained = statusAfterRelease(), let bridge {

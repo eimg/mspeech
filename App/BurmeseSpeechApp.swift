@@ -44,10 +44,12 @@ private struct DictationView: View {
     @Environment(\.displayScale) private var displayScale
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var showingInformation = false
+    @State private var showingModels = false
+    @State private var confirmingClear = false
+    @State private var clearFailed = false
     @State private var calendarStart: HistoryDatePicker.Start?
     @State private var pendingTranscript: UUID?
     @State private var visibleHistory = HistoryViewport()
-    @State private var mboardAvailable = false
     @ScaledMetric(relativeTo: .title3) private var transcriptLineSpacing: CGFloat = 12
     @ScaledMetric(relativeTo: .footnote) private var refinementSpacing: CGFloat = 10
     @ScaledMetric(relativeTo: .caption) private var modelCaptionTopPadding: CGFloat = 8
@@ -74,6 +76,9 @@ private struct DictationView: View {
                     .clipShape(RoundedRectangle(cornerRadius: markSize * 0.24))
                     .accessibilityHidden(true)
                 Text(verbatim: "MSpeech").font(.title2.bold()).accessibilityAddTraits(.isHeader)
+                    .alert("History could not be cleared. Try again.", isPresented: $clearFailed) {
+                        Button("OK", role: .cancel) {}
+                    }
                 Spacer()
                 if savedDates.count >= HistoryDatePicker.minimumSavedDays {
                     Button {
@@ -85,10 +90,31 @@ private struct DictationView: View {
                     }.nativeActionButton().accessibilityIdentifier("historyCalendar")
                         .disabled(session.phase != .ready)
                 }
-                Button { showingInformation = true } label: {
-                    Label("MSpeech", systemImage: "info").labelStyle(.iconOnly)
-                }.nativeActionButton().accessibilityIdentifier("appInformation")
+                Menu {
+                    Button { showingModels = true } label: {
+                        Label("Speech Models", systemImage: "waveform")
+                    }.accessibilityIdentifier("speechModels")
+                    Button { showingInformation = true } label: {
+                        Label("App Information", systemImage: "info.circle")
+                    }.accessibilityIdentifier("appInformation")
+                    Button(role: .destructive) { confirmingClear = true } label: {
+                        Label("Clear History…", systemImage: "trash")
+                    }
+                    .disabled(session.entries.isEmpty)
+                    .accessibilityIdentifier("clearHistory")
+                } label: {
+                    Label("Menu", systemImage: "ellipsis").labelStyle(.iconOnly)
+                }.nativeActionButton().accessibilityIdentifier("appMenu")
                     .disabled(session.phase != .ready)
+                    .alert("Clear all history?", isPresented: $confirmingClear) {
+                        Button("Clear History", role: .destructive) {
+                            do { try session.clearHistory() }
+                            catch { clearFailed = true }
+                        }
+                        Button("Cancel", role: .cancel) {}
+                    } message: {
+                        Text("This permanently deletes every saved transcript on this device.")
+                    }
             }.padding(.horizontal, 24).padding(.vertical, 16)
                 .background(headerBackground)
             if keyboard.active {
@@ -130,7 +156,8 @@ private struct DictationView: View {
             }
         }.frame(maxWidth: 640, maxHeight: .infinity)
         .frame(maxWidth: .infinity).tint(blue)
-        .sheet(isPresented: $showingInformation) { AppInformation(session: session) }
+        .sheet(isPresented: $showingInformation) { AppInformation() }
+        .sheet(isPresented: $showingModels) { SpeechModels(session: session) }
         .alert(item: $transcriptToDelete) { entry in
             Alert(title: Text("Delete transcript?"),
                   message: Text("This deletes this transcript and all its saved versions."),
@@ -152,8 +179,7 @@ private struct DictationView: View {
     }
 
     private func refreshMBoardAvailability() {
-        mboardAvailable = MBoardCompanion.supportsDictation
-        if !mboardAvailable && (keyboard.active || keyboard.starting) { keyboard.end() }
+        if !MBoardCompanion.supportsDictation && (keyboard.active || keyboard.starting) { keyboard.end() }
     }
 
     private var keyboardSessionBanner: some View {
@@ -199,11 +225,11 @@ private struct DictationView: View {
 
     private var bannerCopy: some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text("MBoard အတွက် မိုက်ခရိုဖုန်း ဖွင့်ထားသည်")
+            Text("Back Tap ဖြင့် အသံရေးနေသည်")
                 .font(.subheadline.weight(.semibold))
                 .lineSpacing(bannerTitleLeading)
                 .padding(.vertical, bannerTitleLeading / 2)
-            Text("စာရိုက်နေရာသို့ ပြန်သွားပြီး MBoard မိုက်ခရိုဖုန်းကို နှိပ်ပါ။")
+            Text("စာရေးနေရာသို့ ပြန်သွား၍ ဆက်ပြောပါ။ မိုက်ပိတ်ရန် Back Tap ထပ်လုပ်ပါ။")
                 .font(.footnote).foregroundStyle(.secondary)
                 .lineSpacing(bannerInstructionLeading)
                 .padding(.vertical, bannerInstructionLeading / 2)
@@ -212,28 +238,8 @@ private struct DictationView: View {
         .accessibilityElement(children: .combine)
     }
 
-    @ViewBuilder private func dictationControl(compact: Bool) -> some View {
+    private func dictationControl(compact: Bool) -> some View {
         recordButton(compact: compact)
-        if session.phase == .ready && !keyboard.active {
-            VStack(spacing: 6) {
-                if mboardAvailable {
-                    Button { Task { await keyboard.start() } } label: {
-                        Label("MBoard တွင် အသံဖြင့် စာရိုက်ရန်", systemImage: "keyboard")
-                            .fixedSize(horizontal: false, vertical: true).frame(minHeight: 44)
-                    }
-                    .disabled(keyboard.starting)
-                    .accessibilityIdentifier("keyboardSession")
-                    if keyboard.starting { ProgressView("မိုက်ခရိုဖုန်း ဖွင့်နေသည်…") }
-                    if let message = keyboard.message {
-                        Text(message).font(.footnote).foregroundStyle(.secondary)
-                    }
-                } else {
-                    GetMBoardLink()
-                }
-            }
-            .buttonStyle(.borderless).font(.subheadline).multilineTextAlignment(.center)
-            .padding(.horizontal, 8)
-        }
     }
 
     private var showingDictation: Bool {

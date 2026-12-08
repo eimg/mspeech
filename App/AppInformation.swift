@@ -2,9 +2,6 @@ import SwiftUI
 import UIKit
 
 struct AppInformation: View {
-    @ObservedObject var session: RecordingSession
-    @State private var confirmingClear = false
-    @State private var clearFailed = false
     @Environment(\.dismiss) private var dismiss
     private let email = "eimg@fairwayweb.com"
     private let issues = URL(string: "https://github.com/eimg/mspeech/issues")!
@@ -14,37 +11,15 @@ struct AppInformation: View {
     var body: some View {
         NavigationStack {
             List {
-                Section("Speech models") {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text("Freococo").font(.headline)
-                        Text(verbatim: "freococo/myanmar_asr").font(.subheadline).foregroundStyle(.secondary)
-                        Text("Included · Live dictation").font(.subheadline).foregroundStyle(.secondary)
-                    }
-                    .padding(.vertical, 4)
-                    OptionalModelRow(session: session, assets: .raj)
-                    OptionalModelRow(session: session, assets: .nara)
-                }
                 Section {
-                    Text("MBoard တွင် အသံဖြင့် စာရေးရန် MBoard ဗားရှင်း 0.2.0 နှင့်အထက် လိုအပ်ပြီး Full Access ပေးထားရန်လည်း လိုအပ်ပါသည်။ ပင်မစာမျက်နှာရှိ “MBoard တွင် အသံဖြင့် စာရိုက်ရန်” ကို နှိပ်လိုက်လျှင် MBoard တွင် အသံဖြင့် စာရေးနိုင်ပါသည်။")
-                        .font(.body)
-                        .lineSpacing(instructionLineSpacing)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .padding(.vertical, instructionLineSpacing / 2)
-                    GetMBoardLink()
-                } header: {
-                    Text("Using MBoard")
-                }
-                if #available(iOS 18, *), UIDevice.current.userInterfaceIdiom == .phone {
-                    Section {
-                        NavigationLink {
-                            BackTapGuide()
-                        } label: {
-                            Label(BackTapGuide.title, systemImage: "iphone.gen3")
-                                .fixedSize(horizontal: false, vertical: true)
-                                .padding(.vertical, instructionLineSpacing / 2)
-                        }
-                        .accessibilityIdentifier("backTapGuide")
+                    NavigationLink {
+                        MBoardGuide()
+                    } label: {
+                        Label(MBoardGuide.title, systemImage: "keyboard")
+                            .fixedSize(horizontal: false, vertical: true)
+                            .padding(.vertical, instructionLineSpacing / 2)
                     }
+                    .accessibilityIdentifier("backTapGuide")
                 }
                 Section {
                     Link(destination: URL(string: "mailto:" + email)!) {
@@ -63,28 +38,7 @@ struct AppInformation: View {
                 } header: {
                     Text("Support")
                 } footer: {
-                    Text("Anyone can read a GitHub issue. For private support, use email.").lineSpacing(6)
-                }
-                Section {
-                    Button(role: .destructive) { confirmingClear = true } label: {
-                        Label("Clear History…", systemImage: "trash")
-                    }
-                    .disabled(session.entries.isEmpty)
-                    .accessibilityIdentifier("clearHistory")
-                    .alert("Clear all history?", isPresented: $confirmingClear) {
-                        Button("Cancel", role: .cancel) {}
-                        Button("Clear History", role: .destructive) {
-                            do {
-                                try session.clearHistory()
-                                clearFailed = false
-                            } catch { clearFailed = true }
-                        }
-                    } message: {
-                        Text("This permanently deletes every saved transcript on this device.")
-                    }
-                    if clearFailed {
-                        Text("History could not be cleared. Try again.").foregroundStyle(.secondary)
-                    }
+                    Text("Anyone can read a GitHub issue.").lineSpacing(6)
                 }
                 Section {
                     NavigationLink {
@@ -118,22 +72,60 @@ struct AppInformation: View {
     }
 }
 
-private struct BackTapGuide: View {
-    static let title = "အသံဖြင့် အမြန်စာရေးရန်"
+struct SpeechModels: View {
+    @ObservedObject var session: RecordingSession
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            List {
+                Section {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("Freococo").font(.headline)
+                        Text(verbatim: "freococo/myanmar_asr").font(.subheadline).foregroundStyle(.secondary)
+                        Text("Included · Live dictation").font(.subheadline).foregroundStyle(.secondary)
+                    }
+                    .padding(.vertical, 4)
+                    OptionalModelRow(session: session, assets: .raj)
+                    OptionalModelRow(session: session, assets: .nara)
+                }
+            }
+            .accessibilityIdentifier("speechModelsList")
+            .navigationTitle("Speech Models")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Done") { dismiss() }.accessibilityIdentifier("closeSpeechModels")
+                }
+            }
+        }
+    }
+}
+
+private struct MBoardGuide: View {
+    static let title = "MBoard တွင် အသုံးပြုရန်"
     @ScaledMetric(relativeTo: .body) private var lineSpacing: CGFloat = 10
 
     var body: some View {
         List {
-            step("အကြိုပြင်ဆင်ခြင်း",
-                 "MSpeech ပင်မစာမျက်နှာရှိ “တို့ပြီး ပြောပါ” ကို နှိပ်၍ အသံဖြင့် စာရေးကြည့်ပါ။ မိုက်ခရိုဖုန်း အသုံးပြုခွင့် တောင်းလျှင် ခွင့်ပြုပေးပါ။ MBoard မရှိသေးပါက ရှေ့စာမျက်နှာရှိ “MBoard ရယူရန်” ကို နှိပ်ပါ။ Back Tap အတွက် MBoard ဗားရှင်း 0.2.2 နှင့်အထက် လိုအပ်ပါသည်။ MBoard အတွက် Allow Full Access နှင့် MSpeech အတွက် Live Activities ကို ဖွင့်ထားပါ။")
-            step("Shortcut ပြင်ဆင်ခြင်း",
-                 "Shortcuts အက်ပ်ကို ဖွင့်ပြီး + ကို နှိပ်ပါ။ MSpeech ကို ရှာပြီး Dictate with MBoard ကို ရွေးပါ။ Shortcut ကို Dictate with MBoard ဟု အမည်ပေး၍ သိမ်းပါ။")
-            step("အသံဖြင့် အမြန်ရေးရန်",
-                 "Settings → Accessibility → Touch → Back Tap သို့ သွားပါ။ Double Tap ကို နှိပ်ပြီး Shortcuts ထဲမှ Dictate with MBoard ကို ရွေးပါ။")
-            step("စကားပြော၍ စာထည့်ရန်",
-                 "စာရေးမည့်နေရာတွင် MBoard ကီးဘုတ်ကို ဖွင့်ထားပြီး iPhone ၏ ကျောဘက်ကို နှစ်ချက်တို့ပါ။ ဖုန်းတုန်သည့်အခါ သို့မဟုတ် MBoard ကီးဘုတ်တွင် “နားထောင်နေသည်…” ဟု ပေါ်လာသည့်အခါ စပြောပါ။")
-            step("ဆက်ပြောရန်နှင့် မိုက်ပိတ်ရန်",
-                 "ခဏရပ်လိုက်လျှင် ပြောထားသည့်စာကို ထည့်ပေးပါမည်။ စာဝင်လာပြီးနောက် ဆက်ပြောနိုင်ပါသည်။ မိုက်ပိတ်ရန် iPhone ၏ ကျောဘက်ကို နှစ်ချက် ထပ်တို့ပါ။")
+            Section {
+                GetMBoardLink()
+            }
+            Section {
+                step("အသံဖြင့်စာအမြန်ရေးရန်", "MBoard ကီးဘုတ်၏ မိုက်ခရိုဖုန်းကို နှိပ်၍ ပြောပါ။")
+            }
+            if #available(iOS 18, *), UIDevice.current.userInterfaceIdiom == .phone {
+                Section("Back Tap") {
+                    step("MBoard နှင့် ပူးတွဲအသုံးပြုရန်",
+                         "MSpeech တွင် တစ်ကြိမ် အသံဖြင့် စာရေးကြည့်ပါ။ မိုက်ခရိုဖုန်း အသုံးပြုခွင့် ပေးထားပါ။ MBoard 0.2.2 နှင့်အထက် လိုအပ်ပြီး Allow Full Access ပေးထားရန် လိုပါသည်။ MSpeech အတွက် Live Activities ခွင့်ပြုထားရန် လိုပါသည်။")
+                    step("Shortcut ထည့်ပါ",
+                         "Shortcuts → + → MSpeech → Dictate with MBoard ကို ရွေး၍ သိမ်းပါ။ ရှိပြီးသား shortcut ကို ဆက်သုံးနိုင်ပါသည်။")
+                    step("Back Tap Setting ထည့်ပါ",
+                         "Settings → Accessibility → Touch → Back Tap → Double Tap တွင် Dictate with MBoard ကို ရွေးပါ။")
+                    step("အသုံးပြုနိုင်ပါပြီ",
+                         "MBoard ကီးဘုတ် ဖွင့်ထားချိန်တွင် iPhone ၏ ကျောဘက်ကို နှစ်ချက်တို့ပါ။ “နားထောင်နေသည်…” ပေါ်လာလျှင် စပြောပါ။ နောက်တစ်ကြိမ် ကျောဘက်ကို နှစ်ချက်တို့၍ ပြန်ပိတ်နိုင်ပါသည်။")
+                }
+            }
         }
         .navigationTitle(Self.title)
         .navigationBarTitleDisplayMode(.inline)

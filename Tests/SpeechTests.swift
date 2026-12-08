@@ -121,6 +121,65 @@ final class SpeechTests: XCTestCase {
         XCTAssertNotEqual(bridge.state()?.session, listening.session)
     }
 
+    @MainActor func testShortcutReservationIsOptionalExpiresAndReleasesOnlyItsOwnRequest() async throws {
+        let bridge = DictationBridge(directory: FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString))
+        defer { bridge.clear() }
+        var reservesMicrophone = false
+        var observer: Int32 = 0
+        XCTAssertEqual(notify_register_dispatch(DictationBridge.shortcutChecks, &observer, .main) { _ in
+            bridge.confirmShortcut(readySince: .distantPast, reservingMicrophone: reservesMicrophone)
+        }, UInt32(NOTIFY_STATUS_OK))
+        defer { notify_cancel(observer) }
+
+        // A legacy keyboard can still acknowledge a new MSpeech request.
+        let legacy = try await bridge.keyboardWasReady(at: Date(), reservingMicrophone: true)
+        XCTAssertTrue(legacy)
+        XCTAssertNil(bridge.shortcutReservation())
+        reservesMicrophone = true
+        let ready = try await bridge.keyboardWasReady(at: Date(), reservingMicrophone: true)
+        XCTAssertTrue(ready)
+        let first = try XCTUnwrap(bridge.shortcutReservation())
+        XCTAssertNil(bridge.shortcutReservation(now: first.expires))
+        let next = try await bridge.keyboardWasReady(at: Date(), reservingMicrophone: true)
+        XCTAssertTrue(next)
+        let second = try XCTUnwrap(bridge.shortcutReservation())
+        XCTAssertNotEqual(first.id, second.id)
+        bridge.releaseShortcutReservation(first)
+        XCTAssertEqual(bridge.shortcutReservation(), second)
+        bridge.releaseShortcutReservation(second)
+        XCTAssertNil(bridge.shortcutReservation())
+
+        // An updated keyboard also protects startup for legacy MSpeech requests.
+        let previousMSpeech = try await bridge.keyboardWasReady(at: Date())
+        XCTAssertTrue(previousMSpeech)
+        let legacyReservation = try XCTUnwrap(bridge.shortcutReservation())
+        bridge.releaseShortcutReservation(legacyReservation)
+        XCTAssertNil(bridge.shortcutReservation())
+    }
+
+    @MainActor func testCancelledShortcutReleasesReservationWithoutStartingAudio() async throws {
+        guard #available(iOS 18, *) else { throw XCTSkip("Requires the recording shortcut") }
+        let bridge = DictationBridge(directory: FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString))
+        let keyboard = KeyboardDictation(bridge: bridge)
+        defer { keyboard.end(); bridge.clear() }
+        var observer: Int32 = 0
+        var request: Task<Bool, Error>?
+        XCTAssertEqual(notify_register_dispatch(DictationBridge.shortcutChecks, &observer, .main) { _ in
+            bridge.confirmShortcut(readySince: .distantPast, reservingMicrophone: true)
+            request?.cancel()
+        }, UInt32(NOTIFY_STATUS_OK))
+        defer { notify_cancel(observer) }
+        let task = Task { try await keyboard.startFromShortcut() }
+        request = task
+        do {
+            _ = try await task.value
+            XCTFail("A cancelled shortcut must not start audio.")
+        } catch is CancellationError {
+            XCTAssertFalse(keyboard.active)
+            XCTAssertNil(bridge.shortcutReservation())
+        }
+    }
+
     @MainActor func testOptInRajDownloadAndRecognition() async throws {
         try await exerciseDownload(.raj)
     }
