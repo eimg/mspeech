@@ -12,7 +12,12 @@ final class RecordingSession: ObservableObject {
                 let entries = try JSONDecoder().decode([SavedTranscript].self, from: Data(fixture.utf8))
                 try store.save(entries)
             } catch { preconditionFailure("Invalid UI test fixture: \(error)") }
-            return RecordingSession(store: store)
+            let session = RecordingSession(store: store)
+            if let draft = ProcessInfo.processInfo.environment["MSPEECH_UI_TEST_TRANSCRIBING"] {
+                session.draft = draft
+                session.phase = .transcribing
+            }
+            return session
         }
         #endif
         return RecordingSession()
@@ -79,6 +84,14 @@ final class RecordingSession: ObservableObject {
         phase = .requesting
         await KeyboardDictation.shared.releaseForRecording()
         guard requestID == id else { return }
+        #if DEBUG && targetEnvironment(simulator)
+        if let text = ProcessInfo.processInfo.environment["MSPEECH_UI_TEST_LIVE_DRAFT"] {
+            requestID = nil
+            listen(to: SpeechCapture(rate: 16_000))
+            showPreview([text], progressively: false)
+            return
+        }
+        #endif
         let audio = AVAudioSession.sharedInstance()
         let allowed = await withCheckedContinuation { continuation in
             audio.requestRecordPermission { continuation.resume(returning: $0) }

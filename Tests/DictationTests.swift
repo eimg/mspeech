@@ -131,7 +131,13 @@ final class DictationTests: XCTestCase {
             }
         }
         bar.buttons.firstMatch.tap()
-        scrollTo(app.buttons["Copy Email Address"])
+        let copy = app.buttons["copySupportEmail"]
+        scrollTo(copy)
+        XCTAssertEqual(copy.label, "Copy Email Address")
+        copy.tap()
+        XCTAssertEqual(copy.label, "Email Address Copied")
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label == 'Copy Email Address'"))
+            .firstMatch.waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["supportEmail"].exists || app.links["supportEmail"].exists)
         XCTAssertTrue(app.buttons["supportIssues"].exists || app.links["supportIssues"].exists)
         scrollTo(app.staticTexts["Anyone can read a GitHub issue."])
@@ -144,7 +150,7 @@ final class DictationTests: XCTestCase {
         let policyText = policy.value as? String ?? policy.label
         XCTAssertTrue(policyText.hasPrefix("MSpeech Privacy Policy"))
         XCTAssertFalse(policyText.contains("ကိုယ်ရေး"))
-        app.navigationBars.buttons.element(boundBy: 0).tap()
+        app.navigationBars["Privacy Policy"].buttons.firstMatch.tap()
         app.buttons["credits"].tap()
         app.buttons["Apache License 2.0"].tap()
         XCTAssertTrue(app.textViews["document-Model-LICENSE"].waitForExistence(timeout: 5))
@@ -152,7 +158,7 @@ final class DictationTests: XCTestCase {
 
     #if DEBUG && targetEnvironment(simulator)
     // The debug simulator app stores this fixture in its own temporary directory.
-    private func launchCalendarHistory(days: Int) throws -> XCUIApplication {
+    private func launchCalendarHistory(days: Int, largeText: Bool = false, liveDraft: String? = nil) throws -> XCUIApplication {
         let calendar = Calendar(identifier: .gregorian)
         let newest = try XCTUnwrap(calendar.date(from: DateComponents(year: 2026, month: 3, day: 1, hour: 12)))
         var entries = [[String: Any]]()
@@ -164,9 +170,150 @@ final class DictationTests: XCTestCase {
             }
         }
         let app = XCUIApplication()
+        app.launchEnvironment["MSPEECH_UI_TEST_LIVE_DRAFT"] = liveDraft
+        if largeText {
+            app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXL"]
+        }
         app.launchEnvironment["MSPEECH_UI_TEST_TRANSCRIPTS"] = String(decoding: try JSONSerialization.data(withJSONObject: entries), as: UTF8.self)
         app.launch()
         return app
+    }
+
+    func testCircularRecordingControlAndLiveDraft() throws {
+        continueAfterFailure = false
+        let text = "မင်္ဂလာပါ။ ဒီနေ့ ရာသီဥတု သာယာပါတယ်။"
+        let app = try launchCalendarHistory(days: 1, liveDraft: text)
+        let record = app.buttons["record"]
+        XCTAssertTrue(record.waitForExistence(timeout: 8))
+        let idle = record.frame
+        XCTAssertEqual(idle.width, idle.height, accuracy: 1)
+        XCTAssertEqual(record.label, "တို့ပြီး ပြောပါ")
+        record.tap()
+        let draft = app.staticTexts["liveTranscript"]
+        XCTAssertTrue(draft.waitForExistence(timeout: 5))
+        XCTAssertEqual(draft.label, text)
+        XCTAssertEqual(record.label, "အသံသွင်းခြင်း ရပ်ရန်")
+        XCTAssertEqual(record.frame, idle)
+        XCTAssertGreaterThanOrEqual(draft.frame.minY - app.navigationBars.firstMatch.frame.maxY, 20)
+        let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        shot.name = "Live draft and waveform"
+        shot.lifetime = .keepAlways
+        add(shot)
+        record.tap()
+        XCTAssertTrue(draft.waitForNonExistence(timeout: 5))
+        XCTAssertEqual(record.label, "တို့ပြီး ပြောပါ")
+    }
+
+    func testHistoryRecordingControlAtAccessibilitySize() throws {
+        continueAfterFailure = false
+        let app = try launchCalendarHistory(days: 1, largeText: true)
+        let record = app.buttons["record"]
+        XCTAssertTrue(record.waitForExistence(timeout: 8))
+        XCTAssertTrue(record.isHittable)
+        XCTAssertTrue(app.windows.firstMatch.frame.contains(record.frame))
+        let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        shot.name = "Accessibility layout"
+        shot.lifetime = .keepAlways
+        add(shot)
+        app.buttons["appMenu"].tap()
+        app.buttons["appInformation"].tap()
+        let copy = app.buttons["copySupportEmail"]
+        for _ in 0..<5 where !copy.isHittable { app.swipeUp() }
+        XCTAssertTrue(copy.isHittable)
+        let email = app.descendants(matching: .any)["supportEmail"].firstMatch
+        XCTAssertTrue(email.isHittable)
+        XCTAssertLessThan(email.frame.height, 200)
+        XCTAssertLessThanOrEqual(email.frame.maxX, copy.frame.minX)
+        let support = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        support.name = "Accessibility layout email"
+        support.lifetime = .keepAlways
+        add(support)
+    }
+
+    func testEmptyRecorderAndLandscapeStop() throws {
+        continueAfterFailure = false
+        let app = try launchCalendarHistory(days: 0, liveDraft: "မင်္ဂလာပါ")
+        let record = app.buttons["record"]
+        XCTAssertTrue(record.waitForExistence(timeout: 8))
+        XCTAssertGreaterThanOrEqual(record.frame.width, 164)
+        XCTAssertEqual(record.frame.midX, app.windows.firstMatch.frame.midX, accuracy: 2)
+        let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        shot.name = "Empty recorder"
+        shot.lifetime = .keepAlways
+        add(shot)
+
+        record.tap()
+        XCTAssertTrue(app.staticTexts["liveTranscript"].waitForExistence(timeout: 5))
+        let original = XCUIDevice.shared.orientation
+        addTeardownBlock { XCUIDevice.shared.orientation = original }
+        XCUIDevice.shared.orientation = .landscapeLeft
+        let landscape = NSPredicate { _, _ in app.frame.width > app.frame.height }
+        expectation(for: landscape, evaluatedWith: app)
+        waitForExpectations(timeout: 5)
+        XCTAssertTrue(record.isHittable)
+        XCTAssertEqual(record.frame.width, 96, accuracy: 1)
+        XCTAssertTrue(app.windows.firstMatch.frame.contains(record.frame))
+        let landscapeShot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        landscapeShot.name = "Landscape stop"
+        landscapeShot.lifetime = .keepAlways
+        add(landscapeShot)
+        record.tap()
+        XCTAssertTrue(app.staticTexts["liveTranscript"].waitForNonExistence(timeout: 5))
+        XCTAssertEqual(record.label, "တို့ပြီး ပြောပါ")
+    }
+
+    func testBusyDraftKeepsControlsDisabled() {
+        let app = XCUIApplication()
+        app.launchEnvironment["MSPEECH_UI_TEST_TRANSCRIPTS"] = "[]"
+        app.launchEnvironment["MSPEECH_UI_TEST_TRANSCRIBING"] = "မင်္ဂလာပါ"
+        app.launch()
+        let record = app.buttons["record"]
+        XCTAssertTrue(record.waitForExistence(timeout: 5))
+        XCTAssertEqual(record.label, "စာပြောင်းနေသည်…")
+        XCTAssertFalse(record.isEnabled)
+        XCTAssertFalse(app.buttons["appMenu"].isEnabled)
+        XCTAssertEqual(record.frame.width, 96, accuracy: 1)
+        XCTAssertTrue(app.staticTexts["liveTranscript"].isHittable)
+        let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        shot.name = "Busy draft"
+        shot.lifetime = .keepAlways
+        add(shot)
+    }
+
+    func testShareUsesSavedAlternativeOfOlderNote() {
+        checkOlderNoteShare(switchToOriginal: false)
+    }
+
+    func testShareUsesSelectedVersionOfOlderNote() {
+        checkOlderNoteShare(switchToOriginal: true)
+    }
+
+    private func checkOlderNoteShare(switchToOriginal: Bool) {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchEnvironment["MSPEECH_UI_TEST_TRANSCRIPTS"] = """
+        [{"id":"\(UUID())","created":90000,"text":"Newest note"},
+         {"id":"\(UUID())","created":1,"text":"Original phrase","refinedText":"Saved version"}]
+        """
+        app.launch()
+        let actions = app.buttons.matching(identifier: "transcriptActions").element(boundBy: 1)
+        let transcript = app.staticTexts.matching(identifier: "transcript").element(boundBy: 1)
+        XCTAssertEqual(transcript.label, "Saved version")
+        if switchToOriginal {
+            actions.tap()
+            app.buttons["Freococo"].tap()
+        }
+        let expected = switchToOriginal ? "Original phrase" : "Saved version"
+        XCTAssertEqual(transcript.label, expected)
+        actions.tap()
+        app.buttons["square.and.arrow.up"].tap()
+        // Exclude the transcript row, which can remain accessible behind the iPad popover.
+        let preview = NSPredicate(format: "label CONTAINS %@ AND identifier != %@", expected, "transcript")
+        XCTAssertTrue(app.descendants(matching: .any).matching(preview).firstMatch.waitForExistence(timeout: 8))
+        let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        shot.name = "Share " + expected
+        shot.lifetime = .keepAlways
+        add(shot)
     }
 
     func testMenuClearHistoryRequiresConfirmation() throws {
@@ -198,6 +345,10 @@ final class DictationTests: XCTestCase {
         let app = try launchCalendarHistory(days: 7)
         let button = app.buttons["historyCalendar"]
         XCTAssertTrue(button.waitForExistence(timeout: 10))
+        let bar = app.navigationBars.firstMatch
+        let brand = bar.descendants(matching: .any)["speechHeader"].firstMatch
+        XCTAssertLessThan(brand.frame.maxX, button.frame.minX)
+        XCTAssertLessThan(button.frame.midX, bar.buttons["appMenu"].frame.midX)
         button.tap()
         let sheet = app.navigationBars["ရက်စွဲ ရွေးရန်"]
         XCTAssertTrue(sheet.waitForExistence(timeout: 4))
@@ -250,7 +401,9 @@ final class DictationTests: XCTestCase {
     func testLaunchOffersBurmeseMicrophone() {
         let app = XCUIApplication()
         app.launch()
-        XCTAssertTrue(app.staticTexts["MSpeech"].waitForExistence(timeout: 10))
+        let header = app.descendants(matching: .any)["speechHeader"].firstMatch
+        XCTAssertTrue(header.waitForExistence(timeout: 10))
+        XCTAssertEqual(header.label, "MSpeech")
         let record = app.buttons["record"]
         XCTAssertTrue(record.waitForExistence(timeout: 10))
         XCTAssertEqual(record.label, "တို့ပြီး ပြောပါ")

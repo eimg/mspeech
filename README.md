@@ -28,9 +28,9 @@ The current App Store release is MSpeech 0.2.2 (build 5). This guide covers MSpe
 
 1. Open MSpeech and tap the large microphone. Allow microphone access the first time.
 2. Speak in Burmese. Text appears as you talk. Pause for about two seconds or tap the waveform to finish.
-3. MSpeech saves the Freococo transcript in your history. Tap Copy to use it elsewhere.
+3. MSpeech saves the Freococo transcript in your history. Tap Copy to use it elsewhere. With history, the smaller circular microphone at the bottom starts your next phrase.
 
-Open **Menu → Speech Models** to download and enable **Nara SAR** (449.8 MB) or **Raj-0.6B** (847.4 MB). After a new standalone dictation, open the latest transcript’s **•••** menu and choose an enabled model to run. Reopen the menu to run another model or switch between saved versions. MSpeech remembers your choice for each phrase. Copy uses the text on screen. If an optional model is enabled when you finish, MSpeech keeps that phrase’s audio in memory until you start another standalone recording, delete the phrase, disable all optional models, or exit the app. MBoard uses Freococo.
+Open **Menu → Speech Models** to download and enable **Nara SAR** (449.8 MB) or **Raj-0.6B** (847.4 MB). After a new standalone dictation, open the latest transcript’s **•••** menu and choose an enabled model to run. Reopen the menu to run another model or switch between saved versions. MSpeech remembers your choice for each phrase. Copy uses the text on screen. In the development build, **••• → Share** opens the system share sheet with just the displayed text, including for older notes. If an optional model is enabled when you finish, MSpeech keeps that phrase’s audio in memory until you start another standalone recording, delete the phrase, disable all optional models, or exit the app. MBoard uses Freococo.
 
 You can record up to 20 seconds at a time. Your latest phrase appears first, with earlier phrases grouped by day. Once you have transcripts on seven different days, tap the calendar beside the menu and choose a dotted date to jump to its first transcript. Open a phrase’s menu to delete it. To delete everything, open **Menu → Clear History** and confirm.
 

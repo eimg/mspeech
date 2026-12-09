@@ -1,6 +1,6 @@
 # MSpeech ကိုယ်ရေးအချက်အလက် မူဝါဒ
 
-၂၀၂၆ ဒီဇင်ဘာ ၈ ရက်
+၂၀၂၆ ဒီဇင်ဘာ ၉ ရက်
 
 ## အသံနှင့် စာသား
 
@@ -24,7 +24,7 @@ MBoard ၏ အသံလှိုင်းပြပုံအတွက် အသ�
 
 ## ကူးယူခြင်းနှင့် ခွင့်ပြုချက်
 
-ကူးယူရန် ခလုတ်ကို နှိပ်လျှင် ထိုစာသားကို စနစ်၏ ကလစ်ဘုတ်သို့ ကူးယူပါသည်။ ကူးယူပြီးသော စာကို အခြားအက်ပ်တွင် ကူးထည့်နိုင်ပါသည်။ မိုက်ခရိုဖုန်း အသုံးပြုခွင့်ကို စက်၏ ဆက်တင်တွင် အချိန်မရွေး ပိတ်နိုင်ပါသည်။
+ကူးယူရန် ခလုတ်ကို နှိပ်လျှင် ထိုစာသားကို စနစ်၏ ကလစ်ဘုတ်သို့ ကူးယူပါသည်။ ကူးယူပြီးသော စာကို အခြားအက်ပ်တွင် ကူးထည့်နိုင်ပါသည်။ Share ကို နှိပ်လျှင် လက်ရှိပြထားသော စာသားကိုသာ သင်ရွေးချယ်သည့် အက်ပ်သို့ မျှဝေနိုင်ပါသည်။ အသံနှင့် အခြားစာမူများ မပါဝင်ပါ။ မိုက်ခရိုဖုန်း အသုံးပြုခွင့်ကို စက်၏ ဆက်တင်တွင် အချိန်မရွေး ပိတ်နိုင်ပါသည်။
 
 ## အကူအညီ တောင်းခံခြင်း
 
@@ -34,7 +34,7 @@ MBoard ၏ အသံလှိုင်းပြပုံအတွက် အသ�
 
 # MSpeech Privacy Policy
 
-Effective December 8, 2026
+Effective December 9, 2026
 
 ## Dictation and saved text
 
@@ -48,7 +48,7 @@ In MSpeech 0.2.2, Dictate with MBoard opens the microphone after the keyboard co
 
 ## Your controls
 
-Delete a saved transcript from its menu, or clear all saved transcripts from the home screen menu. Deleting the app removes its local history. Depending on your system settings, device backups may contain app data. Deleting a transcript does not remove copies you previously pasted or backed up. Copy places only the selected transcript on the system clipboard, which follows your device and Universal Clipboard settings. You can revoke microphone access in Settings.
+Delete a saved transcript from its menu, or clear all saved transcripts from the home screen menu. Deleting the app removes its local history. Depending on your system settings, device backups may contain app data. Deleting a transcript does not remove copies you previously pasted, shared or backed up. Copy places only the selected transcript on the system clipboard, which follows your device and Universal Clipboard settings. Share opens the system share sheet with only the displayed text. The app or service you choose may send or store that text. Audio and other versions are excluded. You can revoke microphone access in Settings.
 
 ## Support and external services
 

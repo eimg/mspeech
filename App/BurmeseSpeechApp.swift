@@ -42,6 +42,9 @@ private struct DictationView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.timeZone) private var timeZone
     @Environment(\.displayScale) private var displayScale
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
+    @Environment(\.colorScheme) private var colorScheme
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var showingInformation = false
     @State private var showingModels = false
@@ -57,9 +60,8 @@ private struct DictationView: View {
     @ScaledMetric(relativeTo: .footnote) private var bannerInstructionLeading: CGFloat = 7
     @State private var transcriptToDelete: SavedTranscript?
     @State private var copied: UUID?
-    @ScaledMetric private var markSize = 42.0
     private let blue = Color(uiColor: .systemBlue)
-    private let headerBackground = Color(uiColor: .systemBackground)
+    private let listBackground = Color(uiColor: .systemBackground)
 
     var body: some View {
         let previous = session.unsaved == nil ? session.entries.dropFirst() : session.entries[...]
@@ -68,99 +70,141 @@ private struct DictationView: View {
         if !showingDictation, let latest = session.entries.first {
             savedDates.insert(historyCalendar.startOfDay(for: latest.created))
         }
-        return VStack(alignment: .leading, spacing: 0) {
-            HStack(spacing: 12) {
-                Image("SpeechMark").resizable().aspectRatio(contentMode: .fit)
-                    .frame(width: markSize, height: markSize)
-                    .background(Color(red: 0, green: 0.478, blue: 1))
-                    .clipShape(RoundedRectangle(cornerRadius: markSize * 0.24))
-                    .accessibilityHidden(true)
-                Text(verbatim: "MSpeech").font(.title2.bold()).accessibilityAddTraits(.isHeader)
-                    .alert("History could not be cleared. Try again.", isPresented: $clearFailed) {
-                        Button("OK", role: .cancel) {}
+        let hasCalendar = savedDates.count >= HistoryDatePicker.minimumSavedDays
+        return NavigationStack {
+            recorder(days: days, savedDates: savedDates)
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    if #available(iOS 26.0, *) {
+                        header.sharedBackgroundVisibility(.hidden)
+                    } else {
+                        header
                     }
-                Spacer()
-                if savedDates.count >= HistoryDatePicker.minimumSavedDays {
-                    Button {
-                        guard let newest = savedDates.max() else { return }
-                        let day = visibleHistory.topDay().flatMap { savedDates.contains($0) ? $0 : nil } ?? newest
-                        calendarStart = .init(day: day)
-                    } label: {
-                        Label("ရက်စွဲအလိုက် ရှာရန်", systemImage: "calendar").labelStyle(.iconOnly)
-                    }.nativeActionButton().accessibilityIdentifier("historyCalendar")
-                        .disabled(session.phase != .ready)
-                }
-                Menu {
-                    Button { showingModels = true } label: {
-                        Label("Speech Models", systemImage: "waveform")
-                    }.accessibilityIdentifier("speechModels")
-                    Button { showingInformation = true } label: {
-                        Label("App Information", systemImage: "info.circle")
-                    }.accessibilityIdentifier("appInformation")
-                    Button(role: .destructive) { confirmingClear = true } label: {
-                        Label("Clear History…", systemImage: "trash")
-                    }
-                    .disabled(session.entries.isEmpty)
-                    .accessibilityIdentifier("clearHistory")
-                } label: {
-                    Label("Menu", systemImage: "ellipsis").labelStyle(.iconOnly)
-                }.nativeActionButton().accessibilityIdentifier("appMenu")
-                    .disabled(session.phase != .ready)
-                    .alert("Clear all history?", isPresented: $confirmingClear) {
-                        Button("Clear History", role: .destructive) {
-                            do { try session.clearHistory() }
-                            catch { clearFailed = true }
+                    ToolbarItemGroup(placement: .navigationBarTrailing) {
+                        if hasCalendar {
+                            Button {
+                                guard let newest = savedDates.max() else { return }
+                                let day = visibleHistory.topDay().flatMap { savedDates.contains($0) ? $0 : nil } ?? newest
+                                calendarStart = .init(day: day)
+                            } label: {
+                                Label("ရက်စွဲအလိုက် ရှာရန်", systemImage: "calendar")
+                            }
+                            .accessibilityIdentifier("historyCalendar")
+                            .disabled(session.phase != .ready)
                         }
-                        Button("Cancel", role: .cancel) {}
-                    } message: {
-                        Text("This permanently deletes every saved transcript on this device.")
+                        settingsMenu
                     }
-            }.padding(.horizontal, 24).padding(.vertical, 16)
-                .background(headerBackground)
+                }
+        }
+        .alert("History could not be cleared. Try again.", isPresented: $clearFailed) {
+            Button("OK", role: .cancel) {}
+        }
+        .alert("Clear all history?", isPresented: $confirmingClear) {
+            Button("Clear History", role: .destructive) {
+                do { try session.clearHistory() }
+                catch { clearFailed = true }
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("This permanently deletes every saved transcript on this device.")
+        }
+        .sheet(isPresented: $showingInformation) { AppInformation() }
+        .sheet(isPresented: $showingModels) { SpeechModels(session: session) }
+    }
+
+    private var header: some ToolbarContent {
+        ToolbarItem(placement: .navigationBarLeading) {
+            let dark = colorScheme == .dark
+            HStack(spacing: 9) {
+                Image("SpeechMark")
+                    .renderingMode(.template)
+                    .resizable()
+                    .foregroundStyle(dark ? Color(red: 2/255, green: 140/255, blue: 254/255) : .white)
+                    .background(dark ? Color(red: 26/255, green: 26/255, blue: 27/255)
+                                     : Color(red: 0, green: 118/255, blue: 254/255))
+                    .frame(width: 28, height: 28)
+                    .clipShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
+                    .accessibilityHidden(true)
+                Text(verbatim: "MSpeech")
+                    .font(.system(size: 20, weight: .bold))
+                    .foregroundStyle(.primary)
+            }
+            .fixedSize()
+            .accessibilityElement(children: .combine)
+            .accessibilityAddTraits(.isHeader)
+            .accessibilityIdentifier("speechHeader")
+        }
+    }
+
+    private var settingsMenu: some View {
+        Menu {
+            Button { showingModels = true } label: {
+                Label("Speech Models", systemImage: "waveform")
+            }.accessibilityIdentifier("speechModels")
+            Button { showingInformation = true } label: {
+                Label("App Information", systemImage: "info.circle")
+            }.accessibilityIdentifier("appInformation")
+            Button(role: .destructive) { confirmingClear = true } label: {
+                Label("Clear History…", systemImage: "trash")
+            }
+            .disabled(session.entries.isEmpty)
+            .accessibilityIdentifier("clearHistory")
+        } label: {
+            Label("Menu", systemImage: "ellipsis")
+        }
+        .accessibilityIdentifier("appMenu")
+        .disabled(session.phase != .ready)
+    }
+
+    private func recorder(days: [TranscriptDay], savedDates: Set<Date>) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
             if keyboard.active {
-                keyboardSessionBanner.padding(.horizontal, 20).padding(.bottom, 8)
+                ViewThatFits(in: .vertical) {
+                    keyboardSessionBanner
+                    ScrollView { keyboardSessionBanner }
+                }
+                .padding(.horizontal, 20).padding(.vertical, 8)
             }
             if session.entries.isEmpty && session.unsaved == nil && !showingDictation {
                 GeometryReader { geometry in
                     ScrollView {
-                    VStack(spacing: 16) {
-                        Spacer(minLength: 24)
-                        dictationControl(compact: false)
-                            .padding(.top, 34)
-                        feedback
-                        Spacer(minLength: 24)
-                    }.frame(maxWidth: .infinity)
-                    .frame(minHeight: geometry.size.height)
+                        VStack(spacing: 16) {
+                            Spacer(minLength: 24)
+                            dictationControl(compact: false)
+                                .padding(.top, 34)
+                            feedback
+                            Spacer(minLength: 24)
+                        }.frame(maxWidth: .infinity)
+                        .frame(minHeight: geometry.size.height)
                     }
                 }
             } else {
-                if showingDictation {
-                    ScrollViewReader { scroll in
-                        ScrollView {
-                            Text(session.draft).font(.title3).lineSpacing(transcriptLineSpacing)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                                .padding(.horizontal, 24).padding(.vertical, 12)
-                                .accessibilityIdentifier("liveTranscript")
-                            Color.clear.frame(height: 1).id("draftEnd").accessibilityHidden(true)
+                if #available(iOS 26.0, *) {
+                    transcriptContent(days: days, savedDates: savedDates)
+                        .safeAreaBar(edge: .bottom, spacing: 0) {
+                            recordingControls
+                                .background {
+                                    // Keep history from competing with the mic.
+                                    listBackground
+                                        .ignoresSafeArea(edges: .bottom)
+                                        .overlay(alignment: .top) {
+                                            LinearGradient(colors: [.clear, listBackground],
+                                                           startPoint: .top, endPoint: .bottom)
+                                                .frame(height: 20)
+                                                .offset(y: -20)
+                                        }
+                                }
                         }
-                        .onChange(of: session.draft) { _ in scroll.scrollTo("draftEnd", anchor: .bottom) }
-                    }
-                    .frame(maxHeight: .infinity)
                 } else {
-                    history(days: days, savedDates: savedDates)
+                    transcriptContent(days: days, savedDates: savedDates)
+                    recordingControls
                 }
-                VStack(spacing: 12) {
-                    feedback
-                    dictationControl(compact: true)
-                }.padding(.horizontal, 24).padding(.vertical, 12)
             }
         }.frame(maxWidth: 640, maxHeight: .infinity)
         .frame(maxWidth: .infinity).tint(blue)
-        .sheet(isPresented: $showingInformation) { AppInformation() }
-        .sheet(isPresented: $showingModels) { SpeechModels(session: session) }
         .alert(item: $transcriptToDelete) { entry in
             Alert(title: Text("Delete transcript?"),
-                  message: Text("This deletes this transcript and all its saved versions."),
+                  message: Text(entry.alternatives.isEmpty ? "This deletes the saved transcript." : "This deletes this transcript and all its saved versions."),
                   primaryButton: .destructive(Text("Delete")) { session.delete(entry) },
                   secondaryButton: .cancel())
         }
@@ -238,8 +282,35 @@ private struct DictationView: View {
         .accessibilityElement(children: .combine)
     }
 
-    private func dictationControl(compact: Bool) -> some View {
-        recordButton(compact: compact)
+    @ViewBuilder private func transcriptContent(days: [TranscriptDay], savedDates: Set<Date>) -> some View {
+        if showingDictation {
+            ScrollViewReader { scroll in
+                ScrollView {
+                    Text(session.draft).font(.title3).lineSpacing(transcriptLineSpacing)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.horizontal, 24)
+                        .padding(.top, 24)
+                        .padding(.bottom, 12)
+                        .accessibilityIdentifier("liveTranscript")
+                    Color.clear.frame(height: 1).id("draftEnd").accessibilityHidden(true)
+                }
+                .onChange(of: session.draft) { _ in scroll.scrollTo("draftEnd", anchor: .bottom) }
+            }
+            .frame(maxHeight: .infinity)
+        } else {
+            history(days: days, savedDates: savedDates)
+        }
+    }
+
+    private var recordingControls: some View {
+        VStack(spacing: 12) {
+            feedback
+            dictationControl(compact: true)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.horizontal, 20)
+        .padding(.top, 12)
+        .padding(.bottom, horizontalSizeClass == .compact && verticalSizeClass != .compact ? 24 : 12)
     }
 
     private var showingDictation: Bool {
@@ -268,7 +339,7 @@ private struct DictationView: View {
                             .padding(.horizontal, 24)
                             .padding(.vertical, 8)
                             .frame(maxWidth: .infinity, alignment: .leading)
-                            .background(headerBackground)
+                            .background(listBackground)
                             .overlay(alignment: .bottom) {
                                 Rectangle().fill(Color(uiColor: .separator)).frame(height: 1 / displayScale)
                             }
@@ -338,7 +409,7 @@ private struct DictationView: View {
                 }
                 if saved || !entry.alternatives.isEmpty || !available.isEmpty {
                     Menu {
-                        Section("စာသား ရွေးရန်") {
+                        if !entry.alternatives.isEmpty {
                             Picker("စာသား ရွေးရန်", selection: Binding(get: { alternate?.model }, set: { choice in
                                 session.selectModel(choice, for: entry.id)
                                 copied = nil
@@ -358,6 +429,7 @@ private struct DictationView: View {
                                 }
                             }
                         }
+                        ShareLink(item: displayedText)
                         if saved {
                             Button(role: .destructive) { transcriptToDelete = entry } label: {
                                 Label("Delete", systemImage: "trash")
@@ -416,30 +488,32 @@ private struct DictationView: View {
         }
     }
 
-    private func recordButton(compact: Bool) -> some View {
+    private func dictationControl(compact: Bool) -> some View {
+        let diameter: CGFloat = compact ? 64 : 112
+        let ring: CGFloat = compact ? 8 : 13
         let listening = session.phase == .recording
         let busy = session.phase == .requesting || session.phase == .transcribing
         return Button {
             if listening { session.stop() } else { Task { await session.record() } }
         } label: {
-            if compact {
-                HStack(spacing: 12) {
-                    glyph(busy: busy, listening: listening).font(.title3)
-                    Text(label).font(.headline)
-                }.frame(maxWidth: .infinity).padding(.vertical, 15)
-                    .foregroundStyle(.white).background(blue, in: Capsule())
-            } else {
-                VStack(spacing: 24) {
-                    ZStack {
-                        Circle().fill(blue.opacity(0.06)).frame(width: 164, height: 164)
-                        Circle().fill(blue.opacity(0.10)).frame(width: 138, height: 138)
-                        Circle().fill(blue).frame(width: 112, height: 112)
-                        glyph(busy: busy, listening: listening).font(.system(size: 44, weight: .medium)).foregroundStyle(.white)
-                    }
+            VStack(spacing: 24) {
+                glyph(busy: busy, listening: listening)
+                    .font(.system(size: compact ? 26 : 44, weight: .medium))
+                    .foregroundStyle(.white)
+                    .frame(width: diameter, height: diameter)
+                    .background(blue, in: Circle())
+                    .padding(ring)
+                    .background(blue.opacity(0.10), in: Circle())
+                    .padding(ring)
+                    .background(blue.opacity(0.06), in: Circle())
+                    .contentShape(Circle())
+                if !compact {
                     Text(label).font(.title2.bold()).foregroundStyle(.primary)
                 }
             }
-        }.buttonStyle(.plain).disabled(busy || session.unsaved != nil)
+        }
+        .buttonStyle(.plain)
+        .disabled(busy || session.unsaved != nil)
         .accessibilityIdentifier("record")
         .accessibilityLabel(listening ? "အသံသွင်းခြင်း ရပ်ရန်" : label)
     }
@@ -448,16 +522,6 @@ private struct DictationView: View {
         if busy { ProgressView().tint(.white) }
         else if listening { RecordingFeedback(readLevel: session.takeMeterLevel, reduceMotion: reduceMotion) }
         else { Image(systemName: "mic.fill") }
-    }
-}
-
-private extension View {
-    @ViewBuilder func nativeActionButton() -> some View {
-        if #available(iOS 26, *) {
-            self.buttonStyle(.glass).buttonBorderShape(.circle).controlSize(.large)
-        } else {
-            self.buttonStyle(.bordered).buttonBorderShape(.capsule).controlSize(.large)
-        }
     }
 }
 
@@ -493,7 +557,8 @@ private struct TranscriptActionButton: UIViewRepresentable {
 struct RecordingFeedback: View {
     let readLevel: () -> CGFloat
     let reduceMotion: Bool
-    @State private var levels = Array(repeating: CGFloat.zero, count: 7)
+    private static let restingHeights: [CGFloat] = [4, 9, 6, 14, 7, 10, 4]
+    @State private var levels = Array(repeating: CGFloat.zero, count: Self.restingHeights.count)
 
     var body: some View {
         Group {
@@ -502,7 +567,8 @@ struct RecordingFeedback: View {
             } else {
                 HStack(spacing: 2) {
                     ForEach(levels.indices, id: \.self) { index in
-                        Capsule().frame(width: 2.5, height: 4 + levels[index] * 17)
+                        let base = Self.restingHeights[index]
+                        Capsule().frame(width: 2.5, height: base + levels[index] * (22 - base))
                     }
                 }
                 .task {

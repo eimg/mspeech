@@ -542,6 +542,29 @@ final class SpeechTests: XCTestCase {
         XCTAssertEqual(try store.load(), [])
     }
 
+    @MainActor func testBackgroundAndInterruptionEndStandaloneDraft() async throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        let session = RecordingSession(store: TranscriptStore(directory: directory))
+        for interrupt in [false, true] {
+            session.listen(to: SpeechCapture(rate: 16_000))
+            session.showPreview(["မင်္ဂလာပါ"], progressively: false)
+            if interrupt {
+                NotificationCenter.default.post(name: AVAudioSession.interruptionNotification,
+                    object: AVAudioSession.sharedInstance(),
+                    userInfo: [AVAudioSessionInterruptionTypeKey: AVAudioSession.InterruptionType.began.rawValue])
+                let deadline = ContinuousClock.now.advanced(by: .seconds(2))
+                while session.phase == .recording && ContinuousClock.now < deadline {
+                    try await Task.sleep(nanoseconds: 10_000_000)
+                }
+            } else {
+                session.backgrounded()
+            }
+            XCTAssertEqual(session.phase, .ready)
+            XCTAssertTrue(session.draft.isEmpty)
+            XCTAssertTrue(session.entries.isEmpty)
+        }
+    }
+
     @MainActor func testDraftRevealsWholeSyllablesAndReplacesPendingCorrections() async throws {
         let session = RecordingSession(store: TranscriptStore(directory: FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)))
         var updates: [String] = []
