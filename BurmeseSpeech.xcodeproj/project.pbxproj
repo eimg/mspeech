@@ -11,12 +11,14 @@
 		0F3BF7EA64CC221D0613506D /* VoiceAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9C1352B516A84F936DEE4EEC /* VoiceAttributes.swift */; };
 		0F8AAFE5AB14BDE57DECB960 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 032FCCDC77068A1617A4F140 /* PrivacyInfo.xcprivacy */; };
 		1298573029A08C4C5A473B4B /* TranscriptStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9314F6B413F650B154FB04CC /* TranscriptStore.swift */; };
+		ED1005000000000000000000 /* Translation.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED1005000000000000000001 /* Translation.swift */; };
 		08357C09EB9846128D71DC5A /* HistoryDatePicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = B563D71D615E48F5AAAA610B /* HistoryDatePicker.swift */; };
 		14F212E5182EF4C10EFCCAEF /* RecordingSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D0C06346DE354AFCC507016 /* RecordingSession.swift */; };
 		1A39BF8A83C37C9F952F3F7E /* MBoard-LICENSE.txt in Resources */ = {isa = PBXBuildFile; fileRef = 8B07E14136F8A7DF10A1BA5C /* MBoard-LICENSE.txt */; };
 		1BB5763B6FB7F1373A74EF3F /* SpeechTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 53D1EC5BA4BBD4C9E6904ADB /* SpeechTests.swift */; };
 		38455603E3EA4B0A044A3EF8 /* onnxruntime.xcframework in Frameworks */ = {isa = PBXBuildFile; fileRef = 2E3B73E644DDCF40BDD745DC /* onnxruntime.xcframework */; };
 		D0A007000000000000000000 /* RajRuntime.xcframework in Frameworks */ = {isa = PBXBuildFile; fileRef = D0A007000000000000000001 /* RajRuntime.xcframework */; };
+		ED1001000000000000000000 /* SentencePiece.xcframework in Frameworks */ = {isa = PBXBuildFile; fileRef = ED1001000000000000000001 /* SentencePiece.xcframework */; };
 		4355902ADA1755498BC93819 /* example.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = E59D419D9DF755029E464CEE /* example.mp3 */; };
 		51F729060416771278509146 /* MSpeechIcon.icon in Resources */ = {isa = PBXBuildFile; fileRef = 8DB51A437AA26945CF57AB95 /* MSpeechIcon.icon */; };
 		58522AF16D736C8C31C41893 /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = F315765A8D58522D0A74FF69 /* Foundation.framework */; };
@@ -37,11 +39,13 @@
 		D0A006000000000000000000 /* Raj-NOTICE.txt in Resources */ = {isa = PBXBuildFile; fileRef = D0A006000000000000000001 /* Raj-NOTICE.txt */; };
 		D0A00D000000000000000000 /* Nara-NOTICE.txt in Resources */ = {isa = PBXBuildFile; fileRef = D0A00D000000000000000001 /* Nara-NOTICE.txt */; };
 		D0A005000000000000000000 /* RajRuntime-LICENSE.txt in Resources */ = {isa = PBXBuildFile; fileRef = D0A005000000000000000001 /* RajRuntime-LICENSE.txt */; };
+		ED1002000000000000000000 /* SentencePiece-LICENSE.txt in Resources */ = {isa = PBXBuildFile; fileRef = ED1002000000000000000001 /* SentencePiece-LICENSE.txt */; };
 		BC1C0A48939C776F1FEE5BCA /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = F315765A8D58522D0A74FF69 /* Foundation.framework */; };
 		CA207652BAED83F65304C5FA /* DictateWithMBoard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 18D4A68A34360B5C78B90436 /* DictateWithMBoard.swift */; };
 		D9173CB74141CBF259BA8DB8 /* Attribution.txt in Resources */ = {isa = PBXBuildFile; fileRef = 3E22B8D885F45971A9470FD6 /* Attribution.txt */; };
 		DA50D0326CDF6855CF0C707A /* Recognizer.mm in Sources */ = {isa = PBXBuildFile; fileRef = 072FE79E40D432C27B519173 /* Recognizer.mm */; };
 		D0A000000000000000000000 /* RajRecognizer.mm in Sources */ = {isa = PBXBuildFile; fileRef = D0A000000000000000000001 /* RajRecognizer.mm */; };
+		ED1004000000000000000000 /* EnglishTranslator.mm in Sources */ = {isa = PBXBuildFile; fileRef = ED1004000000000000000001 /* EnglishTranslator.mm */; settings = {COMPILER_FLAGS = "-O2"; }; };
 		D0A00A000000000000000000 /* NaraRecognizer.mm in Sources */ = {isa = PBXBuildFile; fileRef = D0A00A000000000000000001 /* NaraRecognizer.mm */; };
 		DA822F9DB2C2851BC9D36D34 /* BurmeseSpeechApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9E9CBB8D14A0BE408CAAE9A2 /* BurmeseSpeechApp.swift */; };
 		DE0CB5DA20D29318552AA38E /* PRIVACY.md in Resources */ = {isa = PBXBuildFile; fileRef = A17F39541E77B112C57D2826 /* PRIVACY.md */; };
@@ -95,12 +99,14 @@
 		06A1CFBBED8338631B28627A /* VoiceActivity.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = VoiceActivity.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		072FE79E40D432C27B519173 /* Recognizer.mm */ = {isa = PBXFileReference; includeInIndex = 1; path = Recognizer.mm; sourceTree = "<group>"; };
 		D0A000000000000000000001 /* RajRecognizer.mm */ = {isa = PBXFileReference; includeInIndex = 1; path = RajRecognizer.mm; sourceTree = "<group>"; };
+		ED1004000000000000000001 /* EnglishTranslator.mm */ = {isa = PBXFileReference; includeInIndex = 1; path = EnglishTranslator.mm; sourceTree = "<group>"; };
 		D0A00A000000000000000001 /* NaraRecognizer.mm */ = {isa = PBXFileReference; includeInIndex = 1; path = NaraRecognizer.mm; sourceTree = "<group>"; };
 		18D4A68A34360B5C78B90436 /* DictateWithMBoard.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = DictateWithMBoard.swift; sourceTree = "<group>"; };
 		1A0F04579CFCC0B21ECC3106 /* Assets.xcassets */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		2D13E6878D1E7D743444F55F /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		2E3B73E644DDCF40BDD745DC /* onnxruntime.xcframework */ = {isa = PBXFileReference; includeInIndex = 1; path = onnxruntime.xcframework; sourceTree = "<group>"; };
 		D0A007000000000000000001 /* RajRuntime.xcframework */ = {isa = PBXFileReference; includeInIndex = 1; path = RajRuntime.xcframework; sourceTree = "<group>"; };
+		ED1001000000000000000001 /* SentencePiece.xcframework */ = {isa = PBXFileReference; includeInIndex = 1; path = SentencePiece.xcframework; sourceTree = "<group>"; };
 		31852F030F8AF0CE6A7F434D /* VoiceActivity.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = VoiceActivity.swift; sourceTree = "<group>"; };
 		38D8364001ECB2321002D3A4 /* BurmeseSpeech.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = BurmeseSpeech.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		391F2CC3B04F711B63E149AF /* Transcriber.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Transcriber.swift; sourceTree = "<group>"; };
@@ -117,6 +123,7 @@
 		8B07E14136F8A7DF10A1BA5C /* MBoard-LICENSE.txt */ = {isa = PBXFileReference; includeInIndex = 1; path = "MBoard-LICENSE.txt"; sourceTree = "<group>"; };
 		8DB51A437AA26945CF57AB95 /* MSpeechIcon.icon */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = folder.iconcomposer.icon; path = MSpeechIcon.icon; sourceTree = "<group>"; };
 		9314F6B413F650B154FB04CC /* TranscriptStore.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TranscriptStore.swift; sourceTree = "<group>"; };
+		ED1005000000000000000001 /* Translation.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Translation.swift; sourceTree = "<group>"; };
 		B563D71D615E48F5AAAA610B /* HistoryDatePicker.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = HistoryDatePicker.swift; sourceTree = "<group>"; };
 		9C1352B516A84F936DEE4EEC /* VoiceAttributes.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = VoiceAttributes.swift; sourceTree = "<group>"; };
 		9E9CBB8D14A0BE408CAAE9A2 /* BurmeseSpeechApp.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = BurmeseSpeechApp.swift; sourceTree = "<group>"; };
@@ -128,12 +135,14 @@
 		D0A006000000000000000001 /* Raj-NOTICE.txt */ = {isa = PBXFileReference; includeInIndex = 1; path = "Raj-NOTICE.txt"; sourceTree = "<group>"; };
 		D0A00D000000000000000001 /* Nara-NOTICE.txt */ = {isa = PBXFileReference; includeInIndex = 1; path = "Nara-NOTICE.txt"; sourceTree = "<group>"; };
 		D0A005000000000000000001 /* RajRuntime-LICENSE.txt */ = {isa = PBXFileReference; includeInIndex = 1; path = "RajRuntime-LICENSE.txt"; sourceTree = "<group>"; };
+		ED1002000000000000000001 /* SentencePiece-LICENSE.txt */ = {isa = PBXFileReference; includeInIndex = 1; path = "SentencePiece-LICENSE.txt"; sourceTree = "<group>"; };
 		CBC13BBF3D1AE6E8FDE651B1 /* SpeechTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = SpeechTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		D713B4F78E66BB1DF28A87B5 /* freococo.onnx */ = {isa = PBXFileReference; includeInIndex = 1; path = freococo.onnx; sourceTree = "<group>"; };
 		E59D419D9DF755029E464CEE /* example.mp3 */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = audio.mp3; path = example.mp3; sourceTree = "<group>"; };
 		F315765A8D58522D0A74FF69 /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS26.0.sdk/System/Library/Frameworks/Foundation.framework; sourceTree = DEVELOPER_DIR; };
 		F43B25269CE748D89B0AF953 /* Recognizer.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = Recognizer.h; sourceTree = "<group>"; };
 		D0A001000000000000000000 /* RajRecognizer.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = RajRecognizer.h; sourceTree = "<group>"; };
+		ED1003000000000000000000 /* EnglishTranslator.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = EnglishTranslator.h; sourceTree = "<group>"; };
 		D0A00B000000000000000000 /* NaraRecognizer.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = NaraRecognizer.h; sourceTree = "<group>"; };
 		D0A00C000000000000000000 /* NaraDecoder.hpp */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = NaraDecoder.hpp; sourceTree = "<group>"; };
 /* End PBXFileReference section */
@@ -154,6 +163,7 @@
 				5A763FCA9901CCD08BBA9C4B /* Foundation.framework in Frameworks */,
 				38455603E3EA4B0A044A3EF8 /* onnxruntime.xcframework in Frameworks */,
 				D0A007000000000000000000 /* RajRuntime.xcframework in Frameworks */,
+				ED1001000000000000000000 /* SentencePiece.xcframework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -186,6 +196,7 @@
 				D0A006000000000000000001 /* Raj-NOTICE.txt */,
 				D0A00D000000000000000001 /* Nara-NOTICE.txt */,
 				D0A005000000000000000001 /* RajRuntime-LICENSE.txt */,
+				ED1002000000000000000001 /* SentencePiece-LICENSE.txt */,
 				3A4638C7AABDACD0498BBDEB /* Runtime-Notices.txt */,
 				D713B4F78E66BB1DF28A87B5 /* freococo.onnx */,
 				026A7BC41F0352F16E356D19 /* vocab.json */,
@@ -202,6 +213,7 @@
 			children = (
 				2E3B73E644DDCF40BDD745DC /* onnxruntime.xcframework */,
 				D0A007000000000000000001 /* RajRuntime.xcframework */,
+				ED1001000000000000000001 /* SentencePiece.xcframework */,
 			);
 			name = Vendor;
 			path = Vendor;
@@ -276,10 +288,12 @@
 				9E9CBB8D14A0BE408CAAE9A2 /* BurmeseSpeechApp.swift */,
 				F43B25269CE748D89B0AF953 /* Recognizer.h */,
 				D0A001000000000000000000 /* RajRecognizer.h */,
+				ED1003000000000000000000 /* EnglishTranslator.h */,
 				D0A00B000000000000000000 /* NaraRecognizer.h */,
 				D0A00C000000000000000000 /* NaraDecoder.hpp */,
 				072FE79E40D432C27B519173 /* Recognizer.mm */,
 				D0A000000000000000000001 /* RajRecognizer.mm */,
+				ED1004000000000000000001 /* EnglishTranslator.mm */,
 				D0A00A000000000000000001 /* NaraRecognizer.mm */,
 				4D0C06346DE354AFCC507016 /* RecordingSession.swift */,
 				ACDC01000000000000000000 /* KeyboardDictation.swift */,
@@ -289,6 +303,7 @@
 				D0A008000000000000000001 /* ModelAssets.swift */,
 				3B9256B83F97740A395941EF /* SpeechCapture.swift */,
 				9314F6B413F650B154FB04CC /* TranscriptStore.swift */,
+				ED1005000000000000000001 /* Translation.swift */,
 				B563D71D615E48F5AAAA610B /* HistoryDatePicker.swift */,
 				75A6D4BF2B43C4D470898D67 /* AppInformation.swift */,
 				18D4A68A34360B5C78B90436 /* DictateWithMBoard.swift */,
@@ -430,6 +445,7 @@
 				D0A006000000000000000000 /* Raj-NOTICE.txt in Resources */,
 				D0A00D000000000000000000 /* Nara-NOTICE.txt in Resources */,
 				D0A005000000000000000000 /* RajRuntime-LICENSE.txt in Resources */,
+				ED1002000000000000000000 /* SentencePiece-LICENSE.txt in Resources */,
 				0E0D59A4C507352BFF104812 /* Runtime-Notices.txt in Resources */,
 				77BD472E90A89F8E38DEC6D6 /* freococo.onnx in Resources */,
 				72B66251013E4A15725F5412 /* vocab.json in Resources */,
@@ -474,6 +490,7 @@
 				DA822F9DB2C2851BC9D36D34 /* BurmeseSpeechApp.swift in Sources */,
 				DA50D0326CDF6855CF0C707A /* Recognizer.mm in Sources */,
 				D0A000000000000000000000 /* RajRecognizer.mm in Sources */,
+				ED1004000000000000000000 /* EnglishTranslator.mm in Sources */,
 				D0A00A000000000000000000 /* NaraRecognizer.mm in Sources */,
 				14F212E5182EF4C10EFCCAEF /* RecordingSession.swift in Sources */,
 				ACDC02000000000000000000 /* KeyboardDictation.swift in Sources */,
@@ -483,6 +500,7 @@
 				D0A008000000000000000000 /* ModelAssets.swift in Sources */,
 				F13AB34567B82B2FA1D1CDC4 /* SpeechCapture.swift in Sources */,
 				1298573029A08C4C5A473B4B /* TranscriptStore.swift in Sources */,
+				ED1005000000000000000000 /* Translation.swift in Sources */,
 				08357C09EB9846128D71DC5A /* HistoryDatePicker.swift in Sources */,
 				646EDB05D0212B6594C54F68 /* AppInformation.swift in Sources */,
 				0F3BF7EA64CC221D0613506D /* VoiceAttributes.swift in Sources */,

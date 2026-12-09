@@ -2,17 +2,33 @@
 
 ## Build and test
 
-Run the MSpeech UI tests with and without MBoard installed. The home screen offers the standalone recorder and a menu with Speech Models, App Information and Clear History. Clearing history requires confirmation. App Information opens the “MBoard တွင် အသုံးပြုရန်” guide, which groups the MBoard download link separately from the dictation instructions. Back Tap instructions appear on compatible iPhones. During a shortcut session, the home screen shows a session banner with a Stop control.
+Run the MSpeech UI tests with and without MBoard installed. The home screen offers the standalone recorder and a menu with Speech Models, Translation Models, App Information and Clear History. Clearing history requires confirmation. App Information opens the “MBoard တွင် အသုံးပြုရန်” guide, which groups the MBoard download link separately from the dictation instructions. Back Tap instructions appear on compatible iPhones. During a shortcut session, the home screen shows a session banner with a Stop control.
 
 Keep the build number fixed during local development. Assign a new build number when preparing the next upload to App Store Connect.
 
-Building the Raj runtime requires CMake and Ninja. The asset script builds the pinned llama.cpp libraries for arm64 iOS devices and arm64 simulators. Run simulator tests on an Apple silicon Mac. Only Freococo weights are bundled. Both optional downloads use the URLs and checksums in App/ModelAssets.swift. Nara SAR runs with the existing ONNX Runtime and its native CTC beam decoder.
+Building SentencePiece and the Raj runtime requires CMake and Ninja. The asset script builds the pinned llama.cpp libraries for arm64 iOS devices and arm64 simulators. Run simulator tests on an Apple silicon Mac. Only Freococo speech recognition weights are bundled. All optional downloads use the URLs and checksums in App/ModelAssets.swift. Nara SAR runs with the existing ONNX Runtime and its native CTC beam decoder.
 
 On a fresh checkout, run `./Scripts/prepare-assets.sh` on a Mac to restore the pinned model and runtime. Open **BurmeseSpeech.xcodeproj**, select the **BurmeseSpeech** scheme and run on an iPhone or simulator. For a physical device, select your development team under **Signing & Capabilities**. The app uses the bundle ID `com.eimg.burmesespeech`.
 
 For the test target, run `./Scripts/prepare-assets.sh --tests` to fetch the upstream test clip. Choose **Product → Test** on an iPhone simulator running iOS 17 or later. Calendar UI tests seed local history in Debug. For a Release simulator test run, pass `-configuration Release ENABLE_TESTABILITY=YES` to `xcodebuild test` so the test bundle can import the app. The test bundle contains the upstream sample clip for verifying pause detection, inference, and text persistence. On a phone, test a normal pause, manual stop, microphone permission and dictation in airplane mode.
 
 To run the Nara SAR and Raj download and recognition tests, set `TEST_RUNNER_MSPEECH_TEST_MODEL_DOWNLOAD=1` for the simulator test run. Together the two model packs download about 1.3 GB.
+
+## English translation checks
+
+The English pack uses the original BF16 files directly. The native decoder reads mapped weights in tiles, uses SentencePiece, and keeps decoder attention state only for the current request. It runs on the optional inference actor. The main recorder and keyboard never load translation files. Results are keyed by target, model revision and a digest of the exact displayed text inside each saved note.
+
+For a local comparison use Python 3.12 with torch 2.9.1, transformers 4.57.6, safetensors, sentencepiece, numpy, soundfile and onnxruntime. Run `./Scripts/prepare-assets.sh --tests` first. Keep all evaluation weights and outputs outside the checkout.
+
+- From [Freococo](https://huggingface.co/freococo/MyanmarTranslator-210M-Pro/tree/a54829110fb5e663fadd427c13270fde8636060c) put `model.safetensors`, `tokenizer.model`, `configuration_myanmartranslator.py` and `modeling_myanmartranslator.py` together in `$PRO`. Run `python Scripts/evaluate-translation.py freococo "$PRO" > "$PRO/reference.jsonl"`. The script verifies the two reference modules by hash before importing them.
+- From [SMaLL-100 ONNX](https://huggingface.co/casawolice/small100-onnx/tree/5c2c73ac70bee9c58f5a7ac5e84a36bee25db8ee) put `vocab.json`, `sentencepiece.bpe.model`, `onnx/encoder_model.onnx` and `onnx/decoder_model_merged.onnx` together in `$SMALL` without subdirectories. Run `python Scripts/evaluate-translation.py small100 "$SMALL"`. This is an evaluation candidate only.
+- Set `TEST_RUNNER_MSPEECH_TEST_TRANSLATION_DIRECTORY="$PRO"` when running `SpeechTests/SpeechTests/testEnglishReferenceTranslations` on a simulator. It verifies pending files, reopens the model offline and compares the native output with every line of the reference results. On a simulator with the English pack already installed, set `TEST_RUNNER_MSPEECH_TEST_ENGLISH_INSTALLED=1` to check the translation sheet’s Copy and Share actions. The regular UI suite also covers an older saved alternative without a pack.
+
+### First English evaluation · December 2026
+
+On 11 inputs including one bundled speech recognition result, the iOS implementation matched Freococo’s greedy reference text each time. Freococo preserved the 9 am meeting time and the Yangon to Mandalay route that SMaLL-100 lost. Freococo also mistranslated 25,000 kyats as 2,000. Always review the meaning separately from reference parity.
+
+The model and tokenizer total 424,023,615 bytes. On the iPhone 17 simulator the first translation took 0.18 seconds after loading, subsequent translations took 0.14–0.38 seconds and the whole test host peaked at 722 MB resident memory. Repeat on physical devices before drawing conclusions about phone performance.
 
 ## Components
 

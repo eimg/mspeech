@@ -34,6 +34,12 @@ Open **Menu → Speech Models** to download and enable **Nara SAR** (449.8 MB) o
 
 You can record up to 20 seconds at a time. Your latest phrase appears first, with earlier phrases grouped by day. Once you have transcripts on seven different days, tap the calendar beside the menu and choose a dotted date to jump to its first transcript. Open a phrase’s menu to delete it. To delete everything, open **Menu → Clear History** and confirm.
 
+## Translate a saved note into English (development build)
+
+Open a saved note’s **••• → Translate**. The first time, tap **Download English Model** (424 MB). When the download finishes, MSpeech translates the displayed Burmese text on your device. You can use older notes without their audio. Check names, dates, numbers and meaning against the original before using the result. **Copy** and **Share** in this sheet use only the English text.
+
+Each note remembers its translations by source text. Switching between Freococo, Nara SAR and Raj leaves each version intact. **Menu → Translation Models** lets you download or remove the model. Saved translations remain available after model removal. Deleting the note also deletes its translations.
+
 ## Voice typing with MBoard
 
 The current MBoard source includes its own embedded Burmese recognizer. For quick dictation, enable **ကီးဘုတ်တွင် အသံဖြင့် စာရေးရန်** in the MBoard app, grant **MBoard** Microphone permission, enable its **Allow Full Access**, then tap the keyboard microphone. This workflow needs no MSpeech installation or model download. See [direct keyboard dictation](https://github.com/eimg/mboard#dictate-directly-in-the-keyboard).

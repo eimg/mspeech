@@ -50,7 +50,7 @@ final class RecordingSession: ObservableObject {
     private var requestID: UUID?
 
     init(store: TranscriptStore = TranscriptStore(),
-         modelFiles: @escaping @MainActor () -> [ModelFiles] = { ModelAssets.all.compactMap(\.enabledFiles) },
+         modelFiles: @escaping @MainActor () -> [ModelFiles] = { ModelAssets.speech.compactMap(\.enabledFiles) },
          secondPass: @escaping @MainActor (Utterance, ModelFiles) async throws -> String = OptionalTranscriber.transcribe) {
         self.modelFiles = modelFiles
         self.secondPass = secondPass
@@ -239,6 +239,16 @@ final class RecordingSession: ObservableObject {
         try store.save(saved)
         entries = saved
         return true
+    }
+
+    func saveTranslation(_ result: String, for request: TranslationRequest) throws {
+        try Task.checkCancellation()
+        guard let entry = entries.first(where: { $0.id == request.id }),
+              request.matches(entry) else { return }
+        try updateEntry(request.id) { current in
+            guard request.matches(current) else { return }
+            current.translations[request.cacheKey] = result
+        }
     }
 
     func selectModel(_ model: SpeechModel?, for id: UUID) {

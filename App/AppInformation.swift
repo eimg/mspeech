@@ -258,6 +258,11 @@ private struct CreditsView: View {
                 Link("thura2 · ONNX Model and Vocabulary", destination: URL(string: "https://huggingface.co/thura2/freococo-myanmar-asr-onnx")!)
                 license("Apache License 2.0", "Model-LICENSE")
             }
+            Section("Burmese to English Translation") {
+                Link("freococo · MyanmarTranslator 210M Pro", destination: URL(string: "https://huggingface.co/freococo/MyanmarTranslator-210M-Pro")!)
+                license("Translation model · Apache 2.0", "Model-LICENSE")
+                license("SentencePiece · Licenses", "SentencePiece-LICENSE")
+            }
             Section("Burmese–English Refinement") {
                 Link("Aung Zay Thant · Raj 0.6B", destination: URL(string: "https://huggingface.co/aungzaythant/Raj-0.6B")!)
                 license("Raj · Model Notice", "Raj-NOTICE")

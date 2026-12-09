@@ -48,6 +48,8 @@ private struct DictationView: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var showingInformation = false
     @State private var showingModels = false
+    @State private var showingTranslations = false
+    @State private var translating: SavedTranscript?
     @State private var confirmingClear = false
     @State private var clearFailed = false
     @State private var calendarStart: HistoryDatePicker.Start?
@@ -110,6 +112,10 @@ private struct DictationView: View {
         }
         .sheet(isPresented: $showingInformation) { AppInformation() }
         .sheet(isPresented: $showingModels) { SpeechModels(session: session) }
+        .sheet(isPresented: $showingTranslations) { TranslationModels() }
+        .sheet(item: $translating) { note in
+            TranslationSheet(session: session, noteID: note.id)
+        }
     }
 
     private var header: some ToolbarContent {
@@ -141,6 +147,9 @@ private struct DictationView: View {
             Button { showingModels = true } label: {
                 Label("Speech Models", systemImage: "waveform")
             }.accessibilityIdentifier("speechModels")
+            Button { showingTranslations = true } label: {
+                Label("Translation Models", systemImage: "character.bubble")
+            }.accessibilityIdentifier("translationModels")
             Button { showingInformation = true } label: {
                 Label("App Information", systemImage: "info.circle")
             }.accessibilityIdentifier("appInformation")
@@ -388,7 +397,7 @@ private struct DictationView: View {
 
     private func row(_ entry: SavedTranscript, saved: Bool, latest: Bool = false) -> some View {
         let alternate = entry.selectedAlternative
-        let displayedText = alternate?.text ?? entry.text
+        let displayedText = entry.displayedText
         let available = (raj.enabled || nara.enabled) ? session.availableModels(for: entry) : []
         let refining = session.refiningModel(entry.id)
         return VStack(alignment: .leading, spacing: 4) {
@@ -428,6 +437,11 @@ private struct DictationView: View {
                                     }
                                 }
                             }
+                        }
+                        if saved {
+                            Button { translating = entry } label: {
+                                Label("Translate", systemImage: "character.bubble")
+                            }.accessibilityIdentifier("translateTranscript")
                         }
                         ShareLink(item: displayedText)
                         if saved {

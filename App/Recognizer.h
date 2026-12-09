@@ -1,3 +1,4 @@
+#import "EnglishTranslator.h"
 #import "NaraRecognizer.h"
 #import "RajRecognizer.h"
 #import <Foundation/Foundation.h>

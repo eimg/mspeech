@@ -34,6 +34,9 @@ if [ ! -f Vendor/RajRuntime.xcframework/Info.plist ] || [ ! -f Vendor/RajHeaders
    ! cmp -s Scripts/build-raj-runtime.sh Vendor/RajHeaders/build-raj-runtime.sh; then
     Scripts/build-raj-runtime.sh
 fi
+if [ ! -f Vendor/SentencePiece.xcframework/Info.plist ]; then
+    Scripts/build-sentencepiece.sh
+fi
 if [ "${1:-}" = "--tests" ]; then
     fixture=Tests/example.mp3
     fixture_sha=95a05898f25ec3e5a150710efe4c4032f678b6367c1236645ea057238bb3a140

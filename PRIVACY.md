@@ -12,6 +12,10 @@ Nara SAR သို့မဟုတ် Raj ကို ရွေးချယ်၍ �
 
 ပြောင်းပြီးသော စာသား၊ ရက်စွဲ၊ အချိန်နှင့် စာတစ်ခုချင်းစီ၏ အမှတ်အသားကို အက်ပ်ထဲတွင် သိမ်းထားပါသည်။ ထပ်ဆောင်းမော်ဒယ်ဖြင့် စာပြန်ပြောင်းလျှင် ရလာသည့် စာသားနှင့် သင်ရွေးထားသော စာမူကိုလည်း မှတ်သားထားပါသည်။ စာတစ်ခုချင်းစီကို ၎င်း၏ မီနူးမှ ဖျက်နိုင်ပါသည်။ သင့်စက်၏ အရန်သိမ်းဆည်းမှု ဆက်တင်အလိုက် စာများကို စက်အရန်မိတ္တူတွင် ထည့်သွင်းနိုင်ပါသည်။
 
+## အင်္ဂလိပ်ဘာသာသို့ ပြန်ဆိုခြင်း
+
+အင်္ဂလိပ်ဘာသာပြန် မော်ဒယ်ကို ရွေးချယ်၍ ဒေါင်းလုဒ်လုပ်လျှင် Hugging Face နှင့် ၎င်း၏ ဖိုင်ပို့ဆောင်ရေးဝန်ဆောင်မှုထံ သင့် IP လိပ်စာပါဝင်သော ဖိုင်တောင်းဆိုချက် ရောက်ရှိပါသည်။ လက်ရှိပြထားသည့် စာသားကိုသာ စက်ပေါ်တွင် ဘာသာပြန်ပါသည်။ အသံကို မသုံးပါ။ ဘာသာပြန်ရန် စာသားကို ဆာဗာသို့ မပို့ပါ။ ဘာသာပြန်ထားသော စာကို မူရင်းစာနှင့်အတူ သိမ်းထားပါသည်။ မော်ဒယ်ကို ဖယ်ရှားသော်လည်း ဘာသာပြန်ထားသော စာများ ကျန်ရှိပါမည်။ မူရင်းစာကို ဖျက်လျှင် ၎င်း၏ ဘာသာပြန်စာများပါ ပျက်သွားပါမည်။
+
 ## MBoard ဖြင့် အသံသုံးခြင်း
 
 MBoard ကီးဘုတ်၏ ကိုယ်ပိုင်အသံရေးစနစ်ကို သုံးလျှင် MBoard ၏ မိုက်ခရိုဖုန်း အသုံးပြုခွင့်နှင့် ထည့်သွင်းထားသော မော်ဒယ်ကို အသုံးပြုပါသည်။ ထိုအသံနှင့် စာသားကို MSpeech ထံ မပို့ပါ။ ဤအပိုင်းရှိ မျှဝေမှုများသည် MSpeech ဖြင့် ပူးတွဲအသုံးပြုသော shortcut အတွက်သာ ဖြစ်ပါသည်။
@@ -38,7 +42,11 @@ Effective December 9, 2026
 
 ## Dictation and saved text
 
-MSpeech transcribes speech entirely on your device. Tapping the microphone starts capture after you grant permission. Audio is held in memory. With an optional model enabled, the latest standalone phrase remains available for a manual second pass until a new recording begins, you delete the entry, turn all optional models off, or exit the app. In standalone mode, the app saves each successful transcript with its date, time and a local identifier. If you run another model, the app also saves its text and remembers which version you select. MSpeech does not transmit audio or transcripts to the developer or a speech provider.
+MSpeech transcribes speech entirely on your device. Tapping the microphone starts capture after you grant permission. Audio is held in memory. With an optional speech model enabled, the latest standalone phrase remains available for a manual second pass until a new recording begins, you delete the entry, turn all optional models off, or exit the app. In standalone mode, the app saves each successful transcript with its date, time and a local identifier. If you run another model, the app also saves its text and remembers which version you select. MSpeech does not transmit audio or transcripts to the developer or a speech provider.
+
+## Optional English translation
+
+MSpeech translates the displayed version of a saved note on this device. Translation uses no audio and sends no text to a server. English results are saved with the note and may be included in device backups. Removing the model keeps these results. Deleting a note or clearing history removes its local translations. Copy and Share in the translation sheet use only the English result.
 
 ## Optional MBoard keyboard session
 
@@ -52,7 +60,7 @@ Delete a saved transcript from its menu, or clear all saved transcripts from the
 
 ## Support and external services
 
-Downloading an optional speech model contacts Hugging Face and its file delivery service to retrieve the model. The host receives a normal file request, including your IP address. All recognizers process speech on your device.
+Downloading an optional speech or translation model contacts Hugging Face and its file delivery service to retrieve the model. The host receives a normal file request, including your IP address. All recognizers process speech on your device.
 
 MSpeech requires no account and includes no advertising, tracking or analytics. Support is optional. Email sends your address and the information you choose to share to the maintainer, who uses it to respond and retains it only as needed to handle your request. GitHub issue reports are public and subject to GitHub’s privacy statement at https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement. Use fictional examples in public reports. Opening an external link uses your browser or mail app.
 

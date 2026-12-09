@@ -17,6 +17,114 @@ private extension SpeechCapture {
 }
 
 final class SpeechTests: XCTestCase {
+    @MainActor func testTranslationCacheTracksSelectionAndDeletion() throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = TranscriptStore(directory: directory)
+        let older = SavedTranscript(id: UUID(), created: .distantPast, text: "မင်္ဂလာပါ",
+                                    alternatives: [.init(model: .raj, text: "နေကောင်းလား")], selectedModel: .raj)
+        let newer = SavedTranscript(id: UUID(), created: Date(), text: "မင်္ဂလာပါ")
+        try store.save([newer, older])
+        let session = RecordingSession(store: store)
+        let alternate = TranslationRequest(older)
+        XCTAssertEqual(alternate.source, "နေကောင်းလား")
+        session.selectModel(nil, for: older.id)
+        try session.saveTranslation("Stale result", for: alternate)
+        XCTAssertTrue(try store.load()[1].translations.isEmpty)
+        let original = TranslationRequest(session.entries[1])
+        try session.saveTranslation("Hello", for: original)
+        session.selectModel(.raj, for: older.id)
+        try session.saveTranslation("How are you?", for: alternate)
+
+        let restored = RecordingSession(store: store)
+        let saved = restored.entries[1]
+        XCTAssertNil(restored.entries[0].translations[original.cacheKey])
+        XCTAssertEqual(saved.selectedModel, .raj)
+        XCTAssertEqual(saved.text, older.text)
+        XCTAssertEqual(saved.translations[TranslationRequest(saved).cacheKey], "How are you?")
+        XCTAssertEqual(saved.translations[original.cacheKey], "Hello")
+        restored.delete(saved)
+        try restored.saveTranslation("Late", for: alternate)
+        XCTAssertEqual(try store.load(), [newer])
+        try restored.clearHistory()
+        try restored.saveTranslation("Late", for: TranslationRequest(newer))
+        XCTAssertTrue(try store.load().isEmpty)
+    }
+
+    @MainActor func testEnglishDownloadRejectsCorruptFileAndCanBeRemoved() async throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        let file = directory.appendingPathComponent("tokenizer.model.pending")
+        try Data(repeating: 0, count: 2_210_735).write(to: file)
+        let key = UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: key))
+        defer { defaults.removePersistentDomain(forName: key) }
+        let assets = ModelAssets(pack: .english, directory: directory, defaults: defaults, sessionIdentifier: key)
+        guard case .failed = assets.state else { return XCTFail("Expected an incomplete download") }
+        assets.download()
+        let deadline = ContinuousClock.now.advanced(by: .seconds(5))
+        while assets.state == .checking && ContinuousClock.now < deadline {
+            try await Task.sleep(nanoseconds: 20_000_000)
+        }
+        guard case .failed = assets.state else { return XCTFail("Checksum failure should allow retry") }
+        XCTAssertNil(assets.installedFiles)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: file.path))
+        assets.remove()
+        XCTAssertEqual(assets.state, .absent)
+        XCTAssertFalse(ModelAssets.speech.contains { $0.pack.model == .english })
+    }
+
+    #if targetEnvironment(simulator)
+    @MainActor func testEnglishReferenceTranslations() async throws {
+        guard let path = ProcessInfo.processInfo.environment["MSPEECH_TEST_TRANSLATION_DIRECTORY"] else {
+            throw XCTSkip("Set MSPEECH_TEST_TRANSLATION_DIRECTORY to the verified Freococo fixture directory")
+        }
+        let root = URL(fileURLWithPath: path)
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        let key = UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: key))
+        defer { defaults.removePersistentDomain(forName: key) }
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        for asset in ModelPack.english.assets {
+            try FileManager.default.copyItem(at: root.appendingPathComponent(asset.name),
+                to: directory.appendingPathComponent(asset.name + ".pending"))
+        }
+        let assets = ModelAssets(pack: .english, directory: directory, defaults: defaults, sessionIdentifier: key)
+        assets.download()
+        let deadline = ContinuousClock.now.advanced(by: .seconds(45))
+        while assets.state == .checking && ContinuousClock.now < deadline {
+            try await Task.sleep(nanoseconds: 50_000_000)
+        }
+        XCTAssertEqual(assets.state, .ready)
+        let reopened = ModelAssets(pack: .english, directory: directory, defaults: defaults, sessionIdentifier: key)
+        let files = try XCTUnwrap(reopened.installedFiles)
+        struct Example: Decodable { let source, english: String }
+        let examples = try String(contentsOf: root.appendingPathComponent("reference.jsonl"), encoding: .utf8)
+            .split(separator: "\n").map { try JSONDecoder().decode(Example.self, from: Data($0.utf8)) }
+        XCTAssertGreaterThanOrEqual(examples.count, 10)
+        try await Task.detached {
+            let start = ContinuousClock.now
+            let translator = try EnglishTranslator(directory: files.directory.path)
+            print("English model open", start.duration(to: .now))
+            for example in examples {
+                let began = ContinuousClock.now
+                let english = try translator.translate(example.source, cancelled: { false })
+                print("English translation", began.duration(to: .now), english)
+                XCTAssertEqual(english, example.english, example.source)
+            }
+            var usage = rusage()
+            if getrusage(RUSAGE_SELF, &usage) == 0 { print("Test host peak RSS (bytes)", usage.ru_maxrss) }
+            XCTAssertThrowsError(try translator.translate("မင်္ဂလာပါ", cancelled: { true }))
+            XCTAssertThrowsError(try translator.translate(String(repeating: "မင်္ဂလာပါ။ ", count: 520),
+                                                          cancelled: { false }))
+        }.value
+        assets.remove()
+        XCTAssertFalse(FileManager.default.fileExists(atPath: directory.path))
+    }
+    #endif
+
     func testModelWeightsAreOptionalAndIncompleteDownloadsAreRejected() throws {
         for asset in ModelPack.nara.assets + ModelPack.raj.assets {
             XCTAssertNil(Bundle.main.url(forResource: asset.name, withExtension: nil))

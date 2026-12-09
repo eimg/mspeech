@@ -8,6 +8,7 @@ struct SpeechModel: Codable, Hashable {
         if self == .nara { return "Nara SAR" }
         return repositoryID.split(separator: "/").last.map(String.init) ?? repositoryID
     }
+    static let english = Self(repositoryID: "freococo/MyanmarTranslator-210M-Pro")
     static let raj = Self(repositoryID: "aungzaythant/Raj-0.6B")
     static let nara = Self(repositoryID: "YeeNyunn/nara-sar")
 }
@@ -22,7 +23,8 @@ struct ModelFiles {
     }
 
     func validate() throws {
-        if model == .nara { _ = try NaraRecognizer(directory: directory.path) }
+        if model == .english { _ = try EnglishTranslator(directory: directory.path) }
+        else if model == .nara { _ = try NaraRecognizer(directory: directory.path) }
         else { _ = try openRaj() }
     }
 }
@@ -36,6 +38,12 @@ struct ModelPack {
     var source: URL { URL(string: "https://huggingface.co/\(model.repositoryID)/resolve/\(revision)/")! }
     var sessionID: String { "com.eimg.burmesespeech.\(key.lowercased())-download.v1" }
 
+    static let english = Self(model: .english, key: "English", revision: "a54829110fb5e663fadd427c13270fde8636060c", assets: [
+        ModelAsset(path: "tokenizer.model", bytes: 2_210_735,
+                   sha256: "abb0486c9edaaf32ee5b10074db0077263407d1fe4006c74ad2c6261285b6403"),
+        ModelAsset(path: "model.safetensors", bytes: 421_812_880,
+                   sha256: "b5792cccff854efe02b92ee77817de84786ddcadb022a26bdfe9ee6c594a2349")
+    ])
     static let raj = Self(model: .raj, key: "Raj", revision: "0cfeee59d7d9145aef1669d3691145dd39418d29", assets: [
         ModelAsset(path: "gguf/Raj-0.6B-Q8_0.gguf", bytes: 639_442_816,
                    sha256: "eb8b09623dcd0e6d135c7f119e8504b66edbeeacd5f961c014ac76974fc3b70a"),
@@ -84,7 +92,9 @@ struct ModelAsset {
 final class ModelAssets: NSObject, ObservableObject, @preconcurrency URLSessionDownloadDelegate {
     static let raj = ModelAssets(pack: .raj)
     static let nara = ModelAssets(pack: .nara)
-    static var all: [ModelAssets] { [nara, raj] }
+    static let english = ModelAssets(pack: .english)
+    static var speech: [ModelAssets] { [nara, raj] }
+    static var all: [ModelAssets] { speech + [english] }
     let pack: ModelPack
     enum State: Equatable { case absent, downloading, checking, ready, failed(String) }
 
@@ -115,6 +125,7 @@ final class ModelAssets: NSObject, ObservableObject, @preconcurrency URLSessionD
     private func file(_ asset: ModelAsset) -> URL { directory.appendingPathComponent(asset.name) }
     private var marker: URL { directory.appendingPathComponent("ready") }
     private var files: ModelFiles { ModelFiles(model: pack.model, directory: directory) }
+    var installedFiles: ModelFiles? { state == .ready ? files : nil }
     var enabledFiles: ModelFiles? { state == .ready && enabled ? files : nil }
 
     init(pack: ModelPack, source: URL? = nil, directory: URL? = nil,

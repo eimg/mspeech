@@ -12,3 +12,4 @@ DerivedData/
 /Resources/*Raj-0.6B-Q8_0.gguf
 /Vendor/RajHeaders/
 /Vendor/RajRuntime.xcframework/
+/Vendor/SentencePiece.xcframework/

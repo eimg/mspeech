@@ -280,6 +280,63 @@ final class DictationTests: XCTestCase {
         add(shot)
     }
 
+    func testTranslationModelManagement() {
+        let app = XCUIApplication()
+        app.launch()
+        app.buttons["appMenu"].tap()
+        app.buttons["translationModels"].tap()
+        XCTAssertTrue(app.navigationBars["Translation Models"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["MyanmarTranslator 210M Pro"].exists)
+        app.buttons["Done"].tap()
+        XCTAssertTrue(app.buttons["record"].isHittable)
+    }
+
+    func testOlderNoteOffersOfflineEnglishTranslation() throws {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchEnvironment["MSPEECH_UI_TEST_TRANSCRIPTS"] = """
+        [{"id":"\(UUID())","created":90000,"text":"New note"},
+         {"id":"\(UUID())","created":1,"text":"Original","refinedText":"မနက်ဖြန် မနက်ကိုးနာရီမှာ တွေ့ကြမယ်။"}]
+        """
+        app.launch()
+        let menu = app.buttons.matching(identifier: "transcriptActions").element(boundBy: 1)
+        menu.tap()
+        app.buttons["translateTranscript"].tap()
+        let source = app.staticTexts["translationSource"]
+        XCTAssertTrue(source.waitForExistence(timeout: 5))
+        let sourceText = source.label
+        XCTAssertEqual(sourceText, "မနက်ဖြန် မနက်ကိုးနာရီမှာ တွေ့ကြမယ်။")
+        let result = app.staticTexts["translationResult"]
+        if ProcessInfo.processInfo.environment["MSPEECH_TEST_ENGLISH_INSTALLED"] == "1" {
+            if app.buttons["Retry Download"].exists { app.buttons["Retry Download"].tap() }
+            XCTAssertTrue(result.waitForExistence(timeout: 45))
+            XCTAssertEqual(result.label, "We will meet tomorrow at 9 am.")
+            let english = result.label
+            XCTAssertTrue(app.buttons["shareTranslation"].exists)
+            app.buttons["copyTranslation"].tap()
+            XCTAssertEqual(app.buttons["copyTranslation"].label, "Copied")
+            let translated = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+            translated.name = "English result"
+            translated.lifetime = .keepAlways
+            add(translated)
+            app.buttons["shareTranslation"].tap()
+            let preview = NSPredicate(format: "label CONTAINS %@ AND identifier != %@", english, "translationResult")
+            XCTAssertTrue(app.descendants(matching: .any).matching(preview).firstMatch.waitForExistence(timeout: 8))
+            return
+        } else if app.buttons["downloadEnglish"].waitForExistence(timeout: 3) {
+            XCTAssertFalse(result.exists)
+            XCTAssertTrue(app.staticTexts["424 MB"].exists || app.staticTexts["424.0 MB"].exists)
+        } else {
+            XCTAssertTrue(result.waitForExistence(timeout: 45))
+        }
+        let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        shot.name = "English translation"
+        shot.lifetime = .keepAlways
+        add(shot)
+        app.buttons["closeTranslation"].tap()
+        XCTAssertEqual(app.staticTexts.matching(identifier: "transcript").element(boundBy: 1).label, sourceText)
+    }
+
     func testShareUsesSavedAlternativeOfOlderNote() {
         checkOlderNoteShare(switchToOriginal: false)
     }
