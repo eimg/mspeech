@@ -180,6 +180,34 @@ final class SpeechTests: XCTestCase {
     }
 
     #if targetEnvironment(simulator)
+    @available(iOS 18, *)
+    @MainActor func testTranslateWithMBoardUsesInstalledModel() async throws {
+        guard ProcessInfo.processInfo.environment["MSPEECH_TEST_ENGLISH_INSTALLED"] == "1" else {
+            throw XCTSkip("Requires the installed English pack on the simulator.")
+        }
+        let bridge = try XCTUnwrap(TranslationBridge.shared)
+        let invoked = Date()
+        let shortcut = Task { try await TranslateWithMBoard().perform() }
+        defer { shortcut.cancel() }
+        var request: TranslationBridge.Request?
+        for _ in 0..<35 {
+            if let active = bridge.pending(), active.invoked >= invoked { request = active; break }
+            try await Task.sleep(for: .milliseconds(100))
+        }
+        let active = try XCTUnwrap(request)
+        let source = "မင်္ဂလာပါ။ နေကောင်းလား။"
+        XCTAssertTrue(bridge.respond(to: active, selection: source))
+        var result: String?
+        for _ in 0..<100 {
+            if let english = bridge.translation(active) { result = english; break }
+            try await Task.sleep(for: .milliseconds(100))
+        }
+        XCTAssertEqual(result, "Hello. How are you doing?")
+        try bridge.acknowledge(active)
+        _ = try await shortcut.value
+        XCTAssertFalse(bridge.exists(active))
+    }
+
     @MainActor func testEnglishReferenceTranslations() async throws {
         guard let path = ProcessInfo.processInfo.environment["MSPEECH_TEST_TRANSLATION_DIRECTORY"] else {
             throw XCTSkip("Set MSPEECH_TEST_TRANSLATION_DIRECTORY to the verified Freococo fixture directory")

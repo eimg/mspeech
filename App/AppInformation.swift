@@ -161,6 +161,10 @@ private struct MBoardGuide: View {
                 step("အသံဖြင့်စာအမြန်ရေးရန်", Text("MBoard ကီးဘုတ်၏ မိုက်ခရိုဖုန်းကို နှိပ်၍ ပြောပါ။"))
             }
             if #available(iOS 18, *), UIDevice.current.userInterfaceIdiom == .phone {
+                Section("Translate with MBoard") {
+                    step("ရွေးထားသောစာကို ဘာသာပြန်ရန်",
+                         Text("View Models တွင် English ဘာသာပြန်မော်ဒယ်ကို ဒေါင်းလုဒ်လုပ်ပါ။ MBoard အတွက် Allow Full Access ဖွင့်ပါ။ Shortcuts တွင် MSpeech → Translate with MBoard ကို ထည့်ပြီး Back Tap → Triple Tap သို့ သတ်မှတ်ပါ။ MBoard ဖွင့်ထားချိန် မြန်မာစာကို ရွေး၍ သုံးချက်တို့ပါ။ အင်္ဂလိပ်စာကို စစ်ဆေးပြီး အစားထိုးရန်ကို နှိပ်ပါ။"))
+                }
                 Section("Back Tap") {
                     step("MBoard နှင့် ပူးတွဲအသုံးပြုရန်",
                          Text("MSpeech တွင် တစ်ကြိမ် အသံဖြင့် စာရေးကြည့်ပါ။ မိုက်ခရိုဖုန်း အသုံးပြုခွင့် ပေးထားပါ။ MBoard 0.2.2 နှင့်အထက် လိုအပ်ပြီး Allow Full Access ပေးထားရန် လိုပါသည်။ MSpeech အတွက် Live Activities ခွင့်ပြုထားရန် လိုပါသည်။"))

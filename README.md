@@ -59,6 +59,10 @@ Finish any recording in MBoard before starting Back Tap. If the keyboard cannot 
 
 Earlier MSpeech builds also offer **MBoard တွင် အသံဖြင့် စာရိုက်ရန်** to start a session in the app with MBoard 0.2.0 or later. The current source uses the shortcut for companion sessions. [MBoard companion guide](https://github.com/eimg/mboard#companion-dictation-with-mspeech)
 
+## Translate with MBoard (development build)
+
+Download the English pack in **More → View Models**. On iOS 18 or later, enable MBoard keyboard Full Access, save a shortcut containing **MSpeech → Translate with MBoard** and assign it to Back Tap. Triple Tap can coexist with Double Tap for dictation. Select up to 240 characters in an eligible field with MBoard visible, invoke the shortcut, review the English and tap **အစားထိုးရန်** (Replace) or **မလုပ်တော့ပါ** (Cancel). This action works offline, without recording or saving a note.
+
 ## Support and privacy
 
 - [Support and contact](SUPPORT.md)

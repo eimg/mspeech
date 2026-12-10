@@ -33,6 +33,7 @@
 		9E374030A828CFB84529CF0C /* DictationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 444597C3AFD414D77AC7B412 /* DictationTests.swift */; };
 		ACDC02000000000000000000 /* KeyboardDictation.swift in Sources */ = {isa = PBXBuildFile; fileRef = ACDC01000000000000000000 /* KeyboardDictation.swift */; };
 		ACDC04000000000000000000 /* DictationBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = ACDC03000000000000000000 /* DictationBridge.swift */; };
+		C2FCB19C00915BC0E6C8556F /* TranslationBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8BC281C083B34BB9534EC9E8 /* TranslationBridge.swift */; };
 		B0410E439CB1B591D275D64D /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 1A0F04579CFCC0B21ECC3106 /* Assets.xcassets */; };
 		B68022489EF3854250498ECB /* Model-LICENSE.txt in Resources */ = {isa = PBXBuildFile; fileRef = 59084982F86B21EF22F56953 /* Model-LICENSE.txt */; };
 		B9C19D59A5E65ABBF32FE881 /* Runtime-LICENSE.txt in Resources */ = {isa = PBXBuildFile; fileRef = BDE2C45F0FA7F68E18E180ED /* Runtime-LICENSE.txt */; };
@@ -130,6 +131,7 @@
 		A17F39541E77B112C57D2826 /* PRIVACY.md */ = {isa = PBXFileReference; includeInIndex = 1; path = PRIVACY.md; sourceTree = "<group>"; };
 		ACDC01000000000000000000 /* KeyboardDictation.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = KeyboardDictation.swift; sourceTree = "<group>"; };
 		ACDC03000000000000000000 /* DictationBridge.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = DictationBridge.swift; sourceTree = "<group>"; };
+		8BC281C083B34BB9534EC9E8 /* TranslationBridge.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TranslationBridge.swift; sourceTree = "<group>"; };
 		B15EBF341C228532FB559918 /* BurmeseSpeechUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = BurmeseSpeechUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		BDE2C45F0FA7F68E18E180ED /* Runtime-LICENSE.txt */ = {isa = PBXFileReference; includeInIndex = 1; path = "Runtime-LICENSE.txt"; sourceTree = "<group>"; };
 		D0A006000000000000000001 /* Raj-NOTICE.txt */ = {isa = PBXFileReference; includeInIndex = 1; path = "Raj-NOTICE.txt"; sourceTree = "<group>"; };
@@ -298,6 +300,7 @@
 				4D0C06346DE354AFCC507016 /* RecordingSession.swift */,
 				ACDC01000000000000000000 /* KeyboardDictation.swift */,
 				ACDC03000000000000000000 /* DictationBridge.swift */,
+				8BC281C083B34BB9534EC9E8 /* TranslationBridge.swift */,
 				391F2CC3B04F711B63E149AF /* Transcriber.swift */,
 				D0A002000000000000000001 /* OptionalTranscriber.swift */,
 				D0A008000000000000000001 /* ModelAssets.swift */,
@@ -495,6 +498,7 @@
 				14F212E5182EF4C10EFCCAEF /* RecordingSession.swift in Sources */,
 				ACDC02000000000000000000 /* KeyboardDictation.swift in Sources */,
 				ACDC04000000000000000000 /* DictationBridge.swift in Sources */,
+				C2FCB19C00915BC0E6C8556F /* TranslationBridge.swift in Sources */,
 				DF147A07F43906C33A20DF32 /* Transcriber.swift in Sources */,
 				D0A002000000000000000000 /* OptionalTranscriber.swift in Sources */,
 				D0A008000000000000000000 /* ModelAssets.swift in Sources */,
