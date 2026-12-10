@@ -32,6 +32,16 @@ struct BurmeseSpeechApp: App {
     var body: some Scene { WindowGroup { DictationView(session: session) } }
 }
 
+private extension View {
+    @ViewBuilder func recorderScrollEdge() -> some View {
+        if #available(iOS 26.0, *) {
+            scrollEdgeEffectStyle(.soft, for: .top)
+        } else {
+            self
+        }
+    }
+}
+
 private struct DictationView: View {
     @ObservedObject private var raj = ModelAssets.raj
     @ObservedObject private var nara = ModelAssets.nara
@@ -82,6 +92,7 @@ private struct DictationView: View {
         let hasCalendar = savedDates.count >= HistoryDatePicker.minimumSavedDays
         return NavigationStack {
             recorder(days: days, savedDates: savedDates)
+                .recorderScrollEdge()
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     if #available(iOS 26.0, *) {

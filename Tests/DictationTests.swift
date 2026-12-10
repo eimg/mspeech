@@ -310,6 +310,9 @@ final class DictationTests: XCTestCase {
         let app = try launchCalendarHistory(days: 3)
         let record = app.buttons["record"]
         XCTAssertTrue(record.waitForExistence(timeout: 8))
+        let header = app.navigationBars.firstMatch.descendants(matching: .any)["speechHeader"].firstMatch
+        XCTAssertTrue(header.exists)
+        let initialHeader = header.frame
         let position = record.frame
         let shot = XCTAttachment(screenshot: app.screenshot())
         shot.name = "01-floating-microphone"
@@ -323,6 +326,11 @@ final class DictationTests: XCTestCase {
         }
         XCTAssertTrue(last.isHittable)
         XCTAssertLessThan(last.frame.maxY, position.minY)
+        XCTAssertEqual(header.frame, initialHeader)
+        let scrolled = XCTAttachment(screenshot: app.screenshot())
+        scrolled.name = "MSpeech scrolled header"
+        scrolled.lifetime = .keepAlways
+        add(scrolled)
         XCTAssertEqual(record.frame, position)
         XCTAssertTrue(record.isHittable)
     }
