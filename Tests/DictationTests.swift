@@ -408,6 +408,7 @@ final class DictationTests: XCTestCase {
         continueAfterFailure = false
         let app = XCUIApplication()
         app.launchEnvironment["MSPEECH_UI_TEST_LANGUAGES"] = "ja,th"
+        app.launchEnvironment["MSPEECH_UI_TEST_INSTALLED_LANGUAGES"] = "ja"
         let suffix = "a54829110fb5e663fadd427c13270fde8636060c/aQH2BtbShUjHvywLvCsLC9Z/i+QmU9PP8y2irIy6PAs="
         app.launchEnvironment["MSPEECH_UI_TEST_TRANSCRIPTS"] = """
         [{"id":"\(UUID())","created":90000,"text":"မင်္ဂလာပါ","translations":{
@@ -417,6 +418,12 @@ final class DictationTests: XCTestCase {
         func setDefault(_ name: String) {
             app.buttons["appMenu"].tap()
             app.buttons["Default Translation Language"].tap()
+            XCTAssertTrue(app.buttons["Japanese · 日本語"].waitForExistence(timeout: 5))
+            if #available(iOS 26, *) {
+                XCTAssertEqual(app.buttons["Thai · ไทย"].value as? String, "Apple language download required")
+                let japanese = app.buttons["Japanese · 日本語"].value as? String
+                XCTAssertTrue(japanese == "Ready offline" || japanese == "Apple languages installed · English model required")
+            }
             app.buttons[name].tap()
         }
         setDefault("Japanese · 日本語")

@@ -56,8 +56,10 @@ struct TranslationTarget: RawRepresentable, Hashable, Sendable {
 struct TranslationLanguages {
     let primary: [TranslationTarget]
     let more: [TranslationTarget]
+    let installed: Set<TranslationTarget>
 
-    init(supported: Set<TranslationTarget>) {
+    init(supported: Set<TranslationTarget>, installed: Set<TranslationTarget> = []) {
+        self.installed = installed
         primary = TranslationTarget.primary.filter { $0 == .english || supported.contains($0) }
         more = supported.subtracting(TranslationTarget.primary).sorted { $0.name < $1.name }
     }
@@ -74,22 +76,29 @@ struct TranslationLanguages {
 
     // All open cards and the reader share one lookup. Check support without requesting downloads.
     @available(iOS 18, *)
-    static let catalog = Task<TranslationLanguages, Never> {
+    static let catalog = Task { await load() }
+
+    @available(iOS 18, *)
+    static func load() async -> Self {
         #if DEBUG && targetEnvironment(simulator)
         if let fixture = ProcessInfo.processInfo.environment["MSPEECH_UI_TEST_LANGUAGES"] {
-            return Self(supported: Set(fixture.split(separator: ",").map { TranslationTarget(rawValue: String($0)) }))
+            let installed = ProcessInfo.processInfo.environment["MSPEECH_UI_TEST_INSTALLED_LANGUAGES"] ?? ""
+            return Self(supported: Set(fixture.split(separator: ",").map { TranslationTarget(rawValue: String($0)) }),
+                        installed: Set(installed.split(separator: ",").map { TranslationTarget(rawValue: String($0)) }))
         }
         #endif
         let availability = LanguageAvailability()
         let english = Locale.Language(identifier: "en")
         var supported = Set<TranslationTarget>()
+        var installed = Set<TranslationTarget>()
         for language in await availability.supportedLanguages where language.languageCode != "en" {
             let status = await availability.status(from: english, to: language)
             if status == .installed || status == .supported {
                 supported.insert(TranslationTarget(language))
+                if status == .installed { installed.insert(TranslationTarget(language)) }
             }
         }
-        return Self(supported: supported)
+        return Self(supported: supported, installed: installed)
     }
 }
 
@@ -97,40 +106,75 @@ struct TranslationLanguages {
 struct DefaultTranslationLanguage: View {
     @AppStorage(TranslationTarget.pinnedKey) private var pinned = ""
     @Environment(\.dismiss) private var dismiss
-    @State private var languages = TranslationLanguages(supported: [])
+    @State private var languages: TranslationLanguages?
+    @Environment(\.scenePhase) private var scenePhase
+    @ObservedObject private var english = ModelAssets.english
+    @AppStorage(TranslationTarget.lastUsedKey) private var lastUsed = TranslationTarget.english
 
     var body: some View {
         NavigationStack {
             List {
                 Section {
-                    option("Last Used", value: "")
+                    option("Last Used", value: "", detail: lastUsed.name + " · " + status(lastUsed))
                 } footer: {
-                    Text("Used for new note translations and Translate with MBoard. Keyboard translation into languages other than English requires iOS 26 and downloaded Apple languages.")
+                    Text("Applies to new notes and Translate with MBoard. Download the English model in View Models. To install Apple languages, translate a note into your chosen language.")
                 }
                 Section {
-                    ForEach(languages.primary + languages.more, id: \.self) { target in
-                        option(target.menuTitle, value: target.rawValue)
+                    if let languages {
+                        ForEach(languages.primary + languages.more, id: \.self) { target in
+                            option(target.menuTitle, value: target.rawValue, detail: status(target))
+                        }
+                    } else {
+                        ProgressView("Checking languages…")
                     }
                 }
             }
             .navigationTitle("Default Translation Language")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { Button("Done") { dismiss() } }
-            .task { languages = await TranslationLanguages.catalog.value }
+            .task(id: scenePhase) {
+                guard scenePhase == .active else { return }
+                let current = await TranslationLanguages.load()
+                if !Task.isCancelled { languages = current }
+            }
         }
     }
 
-    private func option(_ title: String, value: String) -> some View {
+    private func status(_ target: TranslationTarget) -> String {
+        if target == .english {
+            switch english.state {
+            case .ready: return "Ready offline"
+            case .checking: return "Checking model…"
+            case .downloading: return "Downloading model…"
+            case .absent, .failed: return "English model required"
+            }
+        }
+        guard let languages else { return "Checking…" }
+        guard languages.primary.contains(target) || languages.more.contains(target) else { return "Unavailable" }
+        let installed = languages.installed.contains(target)
+        if #available(iOS 26, *) {
+            if !installed { return "Apple language download required" }
+            return english.installedFiles == nil ? "Apple languages installed · English model required" : "Ready offline"
+        }
+        return installed ? "Installed · MBoard requires iOS 26" : "Download required · MBoard requires iOS 26"
+    }
+
+    private func option(_ title: String, value: String, detail: String) -> some View {
         Button {
             pinned = value
             dismiss()
         } label: {
             HStack {
-                Text(verbatim: title).foregroundStyle(.primary)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(verbatim: title).foregroundStyle(.primary)
+                    Text(verbatim: detail).font(.footnote).foregroundStyle(.secondary)
+                }
                 Spacer()
                 if value == pinned { Image(systemName: "checkmark") }
             }
         }
+        .accessibilityLabel(Text(verbatim: title))
+        .accessibilityValue(Text(verbatim: detail))
         .accessibilityAddTraits(value == pinned ? .isSelected : [])
     }
 }

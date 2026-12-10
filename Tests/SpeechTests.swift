@@ -124,7 +124,8 @@ final class SpeechTests: XCTestCase {
                 do {
                     _ = try await TranslateWithMBoard.installedTranslator(for: target)
                     XCTFail("A missing language should offer download guidance.")
-                } catch let error as SpeechProblem {
+                } catch let error as TranslationBridge.SetupIssue {
+                    XCTAssertEqual(error, .missingLanguage(target.name))
                     XCTAssertTrue(error.localizedDescription.contains(target.name))
                 }
             }
@@ -185,6 +186,21 @@ final class SpeechTests: XCTestCase {
         assets.remove()
         XCTAssertEqual(assets.state, .absent)
         XCTAssertFalse(ModelAssets.speech.contains { $0.pack.model == .english })
+    }
+
+    @available(iOS 18, *)
+    @MainActor func testMissingTranslationModelReportsSetupBeforeRequestingText() async throws {
+        let bridge = TranslationBridge(directory: FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString))
+        defer { try? FileManager.default.removeItem(at: bridge.directory) }
+        let invoked = Date()
+        do {
+            _ = try await TranslateWithMBoard.prepareTranslation(files: nil, target: .japanese, bridge: bridge, invoked: invoked)
+            XCTFail("Missing English model should stop translation.")
+        } catch let issue as TranslationBridge.SetupIssue {
+            XCTAssertEqual(issue, .missingModel)
+            XCTAssertEqual(bridge.notice()?.issue, .missingModel)
+            XCTAssertNil(bridge.pending())
+        }
     }
 
     func testDefaultLanguageMigratesLastSuccessfulChoiceAndKeepsAnExplicitPin() throws {

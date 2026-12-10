@@ -31,6 +31,21 @@ struct DictateWithMBoard: AudioRecordingIntent, LiveActivityIntent {
     }
 }
 
+extension TranslationBridge.SetupIssue: LocalizedError {
+    var errorDescription: String? {
+        switch self {
+        case .missingModel:
+            return "Open MSpeech → Menu → View Models and download the English translation model first."
+        case .missingLanguage(let name):
+            return "Translate a note to \(name) in MSpeech to download the Apple languages, then try again."
+        case .unsupported(let name):
+            return "Apple Translation does not support \(name) on this device. Choose another default language in MSpeech."
+        case .requiresNewerOS(let name):
+            return "Keyboard translation to \(name) requires iOS 26. Translate in MSpeech or set the default language to English."
+        }
+    }
+}
+
 @available(iOS 18, *)
 struct TranslateWithMBoard: AppIntent {
     static var title: LocalizedStringResource = "Translate with MBoard"
@@ -41,13 +56,12 @@ struct TranslateWithMBoard: AppIntent {
     @MainActor func perform() async throws -> some IntentResult {
         let invoked = Date()
         guard !Self.inProgress else { throw SpeechProblem("A translation is already in progress.") }
-        guard let files = ModelAssets.english.installedFiles else {
-            throw SpeechProblem("Open MSpeech → More → View Models and download the English translation model first.")
-        }
         guard let bridge = TranslationBridge.shared else { throw SpeechProblem("The MBoard shared container is unavailable.") }
         Self.inProgress = true
         defer { Self.inProgress = false }
-        let target = TranslationTarget.preferred()
+        let (files, translator) = try await Self.prepareTranslation(files: ModelAssets.english.installedFiles,
+            target: TranslationTarget.preferred(), bridge: bridge, invoked: invoked)
+        try Task.checkCancellation()
         let request = try bridge.begin(at: invoked, includesWholeField: true)
         defer { bridge.finish(request) }
         for _ in 0..<40 {
@@ -57,7 +71,6 @@ struct TranslateWithMBoard: AppIntent {
                 case .noSelection: throw SpeechProblem("Select the Burmese passage to translate. This field is empty or MBoard cannot verify the whole text.")
                 case .tooLong: throw SpeechProblem("Select at most 240 characters for translation.")
                 case .selected(let source):
-                    let translator = try await Self.installedTranslator(for: target)
                     guard bridge.exists(request) else { throw SpeechProblem("The active text changed. Try again.") }
                     let english = try await OptionalTranscriber.shared.translateToEnglish(source, files: files)
                     try Task.checkCancellation()
@@ -90,10 +103,21 @@ struct TranslateWithMBoard: AppIntent {
         throw SpeechProblem("Open the text field with MBoard visible and Allow Full Access enabled, then try again.")
     }
 
+    static func prepareTranslation(files: ModelFiles?, target: TranslationTarget, bridge: TranslationBridge,
+                                   invoked: Date) async throws -> (ModelFiles, TranslationSession?) {
+        do {
+            guard let files else { throw TranslationBridge.SetupIssue.missingModel }
+            return (files, try await installedTranslator(for: target))
+        } catch let issue as TranslationBridge.SetupIssue {
+            try? bridge.report(issue, invoked: invoked)
+            throw issue
+        }
+    }
+
     static func installedTranslator(for target: TranslationTarget) async throws -> TranslationSession? {
         guard target != .english else { return nil }
         guard #available(iOS 26, *) else {
-            throw SpeechProblem("Keyboard translation to \(target.name) requires iOS 26. Translate in MSpeech or set the default language to English.")
+            throw TranslationBridge.SetupIssue.requiresNewerOS(target.name)
         }
         let source = Locale.Language(identifier: "en")
         let destination = Locale.Language(identifier: target.rawValue)
@@ -101,9 +125,9 @@ struct TranslateWithMBoard: AppIntent {
         case .installed:
             return TranslationSession(installedSource: source, target: destination)
         case .supported:
-            throw SpeechProblem("Translate a note to \(target.name) in MSpeech to download the Apple languages, then try again.")
+            throw TranslationBridge.SetupIssue.missingLanguage(target.name)
         default:
-            throw SpeechProblem("Apple Translation does not support \(target.name) on this device. Choose another default language in MSpeech.")
+            throw TranslationBridge.SetupIssue.unsupported(target.name)
         }
     }
 }
