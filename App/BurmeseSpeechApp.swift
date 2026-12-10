@@ -338,6 +338,8 @@ private struct DictationView: View {
 
     private var recordingControls: some View {
         dictationControl(compact: true)
+            // Preserve the history inset without tinting the translucent calendar behind a date.
+            .opacity(calendarStart == nil ? 1 : 0)
             .frame(maxWidth: .infinity)
             .padding(.horizontal, 20)
             .padding(.top, 12)
@@ -782,7 +784,8 @@ private struct TranscriptBody: View {
                 }
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
-                    ToolbarItemGroup(placement: .navigationBarLeading) {
+                    SheetCloseItem(identifier: "closeTranscript") { reading = false }
+                    ToolbarItemGroup(placement: .navigationBarTrailing) {
                         if saved {
                             TranslationToggle(entry: entry, selection: $selection, defaultTarget: defaultTarget, inReader: true)
                         }
@@ -798,10 +801,6 @@ private struct TranscriptBody: View {
                             try? await Task.sleep(nanoseconds: 1_600_000_000)
                             if !Task.isCancelled { copied = false }
                         }
-                    }
-                    ToolbarItem(placement: .confirmationAction) {
-                        Button("Done") { reading = false }
-                            .accessibilityIdentifier("closeTranscript")
                     }
                 }
             }

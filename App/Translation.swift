@@ -131,7 +131,7 @@ struct DefaultTranslationLanguage: View {
             }
             .navigationTitle("Default Translation Language")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { Button("Done") { dismiss() } }
+            .toolbar { SheetCloseItem(identifier: "closeDefaultLanguage") { dismiss() } }
             .task(id: scenePhase) {
                 guard scenePhase == .active else { return }
                 let current = await TranslationLanguages.load()

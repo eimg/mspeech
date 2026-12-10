@@ -100,7 +100,11 @@ final class DictationTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Raj-0.6B"].isHittable)
         XCTAssertTrue(app.staticTexts["Recommended"].isHittable)
         XCTAssertTrue(app.staticTexts["847.4 MB"].isHittable)
-        XCTAssertTrue(app.buttons["download-Raj"].isHittable)
+        for id in ["download-Raj", "download-Nara"] {
+            let button = app.buttons[id]
+            XCTAssertTrue(button.isHittable)
+            XCTAssertGreaterThanOrEqual(button.frame.height, 44)
+        }
         XCTAssertTrue(app.staticTexts["Nara SAR"].isHittable)
         XCTAssertTrue(app.staticTexts["Freococo"].isHittable)
         let card = XCTAttachment(screenshot: app.screenshot())
@@ -451,6 +455,7 @@ final class DictationTests: XCTestCase {
         let remove = app.buttons["remove-English"]
         XCTAssertFalse(remove.exists)
         if options.exists {
+            XCTAssertGreaterThanOrEqual(options.frame.height, 44)
             options.tap()
             XCTAssertFalse(app.buttons["Model Details"].exists)
             XCTAssertFalse(app.buttons["toggle-English"].exists)
@@ -469,6 +474,7 @@ final class DictationTests: XCTestCase {
             #endif
         } else if app.buttons["download-English"].exists {
             XCTAssertTrue(app.buttons["download-English"].isHittable)
+            XCTAssertGreaterThanOrEqual(app.buttons["download-English"].frame.height, 44)
         }
         let card = XCTAttachment(screenshot: app.screenshot())
         card.name = "Translation models"
@@ -549,6 +555,7 @@ final class DictationTests: XCTestCase {
         XCTAssertTrue(app.buttons["toggleFullTranslation"].isHittable)
         app.buttons["copyFullTranscript"].tap()
         XCTAssertEqual(app.buttons["copyFullTranscript"].label, "Copied")
+        XCTAssertLessThan(app.buttons["closeTranscript"].frame.maxX, app.buttons["toggleFullTranslation"].frame.minX)
         app.buttons["toggleFullTranslation"].tap()
         let translated = app.staticTexts["fullTranslation"]
         XCTAssertTrue(translated.waitForExistence(timeout: 3))
@@ -776,6 +783,41 @@ final class DictationTests: XCTestCase {
         let app = try launchCalendarHistory(days: 6)
         XCTAssertTrue(app.buttons["record"].waitForExistence(timeout: 10))
         XCTAssertFalse(app.buttons["historyCalendar"].exists)
+    }
+
+    func testCalendarAtAccessibilitySizeRestoresRecorderOnClose() throws {
+        continueAfterFailure = false
+        let app = try launchCalendarHistory(days: 7, largeText: true)
+        let record = app.buttons["record"]
+        XCTAssertTrue(record.waitForExistence(timeout: 8))
+        let original = record.frame
+        app.buttons["historyCalendar"].tap()
+        let close = app.buttons["closeHistoryCalendar"]
+        XCTAssertTrue(close.waitForExistence(timeout: 5))
+        XCTAssertEqual(close.label, "ပိတ်ရန်")
+        if UIDevice.current.userInterfaceIdiom == .phone {
+            XCTAssertLessThan(close.frame.midY, app.frame.height * 0.25)
+        }
+        app.buttons["previousHistoryMonth"].tap()
+        let days = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'calendarDay-'"))
+        XCTAssertEqual(days.count, 6)
+        XCTAssertGreaterThan(days.firstMatch.frame.width, 200)
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = "Calendar at accessibility size"
+        shot.lifetime = .keepAlways
+        add(shot)
+        close.tap()
+        XCTAssertTrue(record.waitForExistence(timeout: 5))
+        XCTAssertTrue(record.isHittable)
+        XCTAssertEqual(record.frame, original)
+
+        app.buttons["historyCalendar"].tap()
+        app.buttons["previousHistoryMonth"].tap()
+        let target = days.firstMatch
+        let dayID = target.identifier.replacingOccurrences(of: "calendarDay-", with: "historyDay-")
+        target.tap()
+        XCTAssertTrue(app.descendants(matching: .any)[dayID].waitForExistence(timeout: 5))
+        XCTAssertTrue(record.isHittable)
     }
 
     func testJumpToSavedDay() throws {

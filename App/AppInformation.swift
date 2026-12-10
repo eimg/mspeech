@@ -1,6 +1,25 @@
 import SwiftUI
 import UIKit
 
+struct SheetCloseItem: ToolbarContent {
+    let identifier: String
+    var label: LocalizedStringKey = "Close"
+    let action: () -> Void
+
+    var body: some ToolbarContent {
+        ToolbarItem(placement: .cancellationAction) {
+            if #available(iOS 26, *) {
+                Button(role: .close, action: action)
+                    .accessibilityLabel(Text(label))
+                    .accessibilityIdentifier(identifier)
+            } else {
+                Button(action: action) { Label(label, systemImage: "xmark") }
+                    .accessibilityIdentifier(identifier)
+            }
+        }
+    }
+}
+
 struct AppInformation: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -88,11 +107,7 @@ struct AppInformation: View {
                 }
             }.accessibilityIdentifier("informationList")
                 .navigationTitle("MSpeech").navigationBarTitleDisplayMode(.inline)
-                .toolbar {
-                    ToolbarItem(placement: .confirmationAction) {
-                        Button("Done") { dismiss() }.accessibilityIdentifier("closeInformation")
-                    }
-                }
+                .toolbar { SheetCloseItem(identifier: "closeInformation") { dismiss() } }
         }
     }
 
@@ -151,11 +166,7 @@ struct ModelsView: View {
             .accessibilityIdentifier("modelsList")
             .navigationTitle("Models")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Done") { dismiss() }.accessibilityIdentifier("closeModels")
-                }
-            }
+            .toolbar { SheetCloseItem(identifier: "closeModels") { dismiss() } }
         }
     }
 }
@@ -305,7 +316,7 @@ private struct ModelDownloadRow: View {
         case .absent:
             Button("Download") { assets.download() }
                 .buttonStyle(.bordered).buttonBorderShape(.capsule)
-                .controlSize(.small)
+                .controlSize(.large)
                 .accessibilityIdentifier("download-" + assets.pack.key)
         case .ready, .failed:
             options
@@ -322,7 +333,6 @@ private struct ModelDownloadRow: View {
             .accessibilityIdentifier("remove-" + assets.pack.key)
         } label: {
             Image(systemName: "ellipsis").frame(width: 44, height: 44).contentShape(Rectangle())
-                .padding(.vertical, -7)
         }
         .accessibilityLabel("Options for \(title)")
         .accessibilityIdentifier("options-" + assets.pack.key)
