@@ -20,6 +20,12 @@
 
 The public [mspeech repository](https://github.com/eimg/mspeech) hosts the app source, support documents, privacy policy, credits and issue tracker. The app bundles the privacy policy from this repository. When the policy changes, update the document here and rebuild the app.
 
+## Preparing a build with the shared translation model
+
+The store copy and validation record below describe build 8. Local branch builds can show the same version and build number. Before submission, increment the app and Live Activity build numbers together, archive the updated code and verify the selected build contains the shared model changes.
+
+For reviewer instructions, distinguish the **Translate with MBoard** shortcut from the new MBoard toolbar button. The shortcut needs Full Access and iOS 26 or later for non-English targets. The toolbar works without running MSpeech or enabling Full Access and supports Apple language packs from iOS 18. To verify reuse, open updated MSpeech with a verified English download, then check **MBoard → Translation** for **Ready offline**. Confirm both apps explain that removing the shared model affects both.
+
 ## Description for 0.4.0
 
 Speak a short phrase in Burmese and MSpeech turns it into text on your iPhone or iPad. Tap the microphone and pause to finish. Recognition works offline from the first launch. Browse notes by date, compare saved versions and copy or share the text you choose.
