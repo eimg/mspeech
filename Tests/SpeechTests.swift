@@ -114,11 +114,19 @@ final class SpeechTests: XCTestCase {
             XCTAssertNotEqual(status, .unsupported, target.name)
             // Only use installed system languages. Never request downloads from a test.
             if #available(iOS 26, *), status == .installed {
-                let translator = TranslationSession(installedSource: english, target: language)
+                let activeSession = try await TranslateWithMBoard.installedTranslator(for: target)
+                let translator = try XCTUnwrap(activeSession)
                 let sample = "We will meet tomorrow at 9 am."
                 let response = try await translator.translate(sample)
                 XCTAssertFalse(response.targetText.isEmpty)
                 XCTAssertNotEqual(response.targetText, sample)
+            } else if #available(iOS 26, *), status == .supported {
+                do {
+                    _ = try await TranslateWithMBoard.installedTranslator(for: target)
+                    XCTFail("A missing language should offer download guidance.")
+                } catch let error as SpeechProblem {
+                    XCTAssertTrue(error.localizedDescription.contains(target.name))
+                }
             }
         }
     }
@@ -179,12 +187,29 @@ final class SpeechTests: XCTestCase {
         XCTAssertFalse(ModelAssets.speech.contains { $0.pack.model == .english })
     }
 
+    func testDefaultLanguageMigratesLastSuccessfulChoiceAndKeepsAnExplicitPin() throws {
+        let domain = UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: domain))
+        defer { defaults.removePersistentDomain(forName: domain) }
+        XCTAssertEqual(TranslationTarget.preferred(in: defaults), .english)
+        defaults.set("ko", forKey: TranslationTarget.lastUsedKey)
+        XCTAssertEqual(TranslationTarget.preferred(in: defaults), .korean)
+        defaults.set("ja", forKey: TranslationTarget.pinnedKey)
+        defaults.set("th", forKey: TranslationTarget.lastUsedKey)
+        XCTAssertEqual(TranslationTarget.preferred(in: defaults), .japanese)
+        defaults.set("", forKey: TranslationTarget.pinnedKey)
+        XCTAssertEqual(TranslationTarget.preferred(in: defaults), .thai)
+    }
+
     #if targetEnvironment(simulator)
     @available(iOS 18, *)
     @MainActor func testTranslateWithMBoardUsesInstalledModel() async throws {
         guard ProcessInfo.processInfo.environment["MSPEECH_TEST_ENGLISH_INSTALLED"] == "1" else {
             throw XCTSkip("Requires the installed English pack on the simulator.")
         }
+        let previous = UserDefaults.standard.string(forKey: TranslationTarget.pinnedKey)
+        UserDefaults.standard.set("en", forKey: TranslationTarget.pinnedKey)
+        defer { UserDefaults.standard.set(previous, forKey: TranslationTarget.pinnedKey) }
         let bridge = try XCTUnwrap(TranslationBridge.shared)
         let invoked = Date()
         let shortcut = Task { try await TranslateWithMBoard().perform() }
@@ -195,6 +220,7 @@ final class SpeechTests: XCTestCase {
             try await Task.sleep(for: .milliseconds(100))
         }
         let active = try XCTUnwrap(request)
+        XCTAssertEqual(active.includesWholeField, true)
         let source = "မင်္ဂလာပါ။ နေကောင်းလား။"
         XCTAssertTrue(bridge.respond(to: active, selection: source))
         var result: String?

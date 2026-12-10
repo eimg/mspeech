@@ -6,6 +6,14 @@ struct TranslationTarget: RawRepresentable, Hashable, Sendable {
     let rawValue: String
 
     static let english = Self(rawValue: "en")
+    static let lastUsedKey = "translationLanguage"
+    static let pinnedKey = "defaultTranslationLanguage"
+
+    static func preferred(in defaults: UserDefaults = .standard) -> Self {
+        let pinned = defaults.string(forKey: pinnedKey) ?? ""
+        return Self(rawValue: pinned.isEmpty ? defaults.string(forKey: lastUsedKey) ?? english.rawValue : pinned)
+    }
+
     static let japanese = Self(rawValue: "ja")
     static let thai = Self(rawValue: "th")
     static let chinese = Self(rawValue: "zh-Hans")
@@ -82,6 +90,48 @@ struct TranslationLanguages {
             }
         }
         return Self(supported: supported)
+    }
+}
+
+@available(iOS 18, *)
+struct DefaultTranslationLanguage: View {
+    @AppStorage(TranslationTarget.pinnedKey) private var pinned = ""
+    @Environment(\.dismiss) private var dismiss
+    @State private var languages = TranslationLanguages(supported: [])
+
+    var body: some View {
+        NavigationStack {
+            List {
+                Section {
+                    option("Last Used", value: "")
+                } footer: {
+                    Text("Used for new note translations and Translate with MBoard. Keyboard translation into languages other than English requires iOS 26 and downloaded Apple languages.")
+                }
+                Section {
+                    ForEach(languages.primary + languages.more, id: \.self) { target in
+                        option(target.menuTitle, value: target.rawValue)
+                    }
+                }
+            }
+            .navigationTitle("Default Translation Language")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { Button("Done") { dismiss() } }
+            .task { languages = await TranslationLanguages.catalog.value }
+        }
+    }
+
+    private func option(_ title: String, value: String) -> some View {
+        Button {
+            pinned = value
+            dismiss()
+        } label: {
+            HStack {
+                Text(verbatim: title).foregroundStyle(.primary)
+                Spacer()
+                if value == pinned { Image(systemName: "checkmark") }
+            }
+        }
+        .accessibilityAddTraits(value == pinned ? .isSelected : [])
     }
 }
 

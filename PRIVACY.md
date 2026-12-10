@@ -60,7 +60,7 @@ In MSpeech 0.2.2, Dictate with MBoard opens the microphone after the keyboard co
 
 ## Translate with MBoard
 
-Invoking this shortcut asks the active MBoard keyboard to send the selected text to MSpeech through a device-local protected cache. MSpeech translates it offline with the installed English model and returns the English preview to the keyboard. Only the selection is shared. Completion or cancellation clears the handoff, with cleanup on the next invocation after an interruption. This action does not access the microphone, clipboard or transcript history.
+Invoking this shortcut asks the active MBoard keyboard to send the selected passage through a protected device-local cache. When nothing is selected, the updated keyboard can send the verified short active field. MSpeech uses the installed Burmese-to-English model and, for another target, installed Apple language packs on the device. It returns the translation to the keyboard for review. Completion or cancellation clears the handoff, with cleanup on the next invocation after an interruption. This action does not access the microphone, clipboard or transcript history.
 
 ## Your controls
 

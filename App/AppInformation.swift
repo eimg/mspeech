@@ -163,7 +163,7 @@ private struct MBoardGuide: View {
             if #available(iOS 18, *), UIDevice.current.userInterfaceIdiom == .phone {
                 Section("Translate with MBoard") {
                     step("ရွေးထားသောစာကို ဘာသာပြန်ရန်",
-                         Text("View Models တွင် English ဘာသာပြန်မော်ဒယ်ကို ဒေါင်းလုဒ်လုပ်ပါ။ MBoard အတွက် Allow Full Access ဖွင့်ပါ။ Shortcuts တွင် MSpeech → Translate with MBoard ကို ထည့်ပြီး Back Tap → Triple Tap သို့ သတ်မှတ်ပါ။ MBoard ဖွင့်ထားချိန် မြန်မာစာကို ရွေး၍ သုံးချက်တို့ပါ။ အင်္ဂလိပ်စာကို စစ်ဆေးပြီး “အစားထိုးပါ” ကို နှိပ်ပါ။"))
+                         Text("View Models တွင် English ဘာသာပြန်မော်ဒယ်ကို ဒေါင်းလုဒ်လုပ်ပါ။ MBoard အတွက် Allow Full Access ဖွင့်ပါ။ Shortcuts တွင် MSpeech → Translate with MBoard ကို ထည့်ပြီး Back Tap → Triple Tap သို့ သတ်မှတ်ပါ။ စာတစ်ပိုင်းကိုသာ ဘာသာပြန်ရန် ရွေးထားပါ။ စာတိုတစ်ခုလုံးကို ဘာသာပြန်ရန် မရွေးဘဲ သုံးချက်တို့ပါ။ MSpeech ရှိ Default Translation Language တွင် ဘာသာစကားရွေးနိုင်သည်။ ဘာသာပြန်ချက်ကို စစ်ဆေးပြီး “အစားထိုးပါ” ကို နှိပ်ပါ။"))
                 }
                 Section("Back Tap") {
                     step("MBoard နှင့် ပူးတွဲအသုံးပြုရန်",

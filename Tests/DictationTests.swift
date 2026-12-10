@@ -403,6 +403,37 @@ final class DictationTests: XCTestCase {
         XCTAssertTrue(expand.waitForExistence(timeout: 3))
     }
 
+    func testPinnedLanguageAppliesToNewTranslationsAfterRelaunch() throws {
+        guard #available(iOS 18, *) else { throw XCTSkip("Language picker requires iOS 18") }
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchEnvironment["MSPEECH_UI_TEST_LANGUAGES"] = "ja,th"
+        let suffix = "a54829110fb5e663fadd427c13270fde8636060c/aQH2BtbShUjHvywLvCsLC9Z/i+QmU9PP8y2irIy6PAs="
+        app.launchEnvironment["MSPEECH_UI_TEST_TRANSCRIPTS"] = """
+        [{"id":"\(UUID())","created":90000,"text":"မင်္ဂလာပါ","translations":{
+        "en/\(suffix)":"Hello","ja/apple-v1/\(suffix)":"こんにちは"}}]
+        """
+        app.launch()
+        func setDefault(_ name: String) {
+            app.buttons["appMenu"].tap()
+            app.buttons["Default Translation Language"].tap()
+            app.buttons[name].tap()
+        }
+        setDefault("Japanese · 日本語")
+        defer { setDefault("Last Used") }
+        let toggle = app.buttons["toggleTranslation"]
+        let result = app.staticTexts["translationResult"]
+        toggle.tap()
+        XCTAssertEqual(result.label, "こんにちは")
+        app.buttons["translationLanguage"].tap()
+        app.buttons["English"].tap()
+        XCTAssertEqual(result.label, "Hello")
+        app.terminate()
+        app.launch()
+        toggle.tap()
+        XCTAssertEqual(result.label, "こんにちは")
+    }
+
     func testLongTranslationExpandsAndSharesLanguageSelection() throws {
         guard #available(iOS 18, *) else { throw XCTSkip("Language picker requires iOS 18") }
         continueAfterFailure = false

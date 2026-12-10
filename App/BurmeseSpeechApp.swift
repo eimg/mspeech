@@ -48,10 +48,12 @@ private struct DictationView: View {
     @State private var showingInformation = false
     @State private var showingModels = false
     @State private var expandedTranslations: [UUID: TranslationTarget] = [:]
-    @AppStorage("translationLanguage") private var preferredTarget = TranslationTarget.english
+    @State private var showingDefaultLanguage = false
+    @AppStorage(TranslationTarget.pinnedKey) private var pinnedTarget = ""
+    @AppStorage(TranslationTarget.lastUsedKey) private var preferredTarget = TranslationTarget.english
 
     private var defaultTarget: TranslationTarget {
-        if #available(iOS 18, *) { return preferredTarget }
+        if #available(iOS 18, *) { return pinnedTarget.isEmpty ? preferredTarget : TranslationTarget(rawValue: pinnedTarget) }
         return .english
     }
     @State private var confirmingClear = false
@@ -104,6 +106,9 @@ private struct DictationView: View {
                     }
                 }
         }
+        .sheet(isPresented: $showingDefaultLanguage) {
+            if #available(iOS 18, *) { DefaultTranslationLanguage() }
+        }
         .alert("History could not be cleared. Try again.", isPresented: $clearFailed) {
             Button("OK", role: .cancel) {}
         }
@@ -152,6 +157,11 @@ private struct DictationView: View {
             Button { showingModels = true } label: {
                 Label("View Models", systemImage: "square.stack.3d.up")
             }.accessibilityIdentifier("models")
+            if #available(iOS 18, *) {
+                Button { showingDefaultLanguage = true } label: {
+                    Label("Default Translation Language", systemImage: "character.bubble")
+                }
+            }
             Button { showingInformation = true } label: {
                 Label("App Information", systemImage: "info.circle")
             }.accessibilityIdentifier("appInformation")
