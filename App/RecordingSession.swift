@@ -27,8 +27,13 @@ final class RecordingSession: ObservableObject {
     @Published private(set) var phase = Phase.ready
     @Published private(set) var entries: [SavedTranscript] = []
     @Published private(set) var unsaved: SavedTranscript?
-    @Published private(set) var message: String?
-    @Published private(set) var needsSettings = false
+    struct Notice: Identifiable {
+        enum Kind { case microphone, permission, history }
+        let id = UUID()
+        let text: String
+        let kind: Kind
+    }
+    @Published private(set) var notice: Notice?
     @Published private(set) var draft = ""
     private var refinementTasks: [UUID: (model: SpeechModel, task: Task<Void, Never>)] = [:] {
         willSet { objectWillChange.send() }
@@ -56,7 +61,7 @@ final class RecordingSession: ObservableObject {
         self.secondPass = secondPass
         self.store = store
         do { entries = try store.loadForLaunch() }
-        catch { message = "သိမ်းထားသော စာများကို ဖွင့်၍ မရပါ။" }
+        catch { notice = Notice(text: "သိမ်းထားသော စာများကို ဖွင့်၍ မရပါ။", kind: .history) }
         // Remove a temporary recording left by an interrupted pre-release build.
         try? FileManager.default.removeItem(at: FileManager.default.temporaryDirectory.appendingPathComponent("microphone.caf"))
         interruption = NotificationCenter.default.addObserver(forName: AVAudioSession.interruptionNotification,
@@ -75,10 +80,36 @@ final class RecordingSession: ObservableObject {
         revealTask?.cancel()
     }
 
+    func dismissNotice(_ id: UUID) {
+        guard notice?.id == id else { return }
+        notice = nil
+    }
+
+    func refreshPermission() {
+        guard notice?.kind == .permission else { return }
+        if AVAudioSession.sharedInstance().recordPermission == .granted { notice = nil }
+    }
+
+    private func requestSettings() {
+        notice = Notice(text: "မိုက်ခရိုဖုန်း အသုံးပြုခွင့် ပေးပါ။", kind: .permission)
+    }
+
     func record() async {
         guard phase == .ready, unsaved == nil else { return }
-        message = nil
-        needsSettings = false
+        notice = nil
+        #if DEBUG && targetEnvironment(simulator)
+        if ProcessInfo.processInfo.environment["MSPEECH_UI_TEST_TRANSCRIPTS"] != nil {
+            switch ProcessInfo.processInfo.environment["MSPEECH_UI_TEST_RECORDER_ERROR"] {
+            case "permission":
+                requestSettings()
+                return
+            case "unsaved":
+                unsaved = SavedTranscript(id: UUID(), created: Date(), text: "မင်္ဂလာပါ။")
+                return
+            default: break
+            }
+        }
+        #endif
         let id = UUID()
         requestID = id
         phase = .requesting
@@ -100,8 +131,7 @@ final class RecordingSession: ObservableObject {
         requestID = nil
         guard allowed else {
             phase = .ready
-            needsSettings = true
-            message = "အသံသွင်းရန် မိုက်ခရိုဖုန်း အသုံးပြုခွင့် ပေးပါ။"
+            requestSettings()
             return
         }
         do {
@@ -133,7 +163,7 @@ final class RecordingSession: ObservableObject {
         } catch {
             releaseMicrophone()
             phase = .ready
-            message = "မိုက်ခရိုဖုန်းကို ဖွင့်၍ မရပါ။ ပြန်စမ်းကြည့်ပါ။"
+            notice = Notice(text: "မိုက်ခရိုဖုန်းကို ဖွင့်၍ မရပါ။ ပြန်စမ်းကြည့်ပါ။", kind: .microphone)
         }
     }
 
@@ -190,7 +220,7 @@ final class RecordingSession: ObservableObject {
         guard let utterance = capture.finish() else {
             draft = ""
             phase = .ready
-            message = "စကားသံ မကြားရပါ။ ပြန်ပြောကြည့်ပါ။"
+            notice = Notice(text: "စကားသံ မကြားရပါ။ ပြန်ပြောကြည့်ပါ။", kind: .microphone)
             return
         }
         phase = .transcribing
@@ -206,7 +236,7 @@ final class RecordingSession: ObservableObject {
             saveResult()
             if !modelFiles().isEmpty { latestAudio = (entry.id, utterance) }
         } catch {
-            message = (error as? SpeechProblem)?.message ?? "အသံကို စာအဖြစ် ပြောင်း၍ မရပါ။ ပြန်ပြောကြည့်ပါ။"
+            notice = Notice(text: (error as? SpeechProblem)?.message ?? "အသံကို စာအဖြစ် ပြောင်း၍ မရပါ။ ပြန်ပြောကြည့်ပါ။", kind: .microphone)
         }
     }
 
@@ -254,14 +284,14 @@ final class RecordingSession: ObservableObject {
     func selectModel(_ model: SpeechModel?, for id: UUID) {
         do {
             try updateEntry(id) { $0.selectedModel = model }
-        } catch { message = "ရွေးထားသော စာသားကို မသိမ်းနိုင်ပါ။ ပြန်စမ်းကြည့်ပါ။" }
+        } catch { notice = Notice(text: "ရွေးထားသော စာသားကို မသိမ်းနိုင်ပါ။ ပြန်စမ်းကြည့်ပါ။", kind: .history) }
     }
 
     func refine(_ id: UUID, with model: SpeechModel, onSuccess: @escaping () -> Void = {}) {
         guard let entry = unsaved?.id == id ? unsaved : entries.first(where: { $0.id == id }),
               availableModels(for: entry).contains(model), let utterance = latestAudio?.utterance,
               let files = modelFiles().first(where: { $0.model == model }) else { return }
-        if unsaved == nil { message = nil }
+        if notice?.kind == .history { notice = nil }
         let secondPass = self.secondPass
         refinementTasks[id] = (files.model, Task(priority: .utility) { [weak self] in
             defer { self?.refinementTasks.removeValue(forKey: id) }
@@ -276,7 +306,8 @@ final class RecordingSession: ObservableObject {
                 guard updated else { return }
                 onSuccess()
             } catch {
-                if !Task.isCancelled { self?.message = "\(files.model.name) ဖြင့် ပြန်စစ်၍ မရပါ။ မူလစာသားကို အသုံးပြုနိုင်ပါတယ်။" }
+                guard !Task.isCancelled, self?.notice?.kind != .permission else { return }
+                self?.notice = Notice(text: "\(files.model.name) ဖြင့် ပြန်စစ်၍ မရပါ။ မူလစာသားကို အသုံးပြုနိုင်ပါတယ်။", kind: .history)
             }
         })
     }
@@ -313,8 +344,8 @@ final class RecordingSession: ObservableObject {
             try store.save(updated)
             entries = updated
             self.unsaved = nil
-            message = nil
-        } catch { message = "စာကို မသိမ်းနိုင်သေးပါ။ ကူးယူထားပါ သို့မဟုတ် ပြန်သိမ်းပါ။" }
+            notice = nil
+        } catch { notice = Notice(text: "စာကို မသိမ်းနိုင်သေးပါ။", kind: .history) }
     }
 
     func clearHistory() throws {
@@ -331,6 +362,6 @@ final class RecordingSession: ObservableObject {
             if latestAudio?.id == entry.id { latestAudio = nil }
             refinementTasks[entry.id]?.task.cancel()
             entries = updated
-        } catch { message = "စာကို ဖျက်၍ မရပါ။ ပြန်စမ်းကြည့်ပါ။" }
+        } catch { notice = Notice(text: "စာကို ဖျက်၍ မရပါ။ ပြန်စမ်းကြည့်ပါ။", kind: .history) }
     }
 }

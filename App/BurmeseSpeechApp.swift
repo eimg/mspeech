@@ -38,7 +38,6 @@ private struct DictationView: View {
     @StateObject private var keyboard = KeyboardDictation.shared
     @ObservedObject var session: RecordingSession
     @Environment(\.scenePhase) private var scenePhase
-    @Environment(\.openURL) private var openURL
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.timeZone) private var timeZone
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
@@ -186,24 +185,37 @@ private struct DictationView: View {
                 }
                 .padding(.horizontal, 20).padding(.vertical, 8)
             }
-            if session.entries.isEmpty && session.unsaved == nil && !showingDictation {
-                GeometryReader { geometry in
-                    ScrollView {
-                        VStack(spacing: 16) {
-                            Spacer(minLength: 24)
-                            dictationControl(compact: false)
-                                .padding(.top, 34)
-                            feedback
-                            Spacer(minLength: 24)
-                        }.frame(maxWidth: .infinity)
-                        .frame(minHeight: geometry.size.height)
+            Group {
+                if session.entries.isEmpty && session.unsaved == nil && !showingDictation {
+                    GeometryReader { geometry in
+                        ScrollView {
+                            VStack(spacing: 16) {
+                                Spacer(minLength: 24)
+                                dictationControl(compact: false)
+                                    .padding(.top, 34)
+                                Spacer(minLength: 24)
+                            }.frame(maxWidth: .infinity)
+                            .frame(minHeight: geometry.size.height)
+                        }
+                    }
+                } else {
+                    transcriptContent(days: days, savedDates: savedDates)
+                        .safeAreaInset(edge: .bottom, spacing: 0) {
+                            recordingControls
+                        }
+                }
+            }
+            .overlay(alignment: .top) {
+                ZStack {
+                    if let notice = session.notice {
+                        RecorderToast(notice: notice) { session.dismissNotice(notice.id) }
+                            .id(notice.id)
+                            .transition(reduceMotion ? .opacity : .offset(y: -12).combined(with: .opacity))
                     }
                 }
-            } else {
-                transcriptContent(days: days, savedDates: savedDates)
-                    .safeAreaInset(edge: .bottom, spacing: 0) {
-                        recordingControls
-                    }
+                .animation(.easeOut(duration: 0.22), value: session.notice?.id)
+                .padding(.horizontal, 16)
+                .padding(.top, 8)
             }
         }.frame(maxWidth: 640, maxHeight: .infinity)
         .frame(maxWidth: .infinity).tint(blue)
@@ -219,13 +231,15 @@ private struct DictationView: View {
         }
         .onAppear { refreshMBoardAvailability() }
         .onChange(of: scenePhase) { phase in
-            if phase == .active { refreshMBoardAvailability() }
+            if phase == .active {
+                refreshMBoardAvailability()
+                session.refreshPermission()
+            }
             if phase == .background {
                 session.backgrounded()
                 if keyboard.starting { keyboard.end() }
             }
         }
-        .onChange(of: session.message) { if let text = $0 { UIAccessibility.post(notification: .announcement, argument: text) } }
         .onChange(of: session.entries.first?.id) { _ in
             if let text = session.entries.first?.text { UIAccessibility.post(notification: .announcement, argument: text) }
         }
@@ -312,18 +326,11 @@ private struct DictationView: View {
     }
 
     private var recordingControls: some View {
-        VStack(spacing: 12) {
-            if session.message != nil {
-                VStack(spacing: 12) { feedback }
-                    .padding(.vertical, 10)
-                    .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 18))
-            }
-            dictationControl(compact: true)
-        }
-        .frame(maxWidth: .infinity)
-        .padding(.horizontal, 20)
-        .padding(.top, 12)
-        .padding(.bottom, horizontalSizeClass == .compact && verticalSizeClass != .compact ? 24 : 12)
+        dictationControl(compact: true)
+            .frame(maxWidth: .infinity)
+            .padding(.horizontal, 20)
+            .padding(.top, 12)
+            .padding(.bottom, horizontalSizeClass == .compact && verticalSizeClass != .compact ? 24 : 12)
     }
 
     private var showingDictation: Bool {
@@ -487,6 +494,17 @@ private struct DictationView: View {
             }
             TranscriptBody(session: session, entry: entry, saved: saved, latest: latest,
                            selection: selection, preferredTarget: $preferredTarget, defaultTarget: defaultTarget)
+            if !saved {
+                Divider().padding(.top, 8)
+                Text("စာကို မသိမ်းနိုင်သေးပါ။ ကူးယူထားပါ သို့မဟုတ် ပြန်သိမ်းပါ။")
+                    .font(.callout).foregroundStyle(.secondary)
+                    .lineSpacing(transcriptLineSpacing / 2)
+                    .fixedSize(horizontal: false, vertical: true)
+                Button("ပြန်သိမ်းရန်") { session.saveResult() }
+                    .buttonStyle(.borderless)
+                    .frame(minHeight: 44)
+                    .accessibilityIdentifier("retrySaveTranscript")
+            }
         }
         .padding(.horizontal, 16)
         .padding(.top, 6)
@@ -496,19 +514,6 @@ private struct DictationView: View {
         .listRowInsets(EdgeInsets(top: latest ? 16 : 6, leading: 16, bottom: 6, trailing: 16))
         .listRowBackground(Color.clear)
         .listRowSeparator(.hidden)
-    }
-
-    @ViewBuilder private var feedback: some View {
-        if let message = session.message {
-            Text(message).font(.callout).foregroundStyle(.secondary)
-                .multilineTextAlignment(.center).padding(.horizontal)
-            if session.needsSettings {
-                Button("ဆက်တင် ဖွင့်ရန်") {
-                    if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
-                }
-            }
-            if session.unsaved != nil { Button("ပြန်သိမ်းရန်") { session.saveResult() } }
-        }
     }
 
     private var label: String {
@@ -554,6 +559,90 @@ private struct DictationView: View {
         if busy { ProgressView().tint(.white) }
         else if listening { RecordingFeedback(readLevel: session.takeMeterLevel, reduceMotion: reduceMotion) }
         else { Image(systemName: "mic.fill") }
+    }
+}
+
+private struct RecorderToast: View {
+    let notice: RecordingSession.Notice
+    let dismiss: () -> Void
+    @Environment(\.openURL) private var openURL
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @ScaledMetric(relativeTo: .callout) private var lineSpacing: CGFloat = 6
+
+    private var icon: String {
+        switch notice.kind {
+        case .microphone: return "mic.slash.fill"
+        case .permission: return "lock.fill"
+        case .history: return "exclamationmark.triangle.fill"
+        }
+    }
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 10) {
+            Image(systemName: icon)
+                .font(.body.weight(.medium))
+                .foregroundStyle(.blue)
+                .frame(width: 26, height: 44)
+                .accessibilityHidden(true)
+            ViewThatFits(in: .vertical) {
+                message.fixedSize(horizontal: false, vertical: true)
+                ScrollView { message }
+            }
+            if notice.kind == .permission {
+                Button(action: dismiss) {
+                    Image(systemName: "xmark.circle.fill")
+                        .font(.title3)
+                        .symbolRenderingMode(.hierarchical)
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .foregroundStyle(.secondary)
+                .accessibilityLabel("ပိတ်ရန်")
+                .accessibilityIdentifier("dismissRecorderNotice")
+            }
+        }
+        .padding(.leading, 14)
+        .padding(.trailing, notice.kind == .permission ? 6 : 20)
+        .padding(.vertical, 6)
+        .background {
+            let shape = RoundedRectangle(cornerRadius: 24, style: .continuous)
+            if reduceTransparency {
+                shape.fill(Color(uiColor: .secondarySystemGroupedBackground))
+                    .shadow(color: .black.opacity(0.14), radius: 9, y: 3)
+            } else if #available(iOS 26, *) {
+                Color.clear.glassEffect(.regular, in: shape)
+            } else {
+                shape.fill(.regularMaterial)
+                    .shadow(color: .black.opacity(0.12), radius: 9, y: 3)
+            }
+        }
+        .frame(maxWidth: 480)
+        .task {
+            UIAccessibility.post(notification: .announcement, argument: notice.text)
+            guard notice.kind != .permission else { return }
+            do { try await Task.sleep(for: .seconds(4)) } catch { return }
+            dismiss()
+        }
+    }
+
+    private var message: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(notice.text)
+                .font(.callout)
+                .lineSpacing(lineSpacing)
+                .padding(.vertical, 6)
+                .frame(minHeight: 44, alignment: .leading)
+                .accessibilityIdentifier("recorderNotice")
+            if notice.kind == .permission {
+                Button {
+                    if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
+                } label: {
+                    Text("ဆက်တင် ဖွင့်ရန်").font(.callout.weight(.semibold)).frame(minHeight: 44)
+                }
+                .accessibilityIdentifier("recorderSettings")
+            }
+        }
     }
 }
 

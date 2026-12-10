@@ -2,7 +2,9 @@
 
 ## Build and test
 
-Run the MSpeech UI tests with and without MBoard installed. The home screen offers the standalone recorder and a menu with View Models, App Information and Clear History. Clearing history requires confirmation. App Information opens the “MBoard တွင် အသုံးပြုရန်” guide, which groups the MBoard download link separately from the dictation instructions. Back Tap instructions appear on compatible iPhones. During a shortcut session, the home screen shows a session banner with a Stop control.
+Run the MSpeech UI tests with and without MBoard installed. The home screen offers the standalone recorder and a menu with View Models, App Information and Clear History. Clearing history requires confirmation. On iPhones running iOS 18 or later, App Information opens separate Back Tap guides for Double Tap dictation and Triple Tap translation. Each guide has a separate MBoard download link. Other devices keep the “MBoard တွင် အသုံးပြုရန်” guide with shortcut translation on iOS 18 or later. During a shortcut session, the home screen shows a session banner with a Stop control.
+
+Run the four `DictationTests/testRecorder…` cases to check the top notification, its four-second timeout, microphone permission and Settings at larger text sizes, and retrying an unsaved note. Keep the active Back Tap banner and its Stop button accessible above the notification.
 
 Keep the build number fixed during local development. Assign a new build number when preparing the next upload to App Store Connect.
 

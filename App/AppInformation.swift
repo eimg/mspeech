@@ -13,14 +13,15 @@ struct AppInformation: View {
         NavigationStack {
             List {
                 Section {
-                    NavigationLink {
-                        MBoardGuide()
-                    } label: {
-                        Label(MBoardGuide.title, systemImage: "keyboard")
-                            .fixedSize(horizontal: false, vertical: true)
-                            .padding(.vertical, instructionLineSpacing / 2)
+                    if #available(iOS 18, *), UIDevice.current.userInterfaceIdiom == .phone {
+                        guideLink("Back Tap အသုံးပြု၍ အသံဖြင့်စာရေးနည်း", systemImage: "mic", topic: .dictate)
+                            .accessibilityIdentifier("backTapGuide")
+                        guideLink("Back Tap နှင့် ဘာသာပြန်စနစ်အသုံးပြုနည်း", systemImage: "translate", topic: .translate)
+                            .accessibilityIdentifier("backTapTranslationGuide")
+                    } else {
+                        guideLink(MBoardGuide.Topic.keyboard.rawValue, systemImage: "keyboard", topic: .keyboard)
+                            .accessibilityIdentifier("mboardGuide")
                     }
-                    .accessibilityIdentifier("backTapGuide")
                 }
                 Section {
                     HStack(spacing: 8) {
@@ -95,6 +96,17 @@ struct AppInformation: View {
         }
     }
 
+    private func guideLink(_ title: String, systemImage: String, topic: MBoardGuide.Topic) -> some View {
+        NavigationLink {
+            MBoardGuide(topic: topic)
+        } label: {
+            Label(title, systemImage: systemImage)
+                .lineSpacing(instructionLineSpacing / 2)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.vertical, instructionLineSpacing / 2)
+        }
+    }
+
     private var version: String {
         let info = Bundle.main.infoDictionary
         return "\(info?["CFBundleShortVersionString"] as? String ?? "–") (\(info?["CFBundleVersion"] as? String ?? "–"))"
@@ -149,7 +161,13 @@ struct ModelsView: View {
 }
 
 private struct MBoardGuide: View {
-    static let title = "MBoard တွင် အသုံးပြုရန်"
+    enum Topic: String {
+        case keyboard = "MBoard တွင် အသုံးပြုရန်"
+        case dictate = "Dictate with MBoard"
+        case translate = "Translate with MBoard"
+    }
+
+    let topic: Topic
     @ScaledMetric(relativeTo: .body) private var lineSpacing: CGFloat = 10
 
     var body: some View {
@@ -157,44 +175,49 @@ private struct MBoardGuide: View {
             Section {
                 GetMBoardLink()
             }
-            Section {
-                step("အသံဖြင့်စာအမြန်ရေးရန်", Text("MBoard ကီးဘုတ်၏ မိုက်ခရိုဖုန်းကို နှိပ်၍ ပြောပါ။"))
-            }
-            if #available(iOS 18, *), UIDevice.current.userInterfaceIdiom == .phone {
-                Section("Back Tap") {
-                    step("MBoard နှင့် ပူးတွဲအသုံးပြုရန်",
-                         Text("MSpeech တွင် တစ်ကြိမ် အသံဖြင့် စာရေးကြည့်ပါ။ မိုက်ခရိုဖုန်း အသုံးပြုခွင့် ပေးထားပါ။ MBoard 0.2.2 နှင့်အထက် လိုအပ်ပြီး Allow Full Access ပေးထားရန် လိုပါသည်။ MSpeech အတွက် Live Activities ခွင့်ပြုထားရန် လိုပါသည်။"))
-                    step("Shortcut ထည့်ပါ", shortcutPath)
-                    step("Back Tap Setting ထည့်ပါ",
-                         Text("Settings → Accessibility → Touch → Back Tap → Double Tap တွင် Dictate with MBoard ကို ရွေးပါ။"))
-                    step("အသုံးပြုနိုင်ပါပြီ",
-                         Text("MBoard ကီးဘုတ် ဖွင့်ထားချိန်တွင် iPhone ၏ ကျောဘက်ကို နှစ်ချက်တို့ပါ။ “နားထောင်နေသည်…” ပေါ်လာလျှင် စပြောပါ။ နောက်တစ်ကြိမ် ကျောဘက်ကို နှစ်ချက်တို့၍ ပြန်ပိတ်နိုင်ပါသည်။"))
+            if topic != .translate {
+                Section {
+                    step("အသံဖြင့်စာအမြန်ရေးရန်", Text("MBoard ကီးဘုတ်၏ မိုက်ခရိုဖုန်းကို နှိပ်၍ ပြောပါ။"))
                 }
             }
-            if #available(iOS 18, *) {
-                Section("Translate with MBoard") {
+            if topic == .dictate {
+                Section("Back Tap") {
+                    step("MBoard နှင့် ပူးတွဲအသုံးပြုရန်",
+                         Text("MSpeech တွင် တစ်ကြိမ် အသံဖြင့် စာရေးကြည့်ပါ။ မိုက်ခရိုဖုန်းနှင့် Live Activities ကို ခွင့်ပြုပါ။ MBoard 0.2.2 နှင့်အထက်တွင် Allow Full Access ကို ဖွင့်ပါ။"))
+                    shortcutSteps(gesture: "Double Tap")
+                    step("အသုံးပြုနိုင်ပါပြီ",
+                         Text("MBoard ကီးဘုတ် ဖွင့်ထားချိန်တွင် iPhone ၏ ကျောဘက်ကို နှစ်ချက်တို့ပါ။ “နားထောင်နေသည်…” ပေါ်လာလျှင် စပြောပါ။ ပိတ်ရန် နှစ်ချက် ထပ်တို့ပါ။"))
+                }
+            } else if #available(iOS 18, *) {
+                Section(topic == .translate ? "Back Tap" : "Translate with MBoard") {
                     step("ဘာသာပြန်ရန် ပြင်ဆင်ပါ",
-                         Text("MBoard 0.4.0 နှင့်အထက်တွင် Allow Full Access ဖွင့်ပါ။ MSpeech → Menu → View Models မှ English မော်ဒယ်ကို ဒေါင်းလုဒ်လုပ်ပါ။ မိုက်ခရိုဖုန်း မလိုပါ။"))
+                         Text("Menu → View Models မှ English မော်ဒယ်ကို ဒေါင်းလုဒ်လုပ်ပါ။ MBoard 0.4.0 နှင့်အထက်တွင် Allow Full Access ကို ဖွင့်ပါ။ မိုက်ခရိုဖုန်း မလိုပါ။"))
                     step("ဘာသာစကား ရွေးပါ",
-                         Text("Menu → Default Translation Language တွင် ရွေးပါ။ English မှလွဲ၍ အခြားဘာသာစကားများအတွက် iOS 26 နှင့် သက်ဆိုင်ရာ Apple ဘာသာစကားများ လိုအပ်သည်။"))
-                    if UIDevice.current.userInterfaceIdiom == .phone {
-                        step("Triple Tap သတ်မှတ်ပါ",
-                             Text("Shortcuts တွင် MSpeech → Translate with MBoard ကို ထည့်ပါ။ Settings → Accessibility → Touch → Back Tap → Triple Tap တွင် သတ်မှတ်ပါ။"))
+                         Text("Menu → Default Translation Language တွင် ဘာသာစကား ရွေးပါ။ English မှလွဲ၍ အခြားဘာသာစကားများအတွက် iOS 26 နှင့် သက်ဆိုင်ရာ Apple ဘာသာစကားများ လိုအပ်သည်။"))
+                    if topic == .translate {
+                        shortcutSteps(gesture: "Triple Tap")
                     }
                     step("စာကို ဘာသာပြန်ရန်",
-                         Text("ကီးဘုတ်တွင် စာတစ်ပိုင်းကို ရွေးပြီး Translate with MBoard ကို သုံးပါ။ မရွေးထားလျှင် စာတိုတစ်ခုလုံးကို ဘာသာပြန်ပေးသည်။ စာလုံး ၂၄၀ အထိ သုံးနိုင်သည်။"))
+                         Text("အသံဖြင့် စာရေးနေပါက အရင်ပိတ်ပါ။ MBoard ကီးဘုတ် ဖွင့်ထားချိန်တွင် ဘာသာပြန်လိုသော မြန်မာစာကို ရွေးပါ။ မရွေးလျှင် စာတစ်ခုလုံးကို ဘာသာပြန်ပေးသည်။ စာလုံး ၂၄၀ အထိ သုံးနိုင်သည်။"))
                     step("ဘာသာပြန်ချက်ကို စစ်ဆေးပါ",
-                         Text("ဘာသာပြန်ချက်ကို စစ်ဆေးပြီး “အစားထိုးပါ” ကို နှိပ်ပါ။ မူရင်းစာ ပြန်ယူရန် Undo ကို နှိပ်ပါ။"))
+                         Text("\(translationTrigger) ဘာသာပြန်ချက်ကို စစ်ဆေးပြီး “အစားထိုးပါ” ကို နှိပ်ပါ။ မူရင်းစာ ပြန်ယူရန် Undo ကို နှိပ်ပါ။"))
                 }
             }
         }
-        .navigationTitle(Self.title)
+        .navigationTitle(topic.rawValue)
         .navigationBarTitleDisplayMode(.inline)
     }
 
-    private var shortcutPath: Text {
+    private var translationTrigger: String {
+        topic == .translate ? "iPhone ၏ ကျောဘက်ကို သုံးချက်တို့ပါ။" : "Translate with MBoard ကို သုံးပါ။"
+    }
+
+    @ViewBuilder private func shortcutSteps(gesture: String) -> some View {
         let plus = Text("+").font(.title2.bold()).foregroundColor(.blue)
-        return Text("Shortcuts App → \(plus) → MSpeech → Dictate with MBoard ကို ရွေး၍ သိမ်းပါ။ MSpeech ဖြင့် ဖန်တီးထားသော shortcut ရှိပြီးသားဆိုလျှင် ဆက်သုံးနိုင်ပါသည်။")
+        step("Shortcut ထည့်ပါ",
+             Text("Shortcuts App → \(plus) → MSpeech → \(topic.rawValue) ကို ရွေး၍ သိမ်းပါ။"))
+        step("Back Tap Setting ထည့်ပါ",
+             Text("Settings → Accessibility → Touch → Back Tap → \(gesture) တွင် \(topic.rawValue) ကို ရွေးပါ။"))
     }
 
     private func step(_ heading: String, _ detail: Text) -> some View {

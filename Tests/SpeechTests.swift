@@ -807,7 +807,7 @@ final class SpeechTests: XCTestCase {
         }
         XCTAssertTrue(session.draft.isEmpty)
         XCTAssertEqual(session.entries.count, 1)
-        let first = try XCTUnwrap(session.entries.first, session.message ?? "")
+        let first = try XCTUnwrap(session.entries.first, session.notice?.text ?? "")
         XCTAssertTrue(first.text.utf8.starts(with: "စစ်ကောင်စီ".utf8), first.text)
         XCTAssertGreaterThan(first.text.count, partial.count)
         XCTAssertNil(session.unsaved)
@@ -830,13 +830,15 @@ final class SpeechTests: XCTestCase {
             try await Task.sleep(nanoseconds: 50_000_000)
         }
         XCTAssertEqual(session.entries.first, intermediate)
+        XCTAssertEqual(session.notice?.kind, .history)
+        XCTAssertTrue(session.notice?.text.contains(SpeechModel.raj.name) == true)
         XCTAssertEqual(session.availableModels(for: intermediate), [.raj])
         session.refine(first.id, with: .raj)
         while session.isRefining(first.id) && ContinuousClock.now < refinementDeadline {
             try await Task.sleep(nanoseconds: 50_000_000)
         }
         let combined = try XCTUnwrap(session.entries.first)
-        XCTAssertNil(session.message)
+        XCTAssertNil(session.notice)
         XCTAssertEqual(combined.text, first.text)
         XCTAssertEqual(combined.alternatives.map(\.model), [.nara, .raj])
         XCTAssertEqual(combined.alternatives.map(\.text), ["Nara SAR", "Raj-0.6B"])

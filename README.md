@@ -48,7 +48,7 @@ Each note remembers its translations by language and source text. Switching betw
 
 The current MBoard source includes its own embedded Burmese recognizer. For quick dictation, enable **ကီးဘုတ်တွင် အသံဖြင့် စာရေးရန်** in the MBoard app, grant **MBoard** Microphone permission, enable its **Allow Full Access**, then tap the keyboard microphone. This workflow needs no MSpeech installation or model download. See [direct keyboard dictation](https://github.com/eimg/mboard#dictate-directly-in-the-keyboard).
 
-MSpeech’s **Dictate with MBoard** shortcut provides continuous dictation using **MSpeech’s** Microphone permission and bundled Freococo model. Existing shortcuts keep working. Open **Menu → App Information → MBoard တွင် အသုံးပြုရန်** for the in-app guide.
+MSpeech’s **Dictate with MBoard** shortcut provides continuous dictation using **MSpeech’s** Microphone permission and bundled Freococo model. Existing shortcuts keep working. On a supported iPhone, open **Menu → App Information → Back Tap အသုံးပြု၍ အသံဖြင့်စာရေးနည်း** for the in-app guide.
 
 1. Allow microphone access in MSpeech, enable Live Activities, and enable **Allow Full Access** for MBoard. Back Tap requires an iPhone running iOS 18 or later and MBoard 0.2.2 or later.
 2. In Shortcuts, add **MSpeech → Dictate with MBoard**. Assign it under **Settings → Accessibility → Touch → Back Tap → Double Tap**.
@@ -63,7 +63,7 @@ Earlier MSpeech builds also offer **MBoard တွင် အသံဖြင့်
 
 Use MBoard and standalone MSpeech 0.4.0 or later. Install the English model (424 MB) under **MSpeech → Menu → View Models** and turn on **Allow Full Access** for MBoard. Translation works without microphone permission or Live Activities.
 
-1. In Shortcuts, save **MSpeech → Translate with MBoard**. On a supported iPhone, assign it to **Settings → Accessibility → Touch → Back Tap → Triple Tap**.
+1. In Shortcuts, save **MSpeech → Translate with MBoard**. On a supported iPhone, assign it to **Settings → Accessibility → Touch → Back Tap → Triple Tap**. See **Menu → App Information → Back Tap နှင့် ဘာသာပြန်စနစ်အသုံးပြုနည်း** for the in-app guide.
 2. Finish any dictation session. With MBoard visible, select the Burmese passage or leave the cursor anywhere in a short draft. The limit is 240 characters and 4 KB. If the app hides part of the field, select a shorter passage explicitly.
 3. Run the shortcut. Review the translation and tap **အစားထိုးပါ** (Replace) or Cancel. Undo restores a verified replacement while the cursor stays in place. Some apps restrict input length or hide the result, which can prevent verification and Undo.
 
