@@ -7,7 +7,7 @@
 | App Store Connect | [MSpeech in App Store Connect](https://appstoreconnect.apple.com/apps/6842864203/distribution/ios/version/inflight) |
 | Apple ID / SKU | 6842864203 / com.eimg.burmesespeech |
 | Previous preparation | 0.3.0 (6), historical notes below |
-| Release candidate | 0.4.0 (7), app and Live Activity extension |
+| Release candidate | 0.4.0 (8), app and Live Activity extension |
 | Subtitle | Offline Burmese dictation |
 | Category | Utilities |
 | Price | Free |
@@ -71,9 +71,9 @@ Debug checks covered the standalone recorder, a simulated keyboard reply with th
 
 ## App Store Connect · December 10, 2026
 
-Apple validated and processed 0.4.0 (7). The app and Live Activity extension share the version and build number. The distribution signature and App Group were checked. The signed IPA and archive are under `releases/MSpeech-0.4.0-7.*` locally.
+Apple validated and processed 0.4.0 (8). The app and Live Activity extension share the version and build number. The distribution signature and App Group were checked. The signed IPA and archive are under `releases/MSpeech-0.4.0-8.*` locally.
 
-The draft reached Ready for Review with build 7, updated description, release notes, reviewer instructions and three verified screenshots per display. Release after approval remains enabled. Final submission is up to the maintainer.
+Build 8 replaces build 7 with a transparent recorder inset. Simulator tests checked live drafts, large text and scrolling the last note above the microphone. The draft reached Ready for Review with build 8, updated description, release notes, reviewer instructions and three verified screenshots per display. Release after approval remains enabled. Final submission is up to the maintainer.
 
 ## Physical device checks
 

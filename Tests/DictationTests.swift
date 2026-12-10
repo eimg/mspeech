@@ -12,7 +12,7 @@ final class DictationTests: XCTestCase {
             "ဒီနေ့ စာကြည့်တိုက်မှာ စာအုပ်အသစ်တစ်အုပ် ဖတ်ခဲ့တယ်။",
             "မနက်ဖြန် မနက်ကိုးနာရီမှာ တွေ့ကြမယ်။",
             "ဈေးသွားရင် သစ်သီးနဲ့ ဟင်းသီးဟင်းရွက် ဝယ်ခဲ့ပါ။",
-            "မင်္ဂလာပါ။ ဒီနေ့ နေကောင်းလား။"
+            "မင်္ဂလာပါ။"
         ]
         var entries: [[String: Any]] = phrases.enumerated().map { index, text in
             ["id": UUID().uuidString, "text": text,
@@ -196,6 +196,28 @@ final class DictationTests: XCTestCase {
         app.launchEnvironment["MSPEECH_UI_TEST_TRANSCRIPTS"] = String(decoding: try JSONSerialization.data(withJSONObject: entries), as: UTF8.self)
         app.launch()
         return app
+    }
+
+    func testHistoryScrollsPastMicrophone() throws {
+        continueAfterFailure = false
+        let app = try launchCalendarHistory(days: 3)
+        let record = app.buttons["record"]
+        XCTAssertTrue(record.waitForExistence(timeout: 8))
+        let position = record.frame
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = "01-floating-microphone"
+        shot.lifetime = .keepAlways
+        add(shot)
+
+        let last = app.staticTexts["မှတ်တမ်း 2 · 7"]
+        for _ in 0..<8 {
+            if last.isHittable && last.frame.maxY < position.minY { break }
+            app.swipeUp()
+        }
+        XCTAssertTrue(last.isHittable)
+        XCTAssertLessThan(last.frame.maxY, position.minY)
+        XCTAssertEqual(record.frame, position)
+        XCTAssertTrue(record.isHittable)
     }
 
     func testCircularRecordingControlAndLiveDraft() throws {
