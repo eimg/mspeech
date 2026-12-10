@@ -7,7 +7,7 @@
 | App Store Connect | [MSpeech in App Store Connect](https://appstoreconnect.apple.com/apps/6842864203/distribution/ios/version/inflight) |
 | Apple ID / SKU | 6842864203 / com.eimg.burmesespeech |
 | Previous preparation | 0.3.0 (6), historical notes below |
-| Source checkpoint | 0.4.0 (7), app and Live Activity extension |
+| Release candidate | 0.4.0 (7), app and Live Activity extension |
 | Subtitle | Offline Burmese dictation |
 | Category | Utilities |
 | Price | Free |
@@ -36,7 +36,7 @@ With the separate MBoard keyboard, dictate into a text field or review a transla
 
 ## Screenshots
 
-The existing sets show 0.3.0. Refresh them before submission with sample notes, translation and View Models. Only Freococo speech recognition is bundled.
+The 0.4.0 screenshots show a sample Burmese note with its English translation, dark-mode history and View Models. The simulator uses a saved translation fixture. Only Freococo speech recognition is bundled.
 
 | App Store Connect display | Files | Size |
 | --- | --- | --- |
@@ -67,13 +67,17 @@ Keyboard translation requires the matching MBoard 0.4.0 keyboard, Full Access an
 
 ## Local verification · December 10, 2026
 
-Debug checks covered the standalone recorder, a simulated keyboard reply with the installed English model, missing-model guidance, default languages, saved versions, cancellation and the dictation shortcut. The iPad simulator ran without MBoard and matched all 11 local reference translations. The signed Debug app and Live Activity extension both report 0.4.0 (7). These checks did not produce a distribution archive.
+Debug checks covered the standalone recorder, a simulated keyboard reply with the installed English model, missing-model guidance, default languages, saved versions, cancellation and the dictation shortcut. The iPad simulator ran without MBoard and matched all 11 local reference translations. The signed Debug app and Live Activity extension both report 0.4.0 (7). The screenshot tests also passed on iPhone 18 Pro Max and 13-inch iPad Pro simulators.
 
-## Before submission
+## App Store Connect · December 10, 2026
 
-- Check the previous 0.3.0 draft and build selection in App Store Connect. Verify each companion’s availability before mentioning its features in public metadata. Neither app requires the other for standalone recording.
+Apple validated and processed 0.4.0 (7). The app and Live Activity extension share the version and build number. The distribution signature and App Group were checked. The signed IPA and archive are under `releases/MSpeech-0.4.0-7.*` locally.
+
+The draft reached Ready for Review with build 7, updated description, release notes, reviewer instructions and three verified screenshots per display. Release after approval remains enabled. Final submission is up to the maintainer.
+
+## Physical device checks
+
 - Test downloads, cancellation, relaunch offline, Back Tap with installed and missing languages, and recovery from interruptions on a physical iPhone. Check selected and whole drafts in several apps.
-- Verify versions, entitlements, privacy manifests, licenses, export compliance, age ratings, review contact, screenshots and the signed distribution build. No 0.4.0 upload or submission is implied by this source checkpoint.
 
 ## Preparation review — December 8, 2026
 
@@ -83,6 +87,6 @@ Debug checks covered the standalone recorder, a simulated keyboard reply with th
 - Distribution export succeeded using the existing App Store Connect API signing credentials. The initial account-only CLI export failed because Xcode has no signed-in account/local distribution identity; the established API/cloud signing path works. Preserve that path for future releases.
 - Fresh physical speech, airplane-mode dictation and multi-app/lock/Back Tap checks remain manual release checks. Simulator inference and state tests do not establish physical audio behavior.
 
-- Apple `altool --validate-app` accepted the signed distribution IPA with no errors. The 0.3.0 App Store Connect draft has the description, What’s New and reviewer notes staged; it has not been submitted.
+- Apple `altool --validate-app` accepted the signed distribution IPA with no errors. Version 0.3.0 was Ready for Distribution when the 0.4.0 draft was created.
 
 - Signed distribution artifacts are saved locally under `releases/MSpeech-0.3.0-6.xcarchive` and `releases/MSpeech-0.3.0-6.ipa` (ignored by Git).

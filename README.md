@@ -6,12 +6,12 @@ MSpeech turns spoken Burmese (မြန်မာ) into text on your iPhone or iP
 
 Requires iOS or iPadOS 16 or later. You can use MSpeech on its own or dictate directly into a text field with its companion keyboard, [MBoard](https://github.com/eimg/mboard).
 
-This guide covers the 0.4.0 source checkpoint (build 7). Use MBoard 0.4.0 or later for keyboard translation. The continuous dictation shortcut remains compatible with MBoard 0.2.2 or later.
+This guide covers the 0.4.0 release candidate (build 7). Use MBoard 0.4.0 or later for keyboard translation. The continuous dictation shortcut remains compatible with MBoard 0.2.2 or later.
 
 <p>
   <a href="AppStore/Screenshots/iPhone/02-dark.png"><img src="AppStore/Screenshots/iPhone/02-dark.png" width="30%" alt="MSpeech recorder in dark mode on iPhone"></a>
-  <a href="AppStore/Screenshots/iPhone/01-light.png"><img src="AppStore/Screenshots/iPhone/01-light.png" width="30%" alt="Burmese transcript history in light mode on iPhone"></a>
-  <a href="AppStore/Screenshots/iPhone/03-speech-models.png"><img src="AppStore/Screenshots/iPhone/03-speech-models.png" width="30%" alt="Optional offline speech models in MSpeech on iPhone"></a>
+  <a href="AppStore/Screenshots/iPhone/01-light.png"><img src="AppStore/Screenshots/iPhone/01-light.png" width="30%" alt="Burmese transcript with a saved English translation on iPhone"></a>
+  <a href="AppStore/Screenshots/iPhone/03-speech-models.png"><img src="AppStore/Screenshots/iPhone/03-speech-models.png" width="30%" alt="Speech and English translation models in MSpeech on iPhone"></a>
 </p>
 
 <details>
@@ -19,8 +19,8 @@ This guide covers the 0.4.0 source checkpoint (build 7). Use MBoard 0.4.0 or lat
 
 <p>
   <a href="AppStore/Screenshots/iPad/02-dark.png"><img src="AppStore/Screenshots/iPad/02-dark.png" width="31%" alt="MSpeech recorder in dark mode on iPad"></a>
-  <a href="AppStore/Screenshots/iPad/01-light.png"><img src="AppStore/Screenshots/iPad/01-light.png" width="31%" alt="Burmese transcript history in light mode on iPad"></a>
-  <a href="AppStore/Screenshots/iPad/03-speech-models.png"><img src="AppStore/Screenshots/iPad/03-speech-models.png" width="31%" alt="Optional offline speech models in MSpeech on iPad"></a>
+  <a href="AppStore/Screenshots/iPad/01-light.png"><img src="AppStore/Screenshots/iPad/01-light.png" width="31%" alt="Burmese transcript with a saved English translation on iPad"></a>
+  <a href="AppStore/Screenshots/iPad/03-speech-models.png"><img src="AppStore/Screenshots/iPad/03-speech-models.png" width="31%" alt="Speech and English translation models in MSpeech on iPad"></a>
 </p>
 </details>
 

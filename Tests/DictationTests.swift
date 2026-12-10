@@ -14,10 +14,14 @@ final class DictationTests: XCTestCase {
             "ဈေးသွားရင် သစ်သီးနဲ့ ဟင်းသီးဟင်းရွက် ဝယ်ခဲ့ပါ။",
             "မင်္ဂလာပါ။ ဒီနေ့ နေကောင်းလား။"
         ]
-        let entries: [[String: Any]] = phrases.enumerated().map { index, text in
+        var entries: [[String: Any]] = phrases.enumerated().map { index, text in
             ["id": UUID().uuidString, "text": text,
              "created": date.addingTimeInterval(-Double(index) * 86_400).timeIntervalSinceReferenceDate]
         }
+        let digest = Data(SHA256.hash(data: Data(phrases[0].utf8))).base64EncodedString()
+        entries[0]["translations"] = [
+            "en/a54829110fb5e663fadd427c13270fde8636060c/\(digest)": "I read a new book at the library today."
+        ]
         app.launchEnvironment["MSPEECH_UI_TEST_TRANSCRIPTS"] = String(
             decoding: try JSONSerialization.data(withJSONObject: entries), as: UTF8.self)
         app.launch()
@@ -29,12 +33,22 @@ final class DictationTests: XCTestCase {
             attachment.lifetime = .keepAlways
             add(attachment)
         }
+        if appearance == "light" {
+            app.buttons.matching(identifier: "toggleTranslation").firstMatch.tap()
+            let translation = app.staticTexts["translationResult"].firstMatch
+            XCTAssertTrue(translation.waitForExistence(timeout: 5))
+            XCTAssertEqual(translation.label, "I read a new book at the library today.")
+        }
         capture(appearance == "dark" ? "02-dark" : "01-light")
         if appearance == "light" {
             app.buttons["appMenu"].tap()
             app.buttons["models"].tap()
             XCTAssertTrue(app.navigationBars["Models"].waitForExistence(timeout: 5))
-            XCTAssertTrue(app.buttons["download-Raj"].isHittable)
+            let english = app.staticTexts["Burmese → English"]
+            if UIDevice.current.userInterfaceIdiom == .pad || !english.isHittable {
+                app.swipeUp()
+            }
+            XCTAssertTrue(english.isHittable)
             capture("03-speech-models")
         }
     }
