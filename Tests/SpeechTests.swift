@@ -1,6 +1,7 @@
 import AVFoundation
 import ActivityKit
 import XCTest
+import Translation
 import SwiftUI
 import notify
 @testable import BurmeseSpeech
@@ -17,6 +18,41 @@ private extension SpeechCapture {
 }
 
 final class SpeechTests: XCTestCase {
+    func testTranslationFailureMessages() {
+        XCTAssertEqual(TranslationFailure(CancellationError()), .cancelled)
+        XCTAssertEqual(TranslationFailure(URLError(.cancelled)), .cancelled)
+        let wrapped = NSError(domain: "Translation", code: 1,
+                              userInfo: [NSUnderlyingErrorKey: CocoaError(.userCancelled)])
+        XCTAssertEqual(TranslationFailure(wrapped).rawValue, "ဘာသာပြန်ခြင်း ဆက်မလုပ်ခဲ့ပါ")
+        let systemError = NSError(domain: "Translation", code: 2,
+                                  userInfo: [NSLocalizedDescriptionKey: "The operation was cancelled."])
+        XCTAssertEqual(TranslationFailure(systemError), .cancelled)
+        XCTAssertEqual(TranslationFailure(URLError(.unknown)).rawValue, "ဘာသာပြန်နိုင်ခြင်းမရှိပါ")
+    }
+
+    @MainActor func testBurmeseTranslationFailureLayout() throws {
+        for size in [DynamicTypeSize.large, .accessibility2] {
+            let rows = VStack(alignment: .leading, spacing: 8) {
+                TranslationFailureRow(failure: .unavailable) {}
+                Divider()
+                TranslationFailureRow(failure: .cancelled) {}
+            }
+            .frame(width: 329, alignment: .leading)
+            .padding(16)
+            .background(Color(uiColor: .systemBackground))
+            .environment(\.dynamicTypeSize, size)
+            let renderer = ImageRenderer(content: rows)
+            renderer.scale = 2
+            let image = try XCTUnwrap(renderer.uiImage)
+            XCTAssertEqual(image.size.width, 361, accuracy: 1)
+            XCTAssertGreaterThanOrEqual(image.size.height, 136)
+            let shot = XCTAttachment(image: image)
+            shot.name = "Burmese translation errors \(size)"
+            shot.lifetime = .keepAlways
+            add(shot)
+        }
+    }
+
     @MainActor func testTranslationCacheTracksSelectionAndDeletion() throws {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: directory) }
@@ -49,6 +85,74 @@ final class SpeechTests: XCTestCase {
         try restored.clearHistory()
         try restored.saveTranslation("Late", for: TranslationRequest(newer))
         XCTAssertTrue(try store.load().isEmpty)
+    }
+
+    func testTranslationLanguagesPreserveScriptsAndGroupSupportedTargets() {
+        let supported = ["fr-FR", "zh-Hant", "zh-CN", "ja-JP", "ko-KR", "ko", "de-DE", "en"]
+            .map { TranslationTarget(Locale.Language(identifier: $0)) }
+        let languages = TranslationLanguages(supported: Set(supported))
+        XCTAssertEqual(languages.primary, [.english, .japanese, .korean])
+        XCTAssertEqual(languages.more.map(\.rawValue), ["fr", "de", "zh-Hans", "zh-Hant"])
+        for target in [TranslationTarget.chinese, .init(rawValue: "zh-Hant")] {
+            XCTAssertFalse(languages.choices(for: target).quick.contains(target))
+            XCTAssertEqual(languages.choices(for: target).more.filter { $0 == target }.count, 1)
+        }
+        XCTAssertEqual(TranslationTarget.korean.menuTitle, "Korean · 한국어")
+        XCTAssertEqual(TranslationTarget.chinese.rawValue, "zh-Hans")
+        XCTAssertEqual(TranslationLanguages(supported: []).primary, [.english])
+    }
+
+    #if !targetEnvironment(simulator)
+    @MainActor func testAppleLanguageAvailabilityAndInstalledTranslations() async throws {
+        guard #available(iOS 18, *) else { throw XCTSkip("Requires iOS 18") }
+        let english = Locale.Language(identifier: "en")
+        let availability = LanguageAvailability()
+        for target in TranslationTarget.primary where target != .english {
+            let language = Locale.Language(identifier: target.rawValue)
+            let status = await availability.status(from: english, to: language)
+            print("Apple Translation \(target.name): \(status)")
+            XCTAssertNotEqual(status, .unsupported, target.name)
+            // Only use installed system languages. Never request downloads from a test.
+            if #available(iOS 26, *), status == .installed {
+                let translator = TranslationSession(installedSource: english, target: language)
+                let sample = "We will meet tomorrow at 9 am."
+                let response = try await translator.translate(sample)
+                XCTAssertFalse(response.targetText.isEmpty)
+                XCTAssertNotEqual(response.targetText, sample)
+            }
+        }
+    }
+    #endif
+
+    @MainActor func testAppleTranslationsReuseEnglishAndStayWithTheirSource() throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = TranscriptStore(directory: directory)
+        let note = SavedTranscript(id: UUID(), created: Date(), text: "မင်္ဂလာပါ",
+                                   alternatives: [.init(model: .raj, text: "နေကောင်းလား")])
+        try store.save([note])
+        let session = RecordingSession(store: store)
+        let english = TranslationRequest(note)
+        let targets: [TranslationTarget] = [.japanese, .thai, .chinese, .korean, .init(rawValue: "fr")]
+        let requests = targets.map { TranslationRequest(note, target: $0) }
+        XCTAssertEqual(targets.map(\.rawValue), ["ja", "th", "zh-Hans", "ko", "fr"])
+        XCTAssertTrue(requests.allSatisfy { $0.needsEnglishModel(in: note) && $0.englishKey == english.cacheKey })
+        try session.saveTranslation("Hello", for: english)
+        for request in requests {
+            XCTAssertFalse(request.needsEnglishModel(in: session.entries[0]))
+            try session.saveTranslation(request.target.name, for: request)
+        }
+        let saved = try XCTUnwrap(store.load().first)
+        XCTAssertEqual(saved.translations.count, targets.count + 1)
+        XCTAssertEqual(saved.translations[english.cacheKey], "Hello")
+        session.selectModel(.raj, for: note.id)
+        for request in requests {
+            XCTAssertEqual(saved.translations[request.cacheKey], request.target.name)
+            let changed = TranslationRequest(session.entries[0], target: request.target)
+            XCTAssertTrue(changed.needsEnglishModel(in: session.entries[0]))
+            try session.saveTranslation("Late result", for: request)
+        }
+        XCTAssertEqual(try store.load()[0].translations, saved.translations)
     }
 
     @MainActor func testEnglishDownloadRejectsCorruptFileAndCanBeRemoved() async throws {
@@ -124,6 +228,25 @@ final class SpeechTests: XCTestCase {
         XCTAssertFalse(FileManager.default.fileExists(atPath: directory.path))
     }
     #endif
+
+    @MainActor func testPreviouslyDisabledSpeechModelIsAvailableUntilRemoved() throws {
+        let key = UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: key))
+        defer { defaults.removePersistentDomain(forName: key) }
+        defaults.set(false, forKey: "Raj.enabled.v1")
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(key)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let asset = ModelAsset(path: "fixture", bytes: 3,
+            sha256: "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad")
+        let pack = ModelPack(model: .raj, key: "Raj", revision: "test", assets: [asset])
+        try Data("abc".utf8).write(to: directory.appendingPathComponent(asset.name))
+        try Data().write(to: directory.appendingPathComponent("ready"))
+        let assets = ModelAssets(pack: pack, directory: directory, defaults: defaults, sessionIdentifier: key)
+        XCTAssertEqual(assets.installedFiles?.model, .raj)
+        assets.remove()
+        XCTAssertNil(assets.installedFiles)
+    }
 
     func testModelWeightsAreOptionalAndIncompleteDownloadsAreRejected() throws {
         for asset in ModelPack.nara.assets + ModelPack.raj.assets {
@@ -322,12 +445,11 @@ final class SpeechTests: XCTestCase {
             try await Task.sleep(nanoseconds: 250_000_000)
         }
         XCTAssertEqual(assets.state, .ready)
-        XCTAssertNil(assets.enabledFiles)
-        assets.setEnabled(true)
+        XCTAssertNotNil(assets.installedFiles)
         let reopened = ModelAssets(pack: pack, directory: directory, defaults: defaults, sessionIdentifier: suite)
         XCTAssertEqual(reopened.state, .ready)
-        XCTAssertNotNil(reopened.enabledFiles)
-        let files = try XCTUnwrap(assets.enabledFiles)
+        XCTAssertNotNil(reopened.installedFiles)
+        let files = try XCTUnwrap(assets.installedFiles)
         let sample = try XCTUnwrap(Bundle(for: Self.self).url(forResource: "example", withExtension: "mp3"))
         let audio = try AVAudioFile(forReading: sample)
         let pcm = try XCTUnwrap(AVAudioPCMBuffer(pcmFormat: audio.processingFormat, frameCapacity: UInt32(audio.length)))
@@ -342,9 +464,9 @@ final class SpeechTests: XCTestCase {
             let chunked = try await OptionalTranscriber.transcribe(longer, files)
             XCTAssertEqual(chunked, "စစ်ကောင်စီအတွက် လေယာဉ် ရောင်းချဖြန့်ဖြူးပေးနေတယ် စစ်ကောင်စီအတွက် လော်ဆီ ရောင်းချဖြန့်ဖြူးပေးနေတယ် စစ်ကောင်စအတွက် လေယာဉ်စောင်းချဖြန့်ဖြူးပေးနေတယ် စိတ်ကောင်စီအတွက် လေယာဉ်ဆီ ရောင်းချဖြန့်ဖြူးပေးနေတဲ့")
         } else { XCTAssertTrue(text.hasPrefix("စစ်ကောင်စီ"), text) }
-        assets.setEnabled(false)
-        XCTAssertNil(assets.enabledFiles)
-        XCTAssertEqual(assets.state, .ready)
+        assets.remove()
+        XCTAssertNil(assets.installedFiles)
+        XCTAssertEqual(assets.state, .absent)
     }
     #endif
 

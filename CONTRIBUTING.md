@@ -2,7 +2,7 @@
 
 ## Build and test
 
-Run the MSpeech UI tests with and without MBoard installed. The home screen offers the standalone recorder and a menu with Speech Models, Translation Models, App Information and Clear History. Clearing history requires confirmation. App Information opens the “MBoard တွင် အသုံးပြုရန်” guide, which groups the MBoard download link separately from the dictation instructions. Back Tap instructions appear on compatible iPhones. During a shortcut session, the home screen shows a session banner with a Stop control.
+Run the MSpeech UI tests with and without MBoard installed. The home screen offers the standalone recorder and a menu with View Models, App Information and Clear History. Clearing history requires confirmation. App Information opens the “MBoard တွင် အသုံးပြုရန်” guide, which groups the MBoard download link separately from the dictation instructions. Back Tap instructions appear on compatible iPhones. During a shortcut session, the home screen shows a session banner with a Stop control.
 
 Keep the build number fixed during local development. Assign a new build number when preparing the next upload to App Store Connect.
 
@@ -22,7 +22,11 @@ For a local comparison use Python 3.12 with torch 2.9.1, transformers 4.57.6, sa
 
 - From [Freococo](https://huggingface.co/freococo/MyanmarTranslator-210M-Pro/tree/a54829110fb5e663fadd427c13270fde8636060c) put `model.safetensors`, `tokenizer.model`, `configuration_myanmartranslator.py` and `modeling_myanmartranslator.py` together in `$PRO`. Run `python Scripts/evaluate-translation.py freococo "$PRO" > "$PRO/reference.jsonl"`. The script verifies the two reference modules by hash before importing them.
 - From [SMaLL-100 ONNX](https://huggingface.co/casawolice/small100-onnx/tree/5c2c73ac70bee9c58f5a7ac5e84a36bee25db8ee) put `vocab.json`, `sentencepiece.bpe.model`, `onnx/encoder_model.onnx` and `onnx/decoder_model_merged.onnx` together in `$SMALL` without subdirectories. Run `python Scripts/evaluate-translation.py small100 "$SMALL"`. This is an evaluation candidate only.
-- Set `TEST_RUNNER_MSPEECH_TEST_TRANSLATION_DIRECTORY="$PRO"` when running `SpeechTests/SpeechTests/testEnglishReferenceTranslations` on a simulator. It verifies pending files, reopens the model offline and compares the native output with every line of the reference results. On a simulator with the English pack already installed, set `TEST_RUNNER_MSPEECH_TEST_ENGLISH_INSTALLED=1` to check the translation sheet’s Copy and Share actions. The regular UI suite also covers an older saved alternative without a pack.
+- Set `TEST_RUNNER_MSPEECH_TEST_TRANSLATION_DIRECTORY="$PRO"` when running `SpeechTests/SpeechTests/testEnglishReferenceTranslations` on a simulator. It verifies pending files, reopens the model offline and compares the native output with every line of the reference results. On a simulator with the English pack already installed, set `TEST_RUNNER_MSPEECH_TEST_ENGLISH_INSTALLED=1` to verify that the **Translate** button expands and collapses the result inline for the selected note. The regular UI suite also covers an older saved alternative without a pack.
+
+### Apple Translation checks
+
+On iOS 18 or later, tap the result language and switch between English, Japanese, Thai and Korean. Check that both Chinese scripts stay under More Languages after selection. Choose French from More Languages and check that it appears in the main menu after relaunch. Simulator tests use a sample language list and saved translations for menu selection and persistence. On a physical iPhone, also check the first system language download, cancellation and retry, offline translation of a new note, switching languages while a request is running, and returning to English after removing the app’s model. Compare the results with the Burmese source, particularly names, numbers and negation.
 
 ### First English evaluation · December 2026
 

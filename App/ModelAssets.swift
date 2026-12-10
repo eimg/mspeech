@@ -6,6 +6,7 @@ struct SpeechModel: Codable, Hashable {
     let repositoryID: String
     var name: String {
         if self == .nara { return "Nara SAR" }
+        if self == .english { return "MyanmarTranslator 210M Pro" }
         return repositoryID.split(separator: "/").last.map(String.init) ?? repositoryID
     }
     static let english = Self(repositoryID: "freococo/MyanmarTranslator-210M-Pro")
@@ -35,6 +36,7 @@ struct ModelPack {
     let revision: String
     let assets: [ModelAsset]
     var downloadBytes: Int64 { assets.reduce(0) { $0 + $1.bytes } }
+    var sizeLabel: String { downloadBytes.formatted(.byteCount(style: .decimal, allowedUnits: [.mb])) }
     var source: URL { URL(string: "https://huggingface.co/\(model.repositoryID)/resolve/\(revision)/")! }
     var sessionID: String { "com.eimg.burmesespeech.\(key.lowercased())-download.v1" }
 
@@ -100,13 +102,11 @@ final class ModelAssets: NSObject, ObservableObject, @preconcurrency URLSessionD
 
     @Published private(set) var state: State = .absent
     @Published private(set) var progress = 0.0
-    @Published private(set) var enabled: Bool = false
 
     private let defaults: UserDefaults
     private let source: URL
     private let sessionIdentifier: String
     private var requestKey: String { pack.key + ".downloadRequest.v1" }
-    private var enableKey: String { pack.key + ".enabled.v1" }
     private let directory: URL
     private var request: String?
     private var verifiedAssets: Set<String> = []
@@ -126,7 +126,6 @@ final class ModelAssets: NSObject, ObservableObject, @preconcurrency URLSessionD
     private var marker: URL { directory.appendingPathComponent("ready") }
     private var files: ModelFiles { ModelFiles(model: pack.model, directory: directory) }
     var installedFiles: ModelFiles? { state == .ready ? files : nil }
-    var enabledFiles: ModelFiles? { state == .ready && enabled ? files : nil }
 
     init(pack: ModelPack, source: URL? = nil, directory: URL? = nil,
          defaults: UserDefaults = .standard, sessionIdentifier: String? = nil) {
@@ -140,7 +139,6 @@ final class ModelAssets: NSObject, ObservableObject, @preconcurrency URLSessionD
         if FileManager.default.fileExists(atPath: marker.path),
            pack.assets.allSatisfy({ $0.hasExpectedSize(at: file($0)) }) {
             state = .ready
-            enabled = defaults.bool(forKey: enableKey)
             defaults.removeObject(forKey: requestKey)
         } else if let saved = defaults.string(forKey: requestKey) {
             request = saved
@@ -168,11 +166,6 @@ final class ModelAssets: NSObject, ObservableObject, @preconcurrency URLSessionD
         backgroundCompletion = completion
         _ = session
         finishBackgroundDeliveryIfPossible()
-    }
-
-    func setEnabled(_ value: Bool) {
-        enabled = value && state == .ready
-        defaults.set(enabled, forKey: enableKey)
     }
 
     func download() {
@@ -346,7 +339,6 @@ final class ModelAssets: NSObject, ObservableObject, @preconcurrency URLSessionD
         }
         validation?.cancel()
         validation = nil
-        setEnabled(false)
         do {
             if FileManager.default.fileExists(atPath: directory.path) { try FileManager.default.removeItem(at: directory) }
             progress = 0

@@ -30,15 +30,19 @@ The current App Store release is MSpeech 0.2.2 (build 5). This guide covers MSpe
 2. Speak in Burmese. Text appears as you talk. Pause for about two seconds or tap the waveform to finish.
 3. MSpeech saves the Freococo transcript in your history. Tap Copy to use it elsewhere. With history, the smaller circular microphone at the bottom starts your next phrase.
 
-Open **Menu → Speech Models** to download and enable **Nara SAR** (449.8 MB) or **Raj-0.6B** (847.4 MB). After a new standalone dictation, open the latest transcript’s **•••** menu and choose an enabled model to run. Reopen the menu to run another model or switch between saved versions. MSpeech remembers your choice for each phrase. Copy uses the text on screen. In the development build, **••• → Share** opens the system share sheet with just the displayed text, including for older notes. If an optional model is enabled when you finish, MSpeech keeps that phrase’s audio in memory until you start another standalone recording, delete the phrase, disable all optional models, or exit the app. MBoard uses Freococo.
+Open **Menu → View Models** to download **Nara SAR** (449.8 MB) or **Raj-0.6B** (847.4 MB). After a new standalone dictation, open the latest transcript’s **•••** menu and choose a downloaded model to run. Reopen the menu to run another model or switch between saved versions. MSpeech remembers your choice for each phrase. Copy uses the text on screen. In the development build, **••• → Share** opens the system share sheet with just the displayed text, including for older notes. If an optional speech model is installed when you finish, MSpeech keeps that phrase’s audio in memory until you start another standalone recording, delete the phrase, remove all optional speech models, or exit the app. MBoard uses Freococo.
 
 You can record up to 20 seconds at a time. Your latest phrase appears first, with earlier phrases grouped by day. Once you have transcripts on seven different days, tap the calendar beside the menu and choose a dotted date to jump to its first transcript. Open a phrase’s menu to delete it. To delete everything, open **Menu → Clear History** and confirm.
 
-## Translate a saved note into English (development build)
+## Translate a saved note (development build)
 
-Open a saved note’s **••• → Translate**. The first time, tap **Download English Model** (424 MB). When the download finishes, MSpeech translates the displayed Burmese text on your device. You can use older notes without their audio. Check names, dates, numbers and meaning against the original before using the result. **Copy** and **Share** in this sheet use only the English text.
+Tap **Translate** beside Copy on a saved note. The first time, confirm the 424 MB download. English appears beneath the Burmese text by default, with its own Copy button. Tap **Translate** again to hide it. MSpeech translates the selected version on your device, even for older notes without audio. The note’s **Copy** and **Share** actions still use the selected Burmese transcript.
 
-Each note remembers its translations by source text. Switching between Freococo, Nara SAR and Raj leaves each version intact. **Menu → Translation Models** lets you download or remove the model. Saved translations remain available after model removal. Deleting the note also deletes its translations.
+History shows up to five lines each of the transcript and translation. If either is longer, tap **Expand** to read both in one sheet. You can also translate directly in the sheet. Copy and Share always use the full text.
+
+On iOS 18 or later, tap the language above the result to choose English, Japanese, Thai or Korean. **More Languages** lists other languages your device supports from English. Simplified Chinese and Traditional Chinese both stay under **More Languages**, even when selected. The last language you successfully translated into becomes the default for new translations. Each open card keeps its own selection. MSpeech reuses the English result and passes it to Apple Translation on the device. iOS may ask to download languages on first use. Once installed, the languages work offline. Check names, numbers and dates carefully because errors in English can carry through.
+
+Each note remembers its translations by language and source text. Switching between Freococo, Nara SAR and Raj leaves each version intact. Open **Menu → View Models** to download the English model. Tap a repository name to open its Hugging Face page. Use **••• → Remove Model** to free up storage. Saved translations remain available after model removal. Deleting the note also deletes its translations.
 
 ## Voice typing with MBoard
 

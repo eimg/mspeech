@@ -50,7 +50,7 @@ final class RecordingSession: ObservableObject {
     private var requestID: UUID?
 
     init(store: TranscriptStore = TranscriptStore(),
-         modelFiles: @escaping @MainActor () -> [ModelFiles] = { ModelAssets.speech.compactMap(\.enabledFiles) },
+         modelFiles: @escaping @MainActor () -> [ModelFiles] = { ModelAssets.speech.compactMap(\.installedFiles) },
          secondPass: @escaping @MainActor (Utterance, ModelFiles) async throws -> String = OptionalTranscriber.transcribe) {
         self.modelFiles = modelFiles
         self.secondPass = secondPass
@@ -221,7 +221,7 @@ final class RecordingSession: ObservableObject {
         }
     }
 
-    func disabled(_ model: SpeechModel) {
+    func modelRemoved(_ model: SpeechModel) {
         if modelFiles().isEmpty { latestAudio = nil }
         for refinement in refinementTasks.values where refinement.model == model { refinement.task.cancel() }
     }

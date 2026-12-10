@@ -1,3 +1,4 @@
+import CryptoKit
 import XCTest
 
 final class DictationTests: XCTestCase {
@@ -31,8 +32,8 @@ final class DictationTests: XCTestCase {
         capture(appearance == "dark" ? "02-dark" : "01-light")
         if appearance == "light" {
             app.buttons["appMenu"].tap()
-            app.buttons["speechModels"].tap()
-            XCTAssertTrue(app.navigationBars["Speech Models"].waitForExistence(timeout: 5))
+            app.buttons["models"].tap()
+            XCTAssertTrue(app.navigationBars["Models"].waitForExistence(timeout: 5))
             XCTAssertTrue(app.buttons["download-Raj"].isHittable)
             capture("03-speech-models")
         }
@@ -65,14 +66,14 @@ final class DictationTests: XCTestCase {
         add(screenshot)
     }
 
-    func testMenuOpensSpeechModels() {
+    func testMenuOpensModels() {
         let app = XCUIApplication()
         app.launch()
         let menu = app.buttons["appMenu"]
         XCTAssertTrue(menu.waitForExistence(timeout: 10))
         XCTAssertEqual(menu.label, "Menu")
         menu.tap()
-        XCTAssertTrue(app.buttons["speechModels"].exists)
+        XCTAssertEqual(app.buttons["models"].label, "View Models")
         XCTAssertTrue(app.buttons["appInformation"].exists)
         XCTAssertEqual(app.buttons["appInformation"].label, "App Information")
         XCTAssertTrue(app.buttons["clearHistory"].exists)
@@ -80,19 +81,19 @@ final class DictationTests: XCTestCase {
         menuImage.name = "Home menu"
         menuImage.lifetime = .keepAlways
         add(menuImage)
-        app.buttons["speechModels"].tap()
-        XCTAssertTrue(app.navigationBars["Speech Models"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.staticTexts["aungzaythant/Raj-0.6B"].isHittable)
+        app.buttons["models"].tap()
+        XCTAssertTrue(app.navigationBars["Models"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Raj-0.6B"].isHittable)
         XCTAssertTrue(app.staticTexts["Recommended"].isHittable)
         XCTAssertTrue(app.staticTexts["847.4 MB"].isHittable)
         XCTAssertTrue(app.buttons["download-Raj"].isHittable)
-        XCTAssertTrue(app.staticTexts["YeeNyunn/nara-sar"].isHittable)
-        XCTAssertTrue(app.staticTexts["freococo/myanmar_asr"].isHittable)
+        XCTAssertTrue(app.staticTexts["Nara SAR"].isHittable)
+        XCTAssertTrue(app.staticTexts["Freococo"].isHittable)
         let card = XCTAttachment(screenshot: app.screenshot())
         card.name = "Speech models"
         card.lifetime = .keepAlways
         add(card)
-        app.buttons["closeSpeechModels"].tap()
+        app.buttons["closeModels"].tap()
         XCTAssertTrue(menu.waitForExistence(timeout: 5))
     }
 
@@ -284,10 +285,41 @@ final class DictationTests: XCTestCase {
         let app = XCUIApplication()
         app.launch()
         app.buttons["appMenu"].tap()
-        app.buttons["translationModels"].tap()
-        XCTAssertTrue(app.navigationBars["Translation Models"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.staticTexts["MyanmarTranslator 210M Pro"].exists)
-        app.buttons["Done"].tap()
+        app.buttons["models"].tap()
+        XCTAssertTrue(app.navigationBars["Models"].waitForExistence(timeout: 5))
+        let title = app.staticTexts["Burmese → English"]
+        if !title.isHittable { app.swipeUp() }
+        XCTAssertTrue(title.isHittable)
+        XCTAssertTrue(app.links["freococo/MyanmarTranslator-210M-Pro"].exists)
+        XCTAssertFalse(app.staticTexts["Available offline"].exists)
+        let options = app.buttons["options-English"]
+        let remove = app.buttons["remove-English"]
+        XCTAssertFalse(remove.exists)
+        if options.exists {
+            options.tap()
+            XCTAssertFalse(app.buttons["Model Details"].exists)
+            XCTAssertFalse(app.buttons["toggle-English"].exists)
+            XCTAssertTrue(remove.waitForExistence(timeout: 3))
+            remove.tap()
+            XCTAssertTrue(app.alerts.buttons["Remove"].waitForExistence(timeout: 3))
+            app.alerts.buttons["Cancel"].tap()
+            XCTAssertTrue(options.isHittable)
+            #if targetEnvironment(simulator)
+            if ProcessInfo.processInfo.environment["MSPEECH_TEST_REMOVE_ENGLISH_FIXTURE"] == "1" {
+                options.tap()
+                remove.tap()
+                app.alerts.buttons["Remove"].tap()
+                XCTAssertTrue(app.buttons["download-English"].waitForExistence(timeout: 3))
+            }
+            #endif
+        } else if app.buttons["download-English"].exists {
+            XCTAssertTrue(app.buttons["download-English"].isHittable)
+        }
+        let card = XCTAttachment(screenshot: app.screenshot())
+        card.name = "Translation models"
+        card.lifetime = .keepAlways
+        add(card)
+        app.buttons["closeModels"].tap()
         XCTAssertTrue(app.buttons["record"].isHittable)
     }
 
@@ -299,42 +331,197 @@ final class DictationTests: XCTestCase {
          {"id":"\(UUID())","created":1,"text":"Original","refinedText":"မနက်ဖြန် မနက်ကိုးနာရီမှာ တွေ့ကြမယ်။"}]
         """
         app.launch()
-        let menu = app.buttons.matching(identifier: "transcriptActions").element(boundBy: 1)
-        menu.tap()
-        app.buttons["translateTranscript"].tap()
-        let source = app.staticTexts["translationSource"]
-        XCTAssertTrue(source.waitForExistence(timeout: 5))
+        let buttons = app.buttons.matching(identifier: "toggleTranslation")
+        let older = buttons.element(boundBy: 1)
+        XCTAssertTrue(older.waitForExistence(timeout: 5))
+        let source = app.staticTexts.matching(identifier: "transcript").element(boundBy: 1)
         let sourceText = source.label
         XCTAssertEqual(sourceText, "မနက်ဖြန် မနက်ကိုးနာရီမှာ တွေ့ကြမယ်။")
         let result = app.staticTexts["translationResult"]
+        let download = app.buttons["download-English"]
+        XCTAssertFalse(result.exists)
+        older.tap()
         if ProcessInfo.processInfo.environment["MSPEECH_TEST_ENGLISH_INSTALLED"] == "1" {
             if app.buttons["Retry Download"].exists { app.buttons["Retry Download"].tap() }
             XCTAssertTrue(result.waitForExistence(timeout: 45))
             XCTAssertEqual(result.label, "We will meet tomorrow at 9 am.")
-            let english = result.label
-            XCTAssertTrue(app.buttons["shareTranslation"].exists)
-            app.buttons["copyTranslation"].tap()
-            XCTAssertEqual(app.buttons["copyTranslation"].label, "Copied")
-            let translated = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
-            translated.name = "English result"
-            translated.lifetime = .keepAlways
-            add(translated)
-            app.buttons["shareTranslation"].tap()
-            let preview = NSPredicate(format: "label CONTAINS %@ AND identifier != %@", english, "translationResult")
-            XCTAssertTrue(app.descendants(matching: .any).matching(preview).firstMatch.waitForExistence(timeout: 8))
-            return
-        } else if app.buttons["downloadEnglish"].waitForExistence(timeout: 3) {
+            XCTAssertGreaterThan(result.frame.minY, source.frame.maxY)
+            XCTAssertFalse(app.buttons["shareTranslation"].exists)
+            XCTAssertTrue(app.buttons["copyTranslation"].exists)
+        } else if download.waitForExistence(timeout: 3) {
             XCTAssertFalse(result.exists)
-            XCTAssertTrue(app.staticTexts["424 MB"].exists || app.staticTexts["424.0 MB"].exists)
+            XCTAssertTrue(download.label.contains("424"))
+            XCTAssertTrue(app.staticTexts["Translate to English"].exists)
         } else {
             XCTAssertTrue(result.waitForExistence(timeout: 45))
         }
         let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
-        shot.name = "English translation"
+        shot.name = "Inline English"
         shot.lifetime = .keepAlways
         add(shot)
-        app.buttons["closeTranslation"].tap()
-        XCTAssertEqual(app.staticTexts.matching(identifier: "transcript").element(boundBy: 1).label, sourceText)
+        if app.buttons["Not Now"].exists {
+            app.buttons["Not Now"].tap()
+        } else {
+            XCTAssertEqual(buttons.element(boundBy: 0).label, "Show English translation")
+            XCTAssertEqual(older.label, "Hide English translation")
+            older.tap()
+        }
+        XCTAssertFalse(result.exists)
+        XCTAssertFalse(download.exists)
+        XCTAssertEqual(source.label, sourceText)
+        XCTAssertEqual(older.label, "Show English translation")
+    }
+
+    func testLongTranscriptExpandsWithoutTranslation() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        let source = String(repeating: "မနက်ဖြန် မနက်ကိုးနာရီမှာ တွေ့ကြမယ်။ ", count: 12) + "ပြီးပါပြီ။"
+        let digest = Data(SHA256.hash(data: Data(source.utf8))).base64EncodedString()
+        app.launchEnvironment["MSPEECH_UI_TEST_TRANSCRIPTS"] = """
+        [{"id":"\(UUID())","created":90000,"text":"\(source)","translations":{
+        "en/a54829110fb5e663fadd427c13270fde8636060c/\(digest)":"We will meet tomorrow at 9 am."}}]
+        """
+        app.launch()
+        let expand = app.buttons["expandTranscript"]
+        XCTAssertTrue(expand.waitForExistence(timeout: 5))
+        let height = app.staticTexts["transcript"].frame.height
+        expand.tap()
+        let full = app.staticTexts["fullTranscript"]
+        XCTAssertTrue(full.waitForExistence(timeout: 3))
+        XCTAssertEqual(full.label, source)
+        XCTAssertGreaterThan(full.frame.height, height)
+        XCTAssertFalse(app.staticTexts["fullTranslation"].exists)
+        XCTAssertTrue(app.buttons["toggleFullTranslation"].isHittable)
+        app.buttons["copyFullTranscript"].tap()
+        XCTAssertEqual(app.buttons["copyFullTranscript"].label, "Copied")
+        app.buttons["toggleFullTranslation"].tap()
+        let translated = app.staticTexts["fullTranslation"]
+        XCTAssertTrue(translated.waitForExistence(timeout: 3))
+        XCTAssertTrue(translated.isHittable)
+        app.buttons["closeTranscript"].tap()
+        XCTAssertTrue(app.staticTexts["translationResult"].waitForExistence(timeout: 3))
+        XCTAssertTrue(expand.waitForExistence(timeout: 3))
+    }
+
+    func testLongTranslationExpandsAndSharesLanguageSelection() throws {
+        guard #available(iOS 18, *) else { throw XCTSkip("Language picker requires iOS 18") }
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchEnvironment["MSPEECH_UI_TEST_LANGUAGES"] = "ja,th,zh-Hans,ko,fr,de"
+        let suffix = "a54829110fb5e663fadd427c13270fde8636060c/aQH2BtbShUjHvywLvCsLC9Z/i+QmU9PP8y2irIy6PAs="
+        let translation = String(repeating: "こんにちは。", count: 28) + "お元気ですか。"
+        app.launchEnvironment["MSPEECH_UI_TEST_TRANSCRIPTS"] = """
+        [{"id":"\(UUID())","created":90000,"text":"မင်္ဂလာပါ","translations":{
+        "en/\(suffix)":"Hello","ja/apple-v1/\(suffix)":"\(translation)"}}]
+        """
+        app.launch()
+        let expand = app.buttons["expandTranscript"]
+        app.buttons["toggleTranslation"].tap()
+        let result = app.staticTexts["translationResult"]
+        XCTAssertTrue(result.waitForExistence(timeout: 3))
+        XCTAssertFalse(expand.exists)
+        app.buttons["translationLanguage"].tap()
+        app.buttons["Japanese · 日本語"].tap()
+        XCTAssertTrue(expand.waitForExistence(timeout: 3))
+        let height = result.frame.height
+        expand.tap()
+        let full = app.staticTexts["fullTranslation"]
+        XCTAssertTrue(full.waitForExistence(timeout: 3))
+        XCTAssertEqual(full.label, translation)
+        XCTAssertGreaterThan(full.frame.height, height)
+        app.buttons["fullTranslationLanguage"].tap()
+        XCTAssertTrue(app.buttons["Korean · 한국어"].exists)
+        XCTAssertTrue(app.buttons["More Languages"].exists)
+        app.buttons["English"].tap()
+        XCTAssertEqual(full.label, "Hello")
+        app.buttons["closeTranscript"].tap()
+        XCTAssertTrue(result.waitForExistence(timeout: 3))
+        XCTAssertEqual(result.label, "Hello")
+        XCTAssertFalse(expand.exists)
+    }
+
+    func testSavedTranslationCanBeCopiedAndCollapsed() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        // Pinned English pack revision and SHA-256 of the source text.
+        app.launchEnvironment["MSPEECH_UI_TEST_TRANSCRIPTS"] = """
+        [{"id":"\(UUID())","created":90000,"text":"မင်္ဂလာပါ","translations":{"en/a54829110fb5e663fadd427c13270fde8636060c/aQH2BtbShUjHvywLvCsLC9Z/i+QmU9PP8y2irIy6PAs=":"Hello"}}]
+        """
+        app.launch()
+        let toggle = app.buttons["toggleTranslation"]
+        toggle.tap()
+        let result = app.staticTexts["translationResult"]
+        XCTAssertTrue(result.waitForExistence(timeout: 3))
+        XCTAssertEqual(result.label, "Hello")
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = "Saved translation"
+        shot.lifetime = .keepAlways
+        add(shot)
+        let copy = app.buttons["copyTranslation"]
+        copy.tap()
+        XCTAssertEqual(copy.label, "Copied")
+        toggle.tap()
+        XCTAssertFalse(result.exists)
+        XCTAssertEqual(app.staticTexts["transcript"].label, "မင်္ဂလာပါ")
+    }
+
+    func testTranslationLanguagePickerAndRememberedTarget() throws {
+        guard #available(iOS 18, *) else { throw XCTSkip("Apple Translation requires iOS 18") }
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchEnvironment["MSPEECH_UI_TEST_LANGUAGES"] = "ja,th,zh-Hans,zh-Hant,ko,fr,de"
+        let suffix = "a54829110fb5e663fadd427c13270fde8636060c/aQH2BtbShUjHvywLvCsLC9Z/i+QmU9PP8y2irIy6PAs="
+        app.launchEnvironment["MSPEECH_UI_TEST_TRANSCRIPTS"] = """
+        [{"id":"\(UUID())","created":90000,"text":"မင်္ဂလာပါ","translations":{
+        "en/\(suffix)":"Hello","ja/apple-v1/\(suffix)":"こんにちは",
+        "th/apple-v1/\(suffix)":"สวัสดี","zh-Hans/apple-v1/\(suffix)":"简体",
+        "zh-Hant/apple-v1/\(suffix)":"繁體",
+        "ko/apple-v1/\(suffix)":"안녕하세요","fr/apple-v1/\(suffix)":"Bonjour"}}]
+        """
+        app.launch()
+        let toggle = app.buttons["toggleTranslation"]
+        let language = app.buttons["translationLanguage"]
+        let result = app.staticTexts["translationResult"]
+        toggle.tap()
+        XCTAssertTrue(language.waitForExistence(timeout: 5))
+        for (title, expected) in [("Japanese · 日本語", "こんにちは"), ("Thai · ไทย", "สวัสดี"),
+                                  ("Korean · 한국어", "안녕하세요")] {
+            language.tap()
+            if expected == "こんにちは" {
+                let menu = XCTAttachment(screenshot: app.screenshot())
+                menu.name = "Translation languages"
+                menu.lifetime = .keepAlways
+                add(menu)
+            }
+            app.buttons[title].tap()
+            XCTAssertEqual(result.label, expected)
+            XCTAssertFalse(app.buttons["download-English"].exists)
+            XCTAssertTrue(app.buttons["copyTranslation"].isHittable)
+        }
+        for (title, expected) in [("Simplified Chinese · 简体中文", "简体"), ("Traditional Chinese · 繁體中文", "繁體")] {
+            language.tap()
+            XCTAssertFalse(app.buttons["Simplified Chinese · 简体中文"].exists)
+            XCTAssertFalse(app.buttons["Traditional Chinese · 繁體中文"].exists)
+            app.buttons["More Languages"].tap()
+            app.buttons[title].tap()
+            XCTAssertEqual(result.label, expected)
+        }
+        language.tap()
+        app.buttons["More Languages"].tap()
+        XCTAssertTrue(app.buttons["Traditional Chinese · 繁體中文"].exists)
+        app.buttons["French · français"].tap()
+        XCTAssertEqual(result.label, "Bonjour")
+        toggle.tap()
+        app.terminate()
+        app.launch()
+        toggle.tap()
+        XCTAssertTrue(result.waitForExistence(timeout: 4))
+        XCTAssertEqual(result.label, "Bonjour")
+        language.tap()
+        XCTAssertTrue(app.buttons["French · français"].exists)
+        XCTAssertTrue(app.buttons["Korean · 한국어"].exists)
+        app.buttons["English"].tap()
+        XCTAssertEqual(result.label, "Hello")
     }
 
     func testShareUsesSavedAlternativeOfOlderNote() {
@@ -439,11 +626,39 @@ final class DictationTests: XCTestCase {
     #endif
 
     #if targetEnvironment(simulator)
+    func testSpeechModelMenuWithTemporaryRajDownload() throws {
+        try XCTSkipUnless(ProcessInfo.processInfo.environment["MSPEECH_TEST_REMOVE_RAJ_FIXTURE"] == "1",
+                          "Requires a disposable Raj download in the simulator")
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launch()
+        app.buttons["appMenu"].tap()
+        app.buttons["models"].tap()
+        let retry = app.buttons["Retry Download"]
+        if retry.exists { retry.tap() }
+        let options = app.buttons["options-Raj"]
+        XCTAssertTrue(options.waitForExistence(timeout: 45))
+        XCTAssertFalse(app.switches["Enabled"].exists)
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = "Installed models"
+        shot.lifetime = .keepAlways
+        add(shot)
+        XCTAssertFalse(app.staticTexts["Disabled"].exists)
+        options.tap()
+        XCTAssertTrue(app.buttons["remove-Raj"].waitForExistence(timeout: 3))
+        XCTAssertFalse(app.buttons["toggle-Raj"].exists)
+        XCTAssertFalse(app.buttons["Disable Model"].exists)
+        XCTAssertFalse(app.buttons["Enable Model"].exists)
+        app.buttons["remove-Raj"].tap()
+        app.alerts.buttons["Remove"].tap()
+        XCTAssertTrue(app.buttons["download-Raj"].waitForExistence(timeout: 3))
+    }
+
     func testCancelRajDownloadRestoresDownloadButton() throws {
         let app = XCUIApplication()
         app.launch()
         app.buttons["appMenu"].tap()
-        app.buttons["speechModels"].tap()
+        app.buttons["models"].tap()
         let download = app.buttons["download-Raj"]
         let cancel = app.buttons["cancel-Raj"]
         try XCTSkipUnless(download.exists || cancel.exists, "Requires an uninstalled model or pending download")

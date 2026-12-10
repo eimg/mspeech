@@ -1,6 +1,6 @@
 # MSpeech support
 
-MSpeech turns short Burmese speech into text on your iPhone or iPad, including in airplane mode. Tap the microphone, speak, and pause for about 1.7 seconds. To delete a transcript, open its ellipsis menu, tap Delete, and confirm. To remove all saved transcripts in the current source, open **Menu → Clear History** and confirm. Optional models are under **Menu → Speech Models**; support and the MBoard guide are under **Menu → App Information**.
+MSpeech turns short Burmese speech into text on your iPhone or iPad, including in airplane mode. Tap the microphone, speak, and pause for about 1.7 seconds. To delete a transcript, open its ellipsis menu, tap Delete, and confirm. To remove all saved transcripts in the current source, open **Menu → Clear History** and confirm. Optional models are under **Menu → View Models**; support and the MBoard guide are under **Menu → App Information**.
 
 The current MBoard source has an embedded recognizer for direct keyboard dictation. Enable its voice-typing switch in the MBoard app, grant MBoard Microphone permission and enable Full Access. This requires no MSpeech installation. [MBoard setup](https://github.com/eimg/mboard#dictate-directly-in-the-keyboard)
 

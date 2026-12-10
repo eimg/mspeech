@@ -101,7 +101,7 @@ struct AppInformation: View {
     }
 }
 
-struct SpeechModels: View {
+struct ModelsView: View {
     @ObservedObject var session: RecordingSession
     @Environment(\.dismiss) private var dismiss
 
@@ -109,22 +109,39 @@ struct SpeechModels: View {
         NavigationStack {
             List {
                 Section {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text("Freococo").font(.headline)
-                        Text(verbatim: "freococo/myanmar_asr").font(.subheadline).foregroundStyle(.secondary)
-                        Text("Included · Live dictation").font(.subheadline).foregroundStyle(.secondary)
+                    VStack(alignment: .leading, spacing: 5) {
+                        HStack {
+                            Text("Freococo").font(.headline)
+                            Spacer()
+                            Text("Included").font(.subheadline).foregroundStyle(.secondary)
+                        }
+                        ModelSource(repository: "freococo/myanmar_asr")
+                        Text("Live dictation").font(.subheadline).foregroundStyle(.secondary)
                     }
-                    .padding(.vertical, 4)
-                    OptionalModelRow(session: session, assets: .raj)
-                    OptionalModelRow(session: session, assets: .nara)
+                    .padding(.vertical, 5)
+                    ModelDownloadRow(speechSession: session, assets: .raj)
+                    ModelDownloadRow(speechSession: session, assets: .nara)
+                } header: {
+                    Text("Speech Recognition")
+                } footer: {
+                    Text("With a speech model downloaded, MSpeech keeps your latest recording in memory so you can try another model.")
+                }
+                Section {
+                    ModelDownloadRow(speechSession: nil, assets: .english)
+                } header: {
+                    Text("Translation")
+                } footer: {
+                    if #available(iOS 18, *) {
+                        Text("For other languages, Apple Translation uses the English result. iOS manages language downloads.")
+                    }
                 }
             }
-            .accessibilityIdentifier("speechModelsList")
-            .navigationTitle("Speech Models")
+            .accessibilityIdentifier("modelsList")
+            .navigationTitle("Models")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Done") { dismiss() }.accessibilityIdentifier("closeSpeechModels")
+                    Button("Done") { dismiss() }.accessibilityIdentifier("closeModels")
                 }
             }
         }
@@ -175,77 +192,127 @@ private struct MBoardGuide: View {
     }
 }
 
-private struct OptionalModelRow: View {
-    @ObservedObject var session: RecordingSession
+private struct ModelSource: View {
+    let repository: String
+
+    var body: some View {
+        Link(destination: URL(string: "https://huggingface.co/\(repository)")!) {
+            Text(verbatim: repository)
+                .font(.subheadline).foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .buttonStyle(.plain)
+        .accessibilityHint("Opens the model on Hugging Face")
+    }
+}
+
+private struct ModelDownloadRow: View {
+    let speechSession: RecordingSession?
     @ObservedObject var assets: ModelAssets
     @State private var confirmingRemoval = false
 
-    var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            VStack(alignment: .leading, spacing: 4) {
-                ViewThatFits(in: .horizontal) {
-                    HStack(spacing: 8) { modelHeading }
-                    VStack(alignment: .leading, spacing: 4) { modelHeading }
-                }
-                Text(verbatim: assets.pack.model.repositoryID)
-                    .font(.subheadline).foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                HStack(spacing: 12) {
-                    Text(assets.pack.downloadBytes, format: .byteCount(style: .decimal, allowedUnits: [.mb]))
-                        .font(.subheadline).foregroundStyle(.secondary)
-                    if assets.state == .absent {
-                        Spacer(minLength: 4)
-                        Button("Download") { assets.download() }
-                            .accessibilityIdentifier("download-" + assets.pack.key)
-                            .buttonStyle(.bordered)
-                            .buttonBorderShape(.capsule)
-                    }
-                }
-            }
-            .padding(.vertical, 4)
+    private var title: String {
+        speechSession == nil ? "Burmese → English" : assets.pack.model.name
+    }
 
-            switch assets.state {
-            case .absent:
-                EmptyView()
-            case .downloading:
-                ProgressView(value: assets.progress) { Text("Downloading…") }
-                    currentValueLabel: { Text(assets.progress, format: .percent.precision(.fractionLength(0))) }
-                Button("Cancel Download", role: .cancel) { assets.remove() }
-                    .accessibilityIdentifier("cancel-" + assets.pack.key)
-            case .checking:
-                ProgressView("Checking model…")
-            case .failed(let reason):
-                Text(reason).font(.footnote).foregroundStyle(.secondary)
-                Button("Retry Download") { assets.download() }
-                Button("Remove Download", role: .destructive) { confirmingRemoval = true }
-            case .ready:
-                Toggle("Enable model", isOn: Binding(get: { assets.enabled }, set: { enabled in
-                    assets.setEnabled(enabled)
-                    if !enabled { session.disabled(assets.pack.model) }
-                }))
-                Button("Remove model", role: .destructive) { confirmingRemoval = true }
+    var body: some View {
+        VStack(alignment: .leading, spacing: 5) {
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 8) {
+                    Text(verbatim: title).font(.headline).fixedSize()
+                    Spacer(minLength: 0)
+                    action.fixedSize()
+                }
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(verbatim: title).font(.headline)
+                    action
+                }
             }
-        }.buttonStyle(.borderless)
-        .alert("Remove \(assets.pack.model.name)?", isPresented: $confirmingRemoval) {
+            ModelSource(repository: assets.pack.model.repositoryID)
+            HStack(spacing: 8) {
+                Text(verbatim: assets.pack.sizeLabel).font(.subheadline).foregroundStyle(.secondary)
+                if assets.pack.model == .raj {
+                    Text("Recommended")
+                        .font(.caption.weight(.medium)).foregroundStyle(.tint)
+                        .padding(.horizontal, 8).padding(.vertical, 3)
+                        .background(.tint.opacity(0.1), in: Capsule())
+                }
+            }
+            switch assets.state {
+            case .downloading, .checking, .failed:
+                ModelDownloadStatus(assets: assets).padding(.top, 6)
+            case .ready, .absent: EmptyView()
+            }
+        }
+        .padding(.vertical, 5)
+        .buttonStyle(.borderless)
+        .alert("Remove \(title)?", isPresented: $confirmingRemoval) {
             Button("Cancel", role: .cancel) {}
             Button("Remove", role: .destructive) {
-                let wasEnabled = assets.enabled
                 assets.remove()
-                if wasEnabled { session.disabled(assets.pack.model) }
+                speechSession?.modelRemoved(assets.pack.model)
             }
         } message: {
-            Text("You can download this model again.")
+            if speechSession == nil {
+                Text("Saved translations stay with your notes. You can download the model again.")
+            } else {
+                Text("You can download this model again.")
+            }
         }
     }
 
-    @ViewBuilder private var modelHeading: some View {
-        Text(verbatim: assets.pack.model.name).font(.headline)
-        if assets.pack.model == .raj {
-            Text("Recommended")
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(.tint)
-                .padding(.horizontal, 8).padding(.vertical, 3)
-                .background(.tint.opacity(0.12), in: Capsule())
+    @ViewBuilder private var action: some View {
+        switch assets.state {
+        case .absent:
+            Button("Download") { assets.download() }
+                .buttonStyle(.bordered).buttonBorderShape(.capsule)
+                .controlSize(.small)
+                .accessibilityIdentifier("download-" + assets.pack.key)
+        case .ready, .failed:
+            options
+        case .downloading, .checking:
+            EmptyView()
+        }
+    }
+
+    private var options: some View {
+        Menu {
+            Button(role: .destructive) { confirmingRemoval = true } label: {
+                Label(assets.state == .ready ? "Remove Model" : "Remove Download", systemImage: "trash")
+            }
+            .accessibilityIdentifier("remove-" + assets.pack.key)
+        } label: {
+            Image(systemName: "ellipsis").frame(width: 44, height: 44).contentShape(Rectangle())
+                .padding(.vertical, -7)
+        }
+        .accessibilityLabel("Options for \(title)")
+        .accessibilityIdentifier("options-" + assets.pack.key)
+    }
+}
+
+struct ModelDownloadStatus: View {
+    @ObservedObject var assets: ModelAssets
+
+    var body: some View {
+        switch assets.state {
+        case .absent:
+            Button("Download · \(assets.pack.sizeLabel)") { assets.download() }
+                .buttonStyle(.borderless).accessibilityIdentifier("download-" + assets.pack.key)
+        case .downloading:
+            HStack(spacing: 12) {
+                ProgressView(value: assets.progress) { Text("Downloading…") }
+                    currentValueLabel: { Text(assets.progress, format: .percent.precision(.fractionLength(0))) }
+                Button("Cancel", role: .cancel) { assets.remove() }
+                    .buttonStyle(.borderless).accessibilityIdentifier("cancel-" + assets.pack.key)
+            }
+            .font(.subheadline)
+        case .checking:
+            ProgressView("Checking model…").controlSize(.small)
+        case .failed(let reason):
+            Text(reason).font(.footnote).foregroundStyle(.secondary)
+            Button("Retry Download") { assets.download() }.buttonStyle(.borderless)
+        case .ready:
+            EmptyView()
         }
     }
 }

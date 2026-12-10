@@ -6,15 +6,17 @@
 
 မိုက်ခရိုဖုန်းကို နှိပ်ပြီး အသုံးပြုခွင့် ပေးသည့်အခါ MSpeech က သင်ပြောသော စကားကို ဤစက်ပေါ်တွင် စာအဖြစ် ပြောင်းပေးပါသည်။ အသံကို ယာယီမှတ်ဉာဏ်တွင်သာ အသုံးပြုပါသည်။ အသံဖိုင်အဖြစ် မသိမ်းပါ။ အသံနှင့် စာသားကို ဆာဗာသို့ မပို့ပါ။
 
-Nara SAR သို့မဟုတ် Raj ကို ရွေးချယ်၍ ဒေါင်းလုဒ်လုပ်လျှင် မော်ဒယ်ဖိုင်များကို Hugging Face မှ ရယူပါသည်။ ထိုအခါ Hugging Face နှင့် ၎င်း၏ ဖိုင်ပို့ဆောင်ရေးဝန်ဆောင်မှုထံ သင့် IP လိပ်စာပါဝင်သော ဖိုင်တောင်းဆိုချက် ရောက်ရှိပါသည်။ ထပ်ဆောင်းမော်ဒယ်ကို ဖွင့်ထားလျှင် နောက်ဆုံးအသံကို စာပြန်ပြောင်းနိုင်ရန် ယာယီမှတ်ဉာဏ်တွင် ထားပေးပါသည်။ နောက်တစ်ကြိမ် အသံသွင်းလျှင်၊ ထိုစာကို ဖျက်လျှင်၊ ထပ်ဆောင်းမော်ဒယ်အားလုံးကို ပိတ်လျှင် သို့မဟုတ် အက်ပ်ကို ပိတ်လိုက်လျှင် ထိုအသံကို ဖယ်ရှားပါသည်။
+Nara SAR သို့မဟုတ် Raj ကို ရွေးချယ်၍ ဒေါင်းလုဒ်လုပ်လျှင် မော်ဒယ်ဖိုင်များကို Hugging Face မှ ရယူပါသည်။ ထိုအခါ Hugging Face နှင့် ၎င်း၏ ဖိုင်ပို့ဆောင်ရေးဝန်ဆောင်မှုထံ သင့် IP လိပ်စာပါဝင်သော ဖိုင်တောင်းဆိုချက် ရောက်ရှိပါသည်။ ထပ်ဆောင်းအသံမော်ဒယ်ကို ဒေါင်းလုဒ်လုပ်ထားလျှင် နောက်ဆုံးအသံကို စာပြန်ပြောင်းနိုင်ရန် ယာယီမှတ်ဉာဏ်တွင် ထားပေးပါသည်။ နောက်တစ်ကြိမ် အသံသွင်းလျှင်၊ ထိုစာကို ဖျက်လျှင်၊ ထပ်ဆောင်းအသံမော်ဒယ်အားလုံးကို ဖယ်ရှားလျှင် သို့မဟုတ် အက်ပ်ကို ပိတ်လိုက်လျှင် ထိုအသံကို ဖယ်ရှားပါသည်။
 
 ## သိမ်းထားသော စာများ
 
 ပြောင်းပြီးသော စာသား၊ ရက်စွဲ၊ အချိန်နှင့် စာတစ်ခုချင်းစီ၏ အမှတ်အသားကို အက်ပ်ထဲတွင် သိမ်းထားပါသည်။ ထပ်ဆောင်းမော်ဒယ်ဖြင့် စာပြန်ပြောင်းလျှင် ရလာသည့် စာသားနှင့် သင်ရွေးထားသော စာမူကိုလည်း မှတ်သားထားပါသည်။ စာတစ်ခုချင်းစီကို ၎င်း၏ မီနူးမှ ဖျက်နိုင်ပါသည်။ သင့်စက်၏ အရန်သိမ်းဆည်းမှု ဆက်တင်အလိုက် စာများကို စက်အရန်မိတ္တူတွင် ထည့်သွင်းနိုင်ပါသည်။
 
-## အင်္ဂလိပ်ဘာသာသို့ ပြန်ဆိုခြင်း
+## ဘာသာပြန်ဆိုခြင်း
 
 အင်္ဂလိပ်ဘာသာပြန် မော်ဒယ်ကို ရွေးချယ်၍ ဒေါင်းလုဒ်လုပ်လျှင် Hugging Face နှင့် ၎င်း၏ ဖိုင်ပို့ဆောင်ရေးဝန်ဆောင်မှုထံ သင့် IP လိပ်စာပါဝင်သော ဖိုင်တောင်းဆိုချက် ရောက်ရှိပါသည်။ လက်ရှိပြထားသည့် စာသားကိုသာ စက်ပေါ်တွင် ဘာသာပြန်ပါသည်။ အသံကို မသုံးပါ။ ဘာသာပြန်ရန် စာသားကို ဆာဗာသို့ မပို့ပါ။ ဘာသာပြန်ထားသော စာကို မူရင်းစာနှင့်အတူ သိမ်းထားပါသည်။ မော်ဒယ်ကို ဖယ်ရှားသော်လည်း ဘာသာပြန်ထားသော စာများ ကျန်ရှိပါမည်။ မူရင်းစာကို ဖျက်လျှင် ၎င်း၏ ဘာသာပြန်စာများပါ ပျက်သွားပါမည်။
+
+အခြား ပံ့ပိုးထားသော ဘာသာစကားများသို့ ပြန်ဆိုရန် အင်္ဂလိပ်ဘာသာပြန်စာကို စက်ပေါ်ရှိ Apple Translation ဖြင့် ထပ်မံဘာသာပြန်ပါသည်။ အင်္ဂလိပ်စာနှင့် ဘာသာပြန်ရလဒ်ကို မူရင်းစာနှင့်အတူ သိမ်းပါသည်။ လိုအပ်သော ဘာသာစကားဖိုင်များကို iOS က ဒေါင်းလုဒ်လုပ်ပေးပါသည်။ Apple က အက်ပ်အမှတ်အသား၊ အသုံးပြုသည့် ဘာသာစကားများနှင့် စွမ်းဆောင်ရည် အချက်အလက်များကို စုဆောင်းနိုင်ပါသည်။ မူရင်းစာနှင့် ဘာသာပြန်စာများ မပါဝင်ပါ။
 
 ## MBoard ဖြင့် အသံသုံးခြင်း
 
@@ -42,11 +44,13 @@ Effective December 9, 2026
 
 ## Dictation and saved text
 
-MSpeech transcribes speech entirely on your device. Tapping the microphone starts capture after you grant permission. Audio is held in memory. With an optional speech model enabled, the latest standalone phrase remains available for a manual second pass until a new recording begins, you delete the entry, turn all optional models off, or exit the app. In standalone mode, the app saves each successful transcript with its date, time and a local identifier. If you run another model, the app also saves its text and remembers which version you select. MSpeech does not transmit audio or transcripts to the developer or a speech provider.
+MSpeech transcribes speech entirely on your device. Tapping the microphone starts capture after you grant permission. Audio is held in memory. With an optional speech model installed, the latest standalone phrase remains available for a manual second pass until a new recording begins, you delete the entry, remove all optional speech models, or exit the app. In standalone mode, the app saves each successful transcript with its date, time and a local identifier. If you run another model, the app also saves its text and remembers which version you select. MSpeech does not transmit audio or transcripts to the developer or a speech provider.
 
-## Optional English translation
+## Optional translation
 
-MSpeech translates the displayed version of a saved note on this device. Translation uses no audio and sends no text to a server. English results are saved with the note and may be included in device backups. Removing the model keeps these results. Deleting a note or clearing history removes its local translations. Copy and Share in the translation sheet use only the English result.
+MSpeech translates the displayed version of a saved note on this device. Translation uses no audio and sends no text to a server. For other supported languages, Apple Translation translates the English result on your device. Both the intermediate English text and the requested translation are saved with the note and may be included in device backups. Removing the model keeps these results. Deleting a note or clearing history removes its local translations.
+
+iOS manages downloads for Apple Translation. Apple may collect usage and performance metrics, including the app identifier and language pair. These metrics exclude the original and translated text.
 
 ## Optional MBoard keyboard session
 

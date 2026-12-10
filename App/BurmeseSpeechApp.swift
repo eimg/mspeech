@@ -41,15 +41,19 @@ private struct DictationView: View {
     @Environment(\.openURL) private var openURL
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.timeZone) private var timeZone
-    @Environment(\.displayScale) private var displayScale
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.verticalSizeClass) private var verticalSizeClass
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var showingInformation = false
     @State private var showingModels = false
-    @State private var showingTranslations = false
-    @State private var translating: SavedTranscript?
+    @State private var expandedTranslations: [UUID: TranslationTarget] = [:]
+    @AppStorage("translationLanguage") private var preferredTarget = TranslationTarget.english
+
+    private var defaultTarget: TranslationTarget {
+        if #available(iOS 18, *) { return preferredTarget }
+        return .english
+    }
     @State private var confirmingClear = false
     @State private var clearFailed = false
     @State private var calendarStart: HistoryDatePicker.Start?
@@ -57,13 +61,15 @@ private struct DictationView: View {
     @State private var visibleHistory = HistoryViewport()
     @ScaledMetric(relativeTo: .title3) private var transcriptLineSpacing: CGFloat = 12
     @ScaledMetric(relativeTo: .footnote) private var refinementSpacing: CGFloat = 10
-    @ScaledMetric(relativeTo: .caption) private var modelCaptionTopPadding: CGFloat = 8
     @ScaledMetric(relativeTo: .subheadline) private var bannerTitleLeading: CGFloat = 8
     @ScaledMetric(relativeTo: .footnote) private var bannerInstructionLeading: CGFloat = 7
     @State private var transcriptToDelete: SavedTranscript?
     @State private var copied: UUID?
     private let blue = Color(uiColor: .systemBlue)
-    private let listBackground = Color(uiColor: .systemBackground)
+    private var listBackground: Color {
+        let hasHistory = session.unsaved != nil || !session.entries.isEmpty
+        return Color(uiColor: hasHistory && !showingDictation ? .systemGroupedBackground : .systemBackground)
+    }
 
     var body: some View {
         let previous = session.unsaved == nil ? session.entries.dropFirst() : session.entries[...]
@@ -103,7 +109,10 @@ private struct DictationView: View {
         }
         .alert("Clear all history?", isPresented: $confirmingClear) {
             Button("Clear History", role: .destructive) {
-                do { try session.clearHistory() }
+                do {
+                    try session.clearHistory()
+                    expandedTranslations.removeAll()
+                }
                 catch { clearFailed = true }
             }
             Button("Cancel", role: .cancel) {}
@@ -111,11 +120,7 @@ private struct DictationView: View {
             Text("This permanently deletes every saved transcript on this device.")
         }
         .sheet(isPresented: $showingInformation) { AppInformation() }
-        .sheet(isPresented: $showingModels) { SpeechModels(session: session) }
-        .sheet(isPresented: $showingTranslations) { TranslationModels() }
-        .sheet(item: $translating) { note in
-            TranslationSheet(session: session, noteID: note.id)
-        }
+        .sheet(isPresented: $showingModels) { ModelsView(session: session) }
     }
 
     private var header: some ToolbarContent {
@@ -145,11 +150,8 @@ private struct DictationView: View {
     private var settingsMenu: some View {
         Menu {
             Button { showingModels = true } label: {
-                Label("Speech Models", systemImage: "waveform")
-            }.accessibilityIdentifier("speechModels")
-            Button { showingTranslations = true } label: {
-                Label("Translation Models", systemImage: "character.bubble")
-            }.accessibilityIdentifier("translationModels")
+                Label("View Models", systemImage: "square.stack.3d.up")
+            }.accessibilityIdentifier("models")
             Button { showingInformation = true } label: {
                 Label("App Information", systemImage: "info.circle")
             }.accessibilityIdentifier("appInformation")
@@ -211,10 +213,14 @@ private struct DictationView: View {
             }
         }.frame(maxWidth: 640, maxHeight: .infinity)
         .frame(maxWidth: .infinity).tint(blue)
+        .background(listBackground.ignoresSafeArea())
         .alert(item: $transcriptToDelete) { entry in
             Alert(title: Text("Delete transcript?"),
                   message: Text(entry.alternatives.isEmpty ? "This deletes the saved transcript." : "This deletes this transcript and all its saved versions."),
-                  primaryButton: .destructive(Text("Delete")) { session.delete(entry) },
+                  primaryButton: .destructive(Text("Delete")) {
+                      session.delete(entry)
+                      expandedTranslations[entry.id] = nil
+                  },
                   secondaryButton: .cancel())
         }
         .onAppear { refreshMBoardAvailability() }
@@ -334,7 +340,6 @@ private struct DictationView: View {
                     row(latest, saved: session.unsaved == nil, latest: true)
                         .background(dayTracker(historyCalendar.startOfDay(for: latest.created), enabled: savedDates.count >= HistoryDatePicker.minimumSavedDays))
                         .id(latest.id)
-                        .listRowSeparator(.hidden)
                 }
                 ForEach(days) { day in
                     Section {
@@ -345,19 +350,20 @@ private struct DictationView: View {
                         }
                     } header: {
                         Text(day.date, format: historyFormat(date: .long, time: .omitted))
-                            .padding(.horizontal, 24)
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(.secondary)
+                            .padding(.horizontal, 20)
                             .padding(.vertical, 8)
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .background(listBackground)
-                            .overlay(alignment: .bottom) {
-                                Rectangle().fill(Color(uiColor: .separator)).frame(height: 1 / displayScale)
-                            }
+                            .listSectionSeparator(.hidden)
                             .listRowInsets(EdgeInsets())
                             .accessibilityAddTraits(.isHeader)
                             .accessibilityIdentifier("historyDay-\(Int(day.date.timeIntervalSince1970))")
                     }
                 }
             }.listStyle(.plain)
+            .scrollContentBackground(.hidden)
             .background(HistoryPositionMarker(viewport: visibleHistory, day: nil))
             .sheet(item: $calendarStart, onDismiss: {
                 if let target = pendingTranscript {
@@ -398,15 +404,33 @@ private struct DictationView: View {
     private func row(_ entry: SavedTranscript, saved: Bool, latest: Bool = false) -> some View {
         let alternate = entry.selectedAlternative
         let displayedText = entry.displayedText
-        let available = (raj.enabled || nara.enabled) ? session.availableModels(for: entry) : []
+        let available = (raj.state == .ready || nara.state == .ready) ? session.availableModels(for: entry) : []
         let refining = session.refiningModel(entry.id)
+        let selection = $expandedTranslations[entry.id]
         return VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 2) {
-                Text(entry.created, format: historyFormat(date: latest ? .abbreviated : .omitted, time: .shortened))
-                    .font(.footnote).foregroundStyle(.secondary)
-                Spacer()
+                let timestamp = Text(entry.created, format: historyFormat(date: latest ? .abbreviated : .omitted, time: .shortened))
+                    .font(.footnote)
+                Group {
+                    if entry.alternatives.isEmpty {
+                        timestamp
+                    } else {
+                        let model = Text(verbatim: alternate?.model.name ?? "Freococo").font(.caption)
+                        ViewThatFits(in: .horizontal) {
+                            HStack(spacing: 5) { timestamp; Text("·"); model }.fixedSize()
+                            VStack(alignment: .leading, spacing: 2) { timestamp; model }
+                        }
+                    }
+                }
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 0)
+                if saved {
+                    TranslationToggle(entry: entry, selection: selection, defaultTarget: defaultTarget)
+                }
                 TranscriptActionButton(symbol: copied == entry.id ? "checkmark" : "doc.on.doc",
-                                       label: copied == entry.id ? "ကူးယူပြီးပါပြီ" : "စာကို ကူးယူရန်") {
+                                       label: copied == entry.id ? "ကူးယူပြီးပါပြီ" : "စာကို ကူးယူရန်",
+                                       highlighted: copied == entry.id) {
                     UIPasteboard.general.string = displayedText
                     copied = entry.id
                 }
@@ -438,11 +462,6 @@ private struct DictationView: View {
                                 }
                             }
                         }
-                        if saved {
-                            Button { translating = entry } label: {
-                                Label("Translate", systemImage: "character.bubble")
-                            }.accessibilityIdentifier("translateTranscript")
-                        }
                         ShareLink(item: displayedText)
                         if saved {
                             Button(role: .destructive) { transcriptToDelete = entry } label: {
@@ -468,16 +487,17 @@ private struct DictationView: View {
                 }
                 .padding(.vertical, refinementSpacing)
             }
-            Text(verbatim: displayedText).fixedSize(horizontal: false, vertical: true)
-                .textSelection(.enabled).accessibilityIdentifier("transcript")
-                .font(latest ? .title2.weight(.medium) : .body).lineSpacing(transcriptLineSpacing)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            if !entry.alternatives.isEmpty {
-                Text(verbatim: alternate?.model.name ?? "Freococo")
-                    .font(.caption).foregroundStyle(.secondary)
-                    .padding(.top, modelCaptionTopPadding)
-            }
-        }.padding(.bottom, 12)
+            TranscriptBody(session: session, entry: entry, saved: saved, latest: latest,
+                           selection: selection, preferredTarget: $preferredTarget, defaultTarget: defaultTarget)
+        }
+        .padding(.horizontal, 16)
+        .padding(.top, 6)
+        .padding(.bottom, 16)
+        .background(Color(uiColor: .secondarySystemGroupedBackground),
+                    in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .listRowInsets(EdgeInsets(top: latest ? 16 : 6, leading: 16, bottom: 6, trailing: 16))
+        .listRowBackground(Color.clear)
+        .listRowSeparator(.hidden)
     }
 
     @ViewBuilder private var feedback: some View {
@@ -539,10 +559,193 @@ private struct DictationView: View {
     }
 }
 
+private struct TranslationToggle: View {
+    let entry: SavedTranscript
+    @Binding var selection: TranslationTarget?
+    let defaultTarget: TranslationTarget
+    var inReader = false
+    @State private var prompt = false
+
+    private var symbol: String {
+        if #available(iOS 18, *) { return "translate" }
+        return "character.bubble"
+    }
+
+    var body: some View {
+        let visible = selection != nil
+        let target = selection ?? defaultTarget
+        TranscriptActionButton(symbol: symbol,
+                               label: visible ? "Hide \(target.name) translation" : "Show \(target.name) translation",
+                               highlighted: visible) {
+            if visible {
+                selection = nil
+            } else if ModelAssets.english.state == .absent,
+                      TranslationRequest(entry, target: target).needsEnglishModel(in: entry) {
+                prompt = true
+            } else {
+                selection = target
+            }
+        }
+        .frame(width: 44, height: 44)
+        .background(.tint.opacity(visible ? 0.12 : 0), in: Circle())
+        .accessibilityIdentifier(inReader ? "toggleFullTranslation" : "toggleTranslation")
+        .sheet(isPresented: $prompt) {
+            TranslationDownloadSheet(target: target) {
+                ModelAssets.english.download()
+                selection = target
+            }
+        }
+    }
+}
+
+private struct PreviewOverflow: PreferenceKey {
+    static let defaultValue = false
+    static func reduce(value: inout Bool, nextValue: () -> Bool) {
+        value = nextValue() || value
+    }
+}
+
+struct NoteText: View {
+    let text: String
+    let preview: Bool
+    private let limit = 5
+
+    var body: some View {
+        Text(verbatim: text)
+            .lineLimit(preview ? limit : nil)
+            .fixedSize(horizontal: false, vertical: true)
+            .textSelection(.enabled)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background {
+                if preview {
+                    // Measure just one more line at the same width, font and line spacing.
+                    GeometryReader { previewSize in
+                        Text(verbatim: text)
+                            .lineLimit(limit + 1)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .background {
+                                GeometryReader { probe in
+                                    Color.clear.preference(key: PreviewOverflow.self,
+                                                           value: probe.size.height > previewSize.size.height + 0.5)
+                                }
+                            }
+                            .hidden()
+                    }
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+                }
+            }
+    }
+}
+
+private struct TranscriptBody: View {
+    @ObservedObject var session: RecordingSession
+    let entry: SavedTranscript
+    let saved: Bool
+    let latest: Bool
+    @Binding var selection: TranslationTarget?
+    @Binding var preferredTarget: TranslationTarget
+    let defaultTarget: TranslationTarget
+    @ScaledMetric(relativeTo: .title3) private var leading: CGFloat = 12
+    @State private var truncated = false
+    @State private var reading = false
+    @State private var copied = false
+    @State private var transient = TranslationState()
+    @State private var pendingPreference: TranslationTarget?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            content(preview: true)
+            if truncated {
+                Button { reading = true } label: {
+                    Label("Expand", systemImage: "arrow.up.left.and.arrow.down.right")
+                        .font(.subheadline.weight(.medium))
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.borderless)
+                .accessibilityIdentifier("expandTranscript")
+            }
+        }
+        .onPreferenceChange(PreviewOverflow.self) { truncated = $0 }
+        .sheet(isPresented: $reading, onDismiss: { copied = false }) {
+            NavigationStack {
+                ScrollViewReader { scroll in
+                    ScrollView {
+                        VStack(alignment: .leading, spacing: 8) {
+                            content(preview: false)
+                        }
+                        .padding(.horizontal, 20)
+                        .padding(.bottom, 24)
+                    }
+                    .onChange(of: selection != nil) { visible in
+                        if visible { scroll.scrollTo("translationStart", anchor: .top) }
+                    }
+                }
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItemGroup(placement: .navigationBarLeading) {
+                        if saved {
+                            TranslationToggle(entry: entry, selection: $selection, defaultTarget: defaultTarget, inReader: true)
+                        }
+                        TranscriptActionButton(symbol: copied ? "checkmark" : "doc.on.doc",
+                                               label: copied ? "Copied" : "Copy transcript", highlighted: copied) {
+                            UIPasteboard.general.string = entry.displayedText
+                            copied = true
+                        }
+                        .frame(width: 44, height: 44)
+                        .accessibilityIdentifier("copyFullTranscript")
+                        .task(id: copied) {
+                            guard copied else { return }
+                            try? await Task.sleep(nanoseconds: 1_600_000_000)
+                            if !Task.isCancelled { copied = false }
+                        }
+                    }
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button("Done") { reading = false }
+                            .accessibilityIdentifier("closeTranscript")
+                    }
+                }
+            }
+            .presentationDragIndicator(.visible)
+        }
+    }
+
+    // Cached-to-cached switches also complete immediately, even though both have a result.
+    private func completedSelection(for request: TranslationRequest) -> TranslationTarget? {
+        let key = request.cacheKey
+        return entry.translations[key] != nil || transient.unsaved[key] != nil ? request.target : nil
+    }
+
+    @ViewBuilder private func content(preview: Bool) -> some View {
+        NoteText(text: entry.displayedText, preview: preview)
+            .accessibilityIdentifier(preview ? "transcript" : "fullTranscript")
+            .font(preview && latest ? .title2.weight(.medium) : .body)
+            .lineSpacing(leading)
+            .padding(.vertical, leading / 2)
+        if saved, let selection {
+            let request = TranslationRequest(entry, target: selection)
+            Divider().padding(.top, 8).id("translationStart")
+            TranslationResult(session: session, request: request, translations: entry.translations,
+                              preview: preview, active: !preview || !reading, transient: $transient) { language in
+                pendingPreference = language
+                self.selection = language
+            }
+            .id(request.cacheKey)
+            .task(id: completedSelection(for: request)) {
+                guard pendingPreference == selection, completedSelection(for: request) != nil else { return }
+                preferredTarget = selection
+                pendingPreference = nil
+            }
+        }
+    }
+}
+
 /// Plain system buttons keep the whole 44-point cell tappable.
-private struct TranscriptActionButton: UIViewRepresentable {
+struct TranscriptActionButton: UIViewRepresentable {
     let symbol: String
     let label: String
+    let highlighted: Bool
     let action: () -> Void
 
     final class Coordinator {
@@ -553,7 +756,6 @@ private struct TranscriptActionButton: UIViewRepresentable {
 
     func makeUIView(context: Context) -> UIButton {
         let button = UIButton(type: .system)
-        button.tintColor = .systemBlue
         button.setPreferredSymbolConfiguration(.init(pointSize: 16, weight: .medium), forImageIn: .normal)
         let handler: UIActionHandler = { [weak coordinator = context.coordinator] _ in coordinator?.perform() }
         button.addAction(UIAction(handler: handler), for: .primaryActionTriggered)
@@ -562,6 +764,7 @@ private struct TranscriptActionButton: UIViewRepresentable {
 
     func updateUIView(_ button: UIButton, context: Context) {
         context.coordinator.perform = action
+        button.tintColor = highlighted ? .systemBlue : .secondaryLabel
         button.setImage(UIImage(systemName: symbol), for: .normal)
         button.accessibilityLabel = label
     }

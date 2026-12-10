@@ -1,16 +1,87 @@
 import CryptoKit
 import SwiftUI
-import UIKit
+import Translation
 
-enum TranslationTarget: String {
-    case english = "en"
+struct TranslationTarget: RawRepresentable, Hashable, Sendable {
+    let rawValue: String
 
-    var name: String {
-        switch self { case .english: return "English" }
+    static let english = Self(rawValue: "en")
+    static let japanese = Self(rawValue: "ja")
+    static let thai = Self(rawValue: "th")
+    static let chinese = Self(rawValue: "zh-Hans")
+    static let korean = Self(rawValue: "ko")
+    static let primary: [Self] = [.english, .japanese, .thai, .korean]
+
+    init(rawValue: String) { self.rawValue = rawValue }
+
+    init(_ language: Locale.Language) {
+        // Preserve the original Chinese cache key and distinguish the two scripts.
+        if language.languageCode == "zh" {
+            rawValue = language.script == "Hant" ? "zh-Hant" : "zh-Hans"
+        } else {
+            rawValue = language.minimalIdentifier
+        }
     }
 
-    var pack: ModelPack {
-        switch self { case .english: return .english }
+    var staysInMoreLanguages: Bool { rawValue == "zh-Hans" || rawValue == "zh-Hant" }
+
+    var name: String {
+        switch rawValue {
+        case "zh-Hans": return "Simplified Chinese"
+        case "zh-Hant": return "Traditional Chinese"
+        default: return Locale(identifier: "en").localizedString(forIdentifier: rawValue) ?? rawValue
+        }
+    }
+
+    var menuTitle: String {
+        switch rawValue {
+        case "zh-Hans": return "\(name) · 简体中文"
+        case "zh-Hant": return "\(name) · 繁體中文"
+        default:
+            guard let native = Locale(identifier: rawValue).localizedString(forIdentifier: rawValue),
+                  native != name else { return name }
+            return "\(name) · \(native)"
+        }
+    }
+}
+
+struct TranslationLanguages {
+    let primary: [TranslationTarget]
+    let more: [TranslationTarget]
+
+    init(supported: Set<TranslationTarget>) {
+        primary = TranslationTarget.primary.filter { $0 == .english || supported.contains($0) }
+        more = supported.subtracting(TranslationTarget.primary).sorted { $0.name < $1.name }
+    }
+
+    func choices(for selected: TranslationTarget) -> (quick: [TranslationTarget], more: [TranslationTarget]) {
+        if selected.staysInMoreLanguages {
+            // A saved Chinese result stays selectable while the device catalog loads.
+            let submenu = more.contains(selected) ? more : (more + [selected]).sorted { $0.name < $1.name }
+            return (primary, submenu)
+        }
+        let quick = primary.contains(selected) ? primary : [selected] + primary
+        return (quick, more.filter { $0 != selected })
+    }
+
+    // All open cards and the reader share one lookup. Check support without requesting downloads.
+    @available(iOS 18, *)
+    static let catalog = Task<TranslationLanguages, Never> {
+        #if DEBUG && targetEnvironment(simulator)
+        if let fixture = ProcessInfo.processInfo.environment["MSPEECH_UI_TEST_LANGUAGES"] {
+            return Self(supported: Set(fixture.split(separator: ",").map { TranslationTarget(rawValue: String($0)) }))
+        }
+        #endif
+        let availability = LanguageAvailability()
+        let english = Locale.Language(identifier: "en")
+        var supported = Set<TranslationTarget>()
+        for language in await availability.supportedLanguages where language.languageCode != "en" {
+            let status = await availability.status(from: english, to: language)
+            if status == .installed || status == .supported {
+                supported.insert(TranslationTarget(language))
+            }
+        }
+        return Self(supported: supported)
     }
 }
 
@@ -19,13 +90,21 @@ struct TranslationRequest: Equatable {
     let source: String
     let target: TranslationTarget
     let cacheKey: String
+    let englishKey: String
 
     init(_ note: SavedTranscript, target: TranslationTarget = .english) {
         id = note.id
         source = note.displayedText
         self.target = target
         let digest = Data(SHA256.hash(data: Data(source.utf8))).base64EncodedString()
-        cacheKey = "\(target.rawValue)/\(target.pack.revision)/\(digest)"
+        // Preserve English cache keys from the original single-language release.
+        let suffix = "\(ModelPack.english.revision)/\(digest)"
+        englishKey = "en/\(suffix)"
+        cacheKey = target == .english ? englishKey : "\(target.rawValue)/apple-v1/\(suffix)"
+    }
+
+    func needsEnglishModel(in note: SavedTranscript) -> Bool {
+        note.translations[cacheKey] == nil && note.translations[englishKey] == nil
     }
 
     func matches(_ note: SavedTranscript) -> Bool {
@@ -35,189 +114,253 @@ struct TranslationRequest: Equatable {
 
 // Serialize large models with optional speech refinement, independently of live ASR.
 extension OptionalTranscriber {
-    func translate(_ request: TranslationRequest, files: ModelFiles) throws -> String {
+    func translateToEnglish(_ source: String, files: ModelFiles) throws -> String {
         try Task.checkCancellation()
-        guard files.model == request.target.pack.model else { throw URLError(.fileDoesNotExist) }
+        guard files.model == .english else { throw URLError(.fileDoesNotExist) }
         let model = try EnglishTranslator(directory: files.directory.path)
-        let output = try model.translate(request.source, cancelled: { Task.isCancelled })
+        let output = try model.translate(source, cancelled: { Task.isCancelled })
         try Task.checkCancellation()
         return output
     }
 }
 
-struct TranslationSheet: View {
-    @ObservedObject var session: RecordingSession
-    let noteID: UUID
+struct TranslationDownloadSheet: View {
     @Environment(\.dismiss) private var dismiss
-    @ScaledMetric(relativeTo: .body) private var spacing = 10.0
-
-    private var note: SavedTranscript? { session.entries.first { $0.id == noteID } }
+    @Environment(\.dynamicTypeSize) private var typeSize
+    let target: TranslationTarget
+    let download: () -> Void
 
     var body: some View {
-        NavigationStack {
-            ScrollView {
-                if let note {
-                    let request = TranslationRequest(note)
-                    VStack(alignment: .leading, spacing: 20) {
-                        Label("Burmese", systemImage: "waveform")
-                            .font(.headline).foregroundStyle(.secondary)
-                        Text(verbatim: request.source)
-                            .lineSpacing(spacing).textSelection(.enabled)
-                            .accessibilityIdentifier("translationSource")
-                        Text(verbatim: note.selectedAlternative?.model.name ?? "Freococo")
-                            .font(.caption).foregroundStyle(.secondary)
-                        Divider()
-                        Label(request.target.name, systemImage: "character.bubble")
-                            .font(.headline).foregroundStyle(.tint)
-                        TranslationResult(session: session, request: request,
-                                          cached: note.translations[request.cacheKey])
-                            .id(request.cacheKey)
-                    }
-                    .frame(maxWidth: 600, alignment: .leading)
-                    .padding(24)
-                }
-            }
-            .navigationTitle("Translation")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Done") { dismiss() }.accessibilityIdentifier("closeTranslation")
-                }
-            }
+        ViewThatFits(in: .vertical) {
+            content
+            ScrollView { content }
         }
-        .onChange(of: note == nil) { if $0 { dismiss() } }
+        .presentationDetents(typeSize.isAccessibilitySize ? [.large] : [.medium, .large])
+        .presentationDragIndicator(.visible)
+    }
+
+    private var content: some View {
+        VStack(spacing: 16) {
+            Image(systemName: "character.bubble")
+                .font(.largeTitle).foregroundStyle(.tint).accessibilityHidden(true)
+            Text("Translate to \(target.name)").font(.title2.bold())
+            if target == .english {
+                Text("Translate notes offline. Your text stays on this device.")
+                    .foregroundStyle(.secondary)
+            } else {
+                Text("Download the English model first. Apple Translation uses the English result and may ask to download languages.")
+                    .foregroundStyle(.secondary)
+            }
+            Button {
+                download()
+                dismiss()
+            } label: {
+                Text("Download · \(ModelPack.english.sizeLabel)").frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.borderedProminent).controlSize(.large)
+            .accessibilityIdentifier("download-English")
+            Button("Not Now", role: .cancel) { dismiss() }
+                .frame(minHeight: 44)
+        }
+        .multilineTextAlignment(.center)
+        .padding(24)
     }
 }
 
-private struct TranslationResult: View {
+enum TranslationFailure: String {
+    case unavailable = "ဘာသာပြန်နိုင်ခြင်းမရှိပါ"
+    case cancelled = "ဘာသာပြန်ခြင်း ဆက်မလုပ်ခဲ့ပါ"
+
+    init(_ error: Error) {
+        let nsError = error as NSError
+        if error is CancellationError ||
+            (nsError.domain == NSCocoaErrorDomain && nsError.code == NSUserCancelledError) ||
+            (nsError.domain == NSURLErrorDomain && nsError.code == NSURLErrorCancelled) ||
+            nsError.localizedDescription == "The operation was cancelled." {
+            self = .cancelled
+        } else if let underlying = nsError.userInfo[NSUnderlyingErrorKey] as? Error {
+            self.init(underlying)
+        } else {
+            self = .unavailable
+        }
+    }
+}
+
+struct TranslationFailureRow: View {
+    let failure: TranslationFailure
+    let retry: () -> Void
+    @ScaledMetric(relativeTo: .subheadline) private var leading: CGFloat = 10
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 12) { content }.fixedSize(horizontal: true, vertical: false)
+            VStack(alignment: .leading, spacing: 2) { content }
+        }
+        .font(.subheadline)
+        .lineSpacing(leading)
+        .fixedSize(horizontal: false, vertical: true)
+    }
+
+    @ViewBuilder private var content: some View {
+        Text(verbatim: failure.rawValue)
+            .foregroundStyle(.secondary)
+            .padding(.vertical, leading / 2)
+        Button(action: retry) {
+            Text("ပြန်လုပ်ကြည့်မည်")
+                .padding(.vertical, leading / 2)
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.borderless)
+        .accessibilityIdentifier("retryTranslation")
+    }
+}
+
+// Keep failures and unsaved output across transitions between the card and reader.
+struct TranslationState {
+    var failures: [String: TranslationFailure] = [:]
+    var unsaved: [String: String] = [:]
+}
+
+struct TranslationResult: View {
     @ObservedObject var session: RecordingSession
     let request: TranslationRequest
-    let cached: String?
+    let translations: [String: String]
+    let preview: Bool
+    let active: Bool
+    @Binding var transient: TranslationState
+    let select: (TranslationTarget) -> Void
     @ObservedObject private var assets = ModelAssets.english
-    @State private var failure: String?
-    @State private var retry = 0
     @State private var copied = false
-    @State private var unsaved: String?
+    @State private var languages = TranslationLanguages(supported: Set(TranslationTarget.primary))
+
+    private var result: String? { translations[request.cacheKey] ?? transient.unsaved[request.cacheKey] }
 
     var body: some View {
-        if let result = cached ?? unsaved {
-            Text(verbatim: result).font(.title3).textSelection(.enabled)
-                .accessibilityIdentifier("translationResult")
-            Text("Check names, numbers and dates against the Burmese text before sharing.")
-                .font(.footnote).foregroundStyle(.secondary)
-            if cached == nil {
-                Text("This translation couldn’t be saved. You can still copy or share it.")
-                    .font(.footnote).foregroundStyle(.secondary)
-            }
-            ViewThatFits(in: .horizontal) {
-                HStack { resultActions(result) }
-                VStack(alignment: .leading) { resultActions(result) }
-            }
-            .buttonStyle(.bordered)
-        } else if let files = assets.installedFiles {
-            translationProgress(files)
-        } else {
-            TranslationDownload(assets: assets)
-        }
-    }
-
-    @ViewBuilder private func resultActions(_ result: String) -> some View {
-        Button {
-            UIPasteboard.general.string = result
-            copied = true
-            UIAccessibility.post(notification: .announcement, argument: "Translation copied")
-        } label: {
-            Label(copied ? "Copied" : "Copy", systemImage: copied ? "checkmark" : "doc.on.doc")
-        }
-        .accessibilityIdentifier("copyTranslation")
-        .task(id: copied) {
-            guard copied else { return }
-            try? await Task.sleep(nanoseconds: 1_600_000_000)
-            if !Task.isCancelled { copied = false }
-        }
-        ShareLink(item: result).accessibilityIdentifier("shareTranslation")
-    }
-
-    private func translationProgress(_ files: ModelFiles) -> some View {
-        VStack(alignment: .leading, spacing: 12) {
-            if let failure {
-                Text(failure).foregroundStyle(.secondary)
-                Button("Try Again") { retry += 1 }
-            } else {
-                ProgressView("Translating on this device…")
-            }
-        }
-        .task(id: retry) {
-            failure = nil
-            do {
-                let result = try await OptionalTranscriber.shared.translate(request, files: files)
-                try Task.checkCancellation()
-                guard assets.state == .ready else { return }
-                do { try session.saveTranslation(result, for: request) }
-                catch { if !Task.isCancelled { unsaved = result } }
-            } catch {
-                if !Task.isCancelled { failure = error.localizedDescription }
-            }
-        }
-    }
-}
-
-struct TranslationModels: View {
-    @Environment(\.dismiss) private var dismiss
-
-    var body: some View {
-        NavigationStack {
-            List {
-                Section("Burmese to English") { TranslationDownload(assets: .english) }
-            }
-            .navigationTitle("Translation Models")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
-            }
-        }
-    }
-}
-
-private struct TranslationDownload: View {
-    @ObservedObject var assets: ModelAssets
-    @State private var removing = false
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("MyanmarTranslator 210M Pro").font(.headline)
-            Text("Translate saved notes offline. Your text stays on this device.")
-                .font(.subheadline).foregroundStyle(.secondary)
-            Text(assets.pack.downloadBytes, format: .byteCount(style: .decimal, allowedUnits: [.mb]))
-                .font(.subheadline).foregroundStyle(.secondary)
-            switch assets.state {
-            case .absent:
-                Button("Download English Model") { assets.download() }
-                    .accessibilityIdentifier("downloadEnglish")
-            case .downloading, .checking:
-                if assets.state == .checking {
-                    ProgressView("Checking model…")
-                } else {
-                    ProgressView(value: assets.progress) { Text("Downloading…") }
-                        currentValueLabel: { Text(assets.progress, format: .percent) }
+        HStack {
+            if #available(iOS 18, *) {
+                Menu {
+                    let choices = languages.choices(for: request.target)
+                    languageButtons(choices.quick)
+                    if !choices.more.isEmpty {
+                        Divider()
+                        Menu("More Languages") { languageButtons(choices.more) }
+                            .menuOrder(.fixed)
+                    }
+                } label: {
+                    HStack(spacing: 5) {
+                        Text(verbatim: request.target.name)
+                        Image(systemName: "chevron.down").font(.caption2.weight(.semibold))
+                    }
+                    .font(.subheadline.weight(.medium))
+                    .frame(minHeight: 44).contentShape(Rectangle())
                 }
-                Button("Cancel Download", role: .cancel) { assets.remove() }
-            case .failed(let reason):
-                Text(reason).font(.footnote).foregroundStyle(.secondary)
-                Button("Retry Download") { assets.download() }
-                Button("Remove Download", role: .destructive) { removing = true }
-            case .ready:
-                Label("Available offline", systemImage: "checkmark.circle").foregroundStyle(.secondary)
-                Button("Remove Model", role: .destructive) { removing = true }
+                .buttonStyle(.borderless)
+                .menuOrder(.fixed)
+                .task { languages = await TranslationLanguages.catalog.value }
+                .accessibilityIdentifier(preview ? "translationLanguage" : "fullTranslationLanguage")
+            } else {
+                Text("English").font(.subheadline.weight(.medium)).foregroundStyle(.secondary)
+            }
+            Spacer()
+            if let result {
+                TranscriptActionButton(symbol: copied ? "checkmark" : "doc.on.doc",
+                                       label: copied ? "Copied" : "Copy \(request.target.name) translation", highlighted: copied) {
+                    UIPasteboard.general.string = result
+                    copied = true
+                }
+                .frame(width: 44, height: 44)
+                .accessibilityIdentifier(preview ? "copyTranslation" : "copyFullTranslation")
+                .task(id: copied) {
+                    guard copied else { return }
+                    try? await Task.sleep(nanoseconds: 1_600_000_000)
+                    if !Task.isCancelled { copied = false }
+                }
             }
         }
-        .buttonStyle(.bordered)
-        .padding(.vertical, 6)
-        .alert("Remove English model?", isPresented: $removing) {
-            Button("Cancel", role: .cancel) {}
-            Button("Remove", role: .destructive) { assets.remove() }
-        } message: {
-            Text("Saved translations stay with your notes. You can download the model again.")
+        if let result {
+            NoteText(text: result, preview: preview).font(.body)
+                .accessibilityIdentifier(preview ? "translationResult" : "fullTranslation")
+            if transient.unsaved[request.cacheKey] != nil {
+                Text("This translation couldn’t be saved.").font(.footnote).foregroundStyle(.secondary)
+            }
+        } else if !active {
+            // Only the visible presentation should run inference or request an iOS download.
+            progress
+        } else if let failure = transient.failures[request.cacheKey] {
+            TranslationFailureRow(failure: failure) { transient.failures[request.cacheKey] = nil }
+        } else if let english = translations[request.englishKey] ?? transient.unsaved[request.englishKey] {
+            if #available(iOS 18, *) {
+                appleTranslation(english)
+            }
+        } else if let files = assets.installedFiles {
+            progress.task { await translateEnglish(files) }
+        } else {
+            ModelDownloadStatus(assets: assets)
         }
+    }
+
+    private func languageButtons(_ choices: [TranslationTarget]) -> some View {
+        ForEach(choices, id: \.self) { language in
+            Toggle(isOn: Binding(
+                get: { language == request.target },
+                set: { selected in
+                    if selected { select(language) }
+                }
+            )) {
+                Text(verbatim: language.menuTitle)
+            }
+        }
+    }
+
+    private var progress: some View {
+        ProgressView("Translating…").controlSize(.small)
+    }
+
+    @MainActor private func translateEnglish(_ files: ModelFiles) async {
+        do {
+            let english = try await OptionalTranscriber.shared.translateToEnglish(request.source, files: files)
+            try Task.checkCancellation()
+            guard assets.state == .ready else { return }
+            if request.target == .english {
+                save(english)
+            } else {
+                // Publishing the English cache entry starts the Apple stage without displaying it.
+                guard let note = session.entries.first(where: { request.matches($0) }) else { return }
+                do { try session.saveTranslation(english, for: TranslationRequest(note)) }
+                catch { if !Task.isCancelled { transient.unsaved[request.englishKey] = english } }
+            }
+        } catch {
+            if !Task.isCancelled { transient.failures[request.cacheKey] = TranslationFailure(error) }
+        }
+    }
+
+    @available(iOS 18, *)
+    private func appleTranslation(_ english: String) -> some View {
+        let source = Locale.Language(identifier: "en")
+        let target = Locale.Language(identifier: request.target.rawValue)
+        return progress.translationTask(source: source, target: target) { translator in
+            do {
+                let status = await LanguageAvailability().status(from: source, to: target)
+                try Task.checkCancellation()
+                guard status != .unsupported else {
+                    transient.failures[request.cacheKey] = .unavailable
+                    return
+                }
+                if status == .supported { try await translator.prepareTranslation() }
+                try Task.checkCancellation()
+                let response = try await translator.translate(english)
+                try Task.checkCancellation()
+                save(response.targetText)
+            } catch {
+                guard !Task.isCancelled else { return }
+                transient.failures[request.cacheKey] = TranslationFailure(error)
+            }
+        }
+    }
+
+    @MainActor private func save(_ text: String) {
+        do { try session.saveTranslation(text, for: request) }
+        catch { if !Task.isCancelled { transient.unsaved[request.cacheKey] = text } }
     }
 }
