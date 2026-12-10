@@ -161,10 +161,6 @@ private struct MBoardGuide: View {
                 step("အသံဖြင့်စာအမြန်ရေးရန်", Text("MBoard ကီးဘုတ်၏ မိုက်ခရိုဖုန်းကို နှိပ်၍ ပြောပါ။"))
             }
             if #available(iOS 18, *), UIDevice.current.userInterfaceIdiom == .phone {
-                Section("Translate with MBoard") {
-                    step("ရွေးထားသောစာကို ဘာသာပြန်ရန်",
-                         Text("View Models တွင် English ဘာသာပြန်မော်ဒယ်ကို ဒေါင်းလုဒ်လုပ်ပါ။ MBoard အတွက် Allow Full Access ဖွင့်ပါ။ Shortcuts တွင် MSpeech → Translate with MBoard ကို ထည့်ပြီး Back Tap → Triple Tap သို့ သတ်မှတ်ပါ။ စာတစ်ပိုင်းကိုသာ ဘာသာပြန်ရန် ရွေးထားပါ။ စာတိုတစ်ခုလုံးကို ဘာသာပြန်ရန် မရွေးဘဲ သုံးချက်တို့ပါ။ MSpeech ရှိ Default Translation Language တွင် ဘာသာစကားရွေးနိုင်သည်။ ဘာသာပြန်ချက်ကို စစ်ဆေးပြီး “အစားထိုးပါ” ကို နှိပ်ပါ။"))
-                }
                 Section("Back Tap") {
                     step("MBoard နှင့် ပူးတွဲအသုံးပြုရန်",
                          Text("MSpeech တွင် တစ်ကြိမ် အသံဖြင့် စာရေးကြည့်ပါ။ မိုက်ခရိုဖုန်း အသုံးပြုခွင့် ပေးထားပါ။ MBoard 0.2.2 နှင့်အထက် လိုအပ်ပြီး Allow Full Access ပေးထားရန် လိုပါသည်။ MSpeech အတွက် Live Activities ခွင့်ပြုထားရန် လိုပါသည်။"))
@@ -173,6 +169,22 @@ private struct MBoardGuide: View {
                          Text("Settings → Accessibility → Touch → Back Tap → Double Tap တွင် Dictate with MBoard ကို ရွေးပါ။"))
                     step("အသုံးပြုနိုင်ပါပြီ",
                          Text("MBoard ကီးဘုတ် ဖွင့်ထားချိန်တွင် iPhone ၏ ကျောဘက်ကို နှစ်ချက်တို့ပါ။ “နားထောင်နေသည်…” ပေါ်လာလျှင် စပြောပါ။ နောက်တစ်ကြိမ် ကျောဘက်ကို နှစ်ချက်တို့၍ ပြန်ပိတ်နိုင်ပါသည်။"))
+                }
+            }
+            if #available(iOS 18, *) {
+                Section("Translate with MBoard") {
+                    step("ဘာသာပြန်ရန် ပြင်ဆင်ပါ",
+                         Text("MBoard 0.4.0 နှင့်အထက်တွင် Allow Full Access ဖွင့်ပါ။ MSpeech → Menu → View Models မှ English မော်ဒယ်ကို ဒေါင်းလုဒ်လုပ်ပါ။ မိုက်ခရိုဖုန်း မလိုပါ။"))
+                    step("ဘာသာစကား ရွေးပါ",
+                         Text("Menu → Default Translation Language တွင် ရွေးပါ။ English မှလွဲ၍ အခြားဘာသာစကားများအတွက် iOS 26 နှင့် သက်ဆိုင်ရာ Apple ဘာသာစကားများ လိုအပ်သည်။"))
+                    if UIDevice.current.userInterfaceIdiom == .phone {
+                        step("Triple Tap သတ်မှတ်ပါ",
+                             Text("Shortcuts တွင် MSpeech → Translate with MBoard ကို ထည့်ပါ။ Settings → Accessibility → Touch → Back Tap → Triple Tap တွင် သတ်မှတ်ပါ။"))
+                    }
+                    step("စာကို ဘာသာပြန်ရန်",
+                         Text("ကီးဘုတ်တွင် စာတစ်ပိုင်းကို ရွေးပြီး Translate with MBoard ကို သုံးပါ။ မရွေးထားလျှင် စာတိုတစ်ခုလုံးကို ဘာသာပြန်ပေးသည်။ စာလုံး ၂၄၀ အထိ သုံးနိုင်သည်။"))
+                    step("ဘာသာပြန်ချက်ကို စစ်ဆေးပါ",
+                         Text("ဘာသာပြန်ချက်ကို စစ်ဆေးပြီး “အစားထိုးပါ” ကို နှိပ်ပါ။ မူရင်းစာ ပြန်ယူရန် Undo ကို နှိပ်ပါ။"))
                 }
             }
         }

@@ -131,6 +131,10 @@ final class DictationTests: XCTestCase {
                 scrollTo(app.staticTexts[heading])
             }
         }
+        if #available(iOS 18, *) {
+            scrollTo(app.staticTexts["ဘာသာပြန်ရန် ပြင်ဆင်ပါ"])
+            scrollTo(app.staticTexts["ဘာသာပြန်ချက်ကို စစ်ဆေးပါ"])
+        }
         bar.buttons.firstMatch.tap()
         let copy = app.buttons["copySupportEmail"]
         scrollTo(copy)

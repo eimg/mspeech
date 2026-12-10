@@ -55,6 +55,7 @@ struct TranslateWithMBoard: AppIntent {
 
     @MainActor func perform() async throws -> some IntentResult {
         let invoked = Date()
+        try Self.requireIdleKeyboard()
         guard !Self.inProgress else { throw SpeechProblem("A translation is already in progress.") }
         guard let bridge = TranslationBridge.shared else { throw SpeechProblem("The MBoard shared container is unavailable.") }
         Self.inProgress = true
@@ -62,6 +63,7 @@ struct TranslateWithMBoard: AppIntent {
         let (files, translator) = try await Self.prepareTranslation(files: ModelAssets.english.installedFiles,
             target: TranslationTarget.preferred(), bridge: bridge, invoked: invoked)
         try Task.checkCancellation()
+        try Self.requireIdleKeyboard()
         let request = try bridge.begin(at: invoked, includesWholeField: true)
         defer { bridge.finish(request) }
         for _ in 0..<40 {
@@ -72,11 +74,10 @@ struct TranslateWithMBoard: AppIntent {
                 case .tooLong: throw SpeechProblem("Select at most 240 characters for translation.")
                 case .selected(let source):
                     guard bridge.exists(request) else { throw SpeechProblem("The active text changed. Try again.") }
-                    let english = try await OptionalTranscriber.shared.translateToEnglish(source, files: files)
-                    try Task.checkCancellation()
-                    guard !english.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
-                        throw SpeechProblem("No English translation was returned.")
+                    let english = try await OptionalTranscriber.shared.translateToEnglish(source, files: files) {
+                        !bridge.exists(request)
                     }
+                    try Task.checkCancellation()
                     guard bridge.exists(request) else { throw SpeechProblem("The active text changed. Try again.") }
                     let output: String
                     if let translator {
@@ -100,7 +101,13 @@ struct TranslateWithMBoard: AppIntent {
             }
             try await Task.sleep(for: .milliseconds(100))
         }
-        throw SpeechProblem("Open the text field with MBoard visible and Allow Full Access enabled, then try again.")
+        throw SpeechProblem("Use MBoard 0.4.0 or later with Allow Full Access. Finish dictation and open the text field with MBoard visible, then try again.")
+    }
+
+    @MainActor private static func requireIdleKeyboard() throws {
+        guard !KeyboardDictation.shared.active, !KeyboardDictation.shared.starting else {
+            throw SpeechProblem("Stop Dictate with MBoard before translating.")
+        }
     }
 
     static func prepareTranslation(files: ModelFiles?, target: TranslationTarget, bridge: TranslationBridge,

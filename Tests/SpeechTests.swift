@@ -248,6 +248,20 @@ final class SpeechTests: XCTestCase {
         try bridge.acknowledge(active)
         _ = try await shortcut.value
         XCTAssertFalse(bridge.exists(active))
+        let files = try XCTUnwrap(ModelAssets.english.installedFiles)
+        let translator = try EnglishTranslator(directory: files.directory.path)
+        XCTAssertThrowsError(try translator.translate("မင်္ဂလာပါ\0စာ", cancelled: { false }))
+        XCTAssertThrowsError(try translator.translate(source, cancelled: { true })) { error in
+            XCTAssertEqual(TranslationFailure(error), .cancelled)
+        }
+    }
+
+    @MainActor func testAbandonedTranslationStopsBeforeOpeningModel() async throws {
+        let files = ModelFiles(model: .english, directory: FileManager.default.temporaryDirectory)
+        do {
+            _ = try await OptionalTranscriber.shared.translateToEnglish("မင်္ဂလာပါ", files: files) { true }
+            XCTFail("An abandoned request must never open the model.")
+        } catch is CancellationError {}
     }
 
     @MainActor func testEnglishReferenceTranslations() async throws {
@@ -319,7 +333,7 @@ final class SpeechTests: XCTestCase {
     }
 
     func testModelWeightsAreOptionalAndIncompleteDownloadsAreRejected() throws {
-        for asset in ModelPack.nara.assets + ModelPack.raj.assets {
+        for asset in ModelPack.nara.assets + ModelPack.raj.assets + ModelPack.english.assets {
             XCTAssertNil(Bundle.main.url(forResource: asset.name, withExtension: nil))
         }
         let file = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)

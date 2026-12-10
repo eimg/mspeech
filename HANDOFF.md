@@ -1,4 +1,10 @@
-# MSpeech handoff for recorder improvements and offline translation
+# MSpeech recorder and offline translation
+
+## 0.4.0 source checkpoint · December 10, 2026
+
+The standalone recorder, saved-note translation and **Translate with MBoard** are implemented. The notes below describe the original December 9 plan. See [current behavior](README.md#translate-with-mboard), [verification](CONTRIBUTING.md#translate-with-mboard-checks) and [remaining release checks](APP_STORE.md#before-submission) for the 0.4.0 pair.
+
+## Historical handoff
 
 December 9, 2026 · MSpeech `d48a164` · MBoard `03b57e4`
 

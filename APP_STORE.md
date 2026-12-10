@@ -6,8 +6,8 @@
 | Home Screen name | MSpeech |
 | App Store Connect | [MSpeech in App Store Connect](https://appstoreconnect.apple.com/apps/6842864203/distribution/ios/version/inflight) |
 | Apple ID / SKU | 6842864203 / com.eimg.burmesespeech |
-| Current App Store release | 0.2.2 (5), verified December 8, 2026 |
-| Prepared for submission | 0.3.0 (6) |
+| Previous preparation | 0.3.0 (6), historical notes below |
+| Source checkpoint | 0.4.0 (7), app and Live Activity extension |
 | Subtitle | Offline Burmese dictation |
 | Category | Utilities |
 | Price | Free |
@@ -20,23 +20,23 @@
 
 The public [mspeech repository](https://github.com/eimg/mspeech) hosts the app source, support documents, privacy policy, credits and issue tracker. The app bundles the privacy policy from this repository. When the policy changes, update the document here and rebuild the app.
 
-## Release scope
+## Description for 0.4.0
 
-MSpeech 0.3.0 moves Speech Models, App Information and Clear History into the home screen menu. The MBoard guide is under **Menu → App Information → MBoard တွင် အသုံးပြုရန်**. Companion sessions start with **Dictate with MBoard** and continue across phrases until explicitly stopped or idle for two minutes. The earlier in-app session-start button is removed. MBoard 0.3.0 also adds an independent embedded recognizer with its own Microphone permission; it does not require MSpeech.
+Speak a short phrase in Burmese and MSpeech turns it into text on your iPhone or iPad. Tap the microphone and pause to finish. Recognition works offline from the first launch. Browse notes by date, compare saved versions and copy or share the text you choose.
 
-## Description for 0.3.0
+Translate a saved note into English on the device with an optional 424 MB download. On iOS 18 or later, Apple Translation can take the English result into other supported languages after a language download. Review important details such as names and numbers.
 
-Speak a short phrase in Burmese and MSpeech turns it into text on your iPhone or iPad. Tap the microphone and pause when you finish. Recognition works offline, even on the first launch. Copy a result into another app or revisit it in your history, grouped by day. Delete individual transcripts whenever you like.
+With the separate MBoard keyboard, dictate into a text field or review a translation before replacing the original text. Keyboard translation requires MBoard 0.4.0, Full Access and iOS 18 or later for English. Other keyboard targets require installed Apple languages and iOS 26 or later.
 
-For a second opinion on a phrase, download Nara SAR or Raj-0.6B from Menu → Speech Models. Compare their wording with the live transcript and choose which version to copy. With the MBoard keyboard, you can also dictate directly into a text field.
+## What’s New in 0.4.0
 
-## What’s New in 0.3.0
-
-Find Speech Models, App Information and Clear History in the new home screen menu. Use Dictate with MBoard to keep a Back Tap dictation session open across several phrases: pause to insert each phrase and trigger the shortcut again to stop. The updated MBoard guide explains setup, and matching MBoard builds coordinate microphone use with the keyboard’s own dictation.
+- Translate saved Burmese notes offline, choose a default language and copy the result.
+- Review a translated passage or short draft with the Translate with MBoard shortcut.
+- Expand longer notes, share the displayed transcript and manage optional downloads in View Models.
 
 ## Screenshots
 
-Upload the three portrait PNGs in each folder in filename order, replacing the existing assets for the new version. They show fictional Burmese transcript history in light and dark appearances, followed by Speech Models. All images are captured from the 0.3.0 UI; the earlier Info button and in-app MBoard start button are no longer shown. The model screen shows that Nara and Raj require optional downloads; only Freococo is bundled.
+The existing sets show 0.3.0. Refresh them before submission with sample notes, translation and View Models. Only Freococo speech recognition is bundled.
 
 | App Store Connect display | Files | Size |
 | --- | --- | --- |
@@ -47,25 +47,33 @@ The capture is opt-in: set `TEST_RUNNER_MSPEECH_STORE_APPEARANCE=light` or `dark
 
 ## App privacy
 
-MSpeech 0.3.0 processes dictation on the device. It collects no audio, transcripts, identifiers, usage analytics or tracking data for the developer. Users can choose to contact support outside the app. Use the public policy to review the answers in App Store Connect for the build being submitted.
+MSpeech 0.4.0 processes speech and translations on the device. Optional model downloads contact Hugging Face and its delivery service. iOS manages Apple languages. It collects no audio, transcripts, identifiers, usage analytics or tracking data for the developer. Users can choose to contact support outside the app. Use the public policy to review the answers in App Store Connect for the build being submitted.
 
-For this version, the App Privacy answer is **Data Not Collected**. The app uses iOS file protection and declares that it uses no non-exempt encryption. The model, vocabulary, runtime notices and privacy policy ship in the app.
+Recheck the previous **Data Not Collected** answer against the current privacy policy and distribution build. The app uses iOS file protection and declares that it uses no non-exempt encryption. The model, vocabulary, runtime notices and privacy policy ship in the app.
 
-## App Review notes for 0.3.0
+## App Review notes for 0.4.0
 
 MSpeech is a free, offline Burmese dictation app. There are no accounts, purchases, or public posts, and features are identical in all regions.
 
 Standalone dictation: Open MSpeech, tap the microphone, grant Microphone permission, and say “မင်္ဂလာပါ” (mingalaba, “hello”). Pause for two seconds to transcribe and save to history, then tap Copy to paste elsewhere. No companion app is needed.
 
-Optional speech models: Freococo works offline on first launch. Open Menu → Speech Models to download Nara SAR (450 MB) or Raj-0.6B (847 MB) from Hugging Face and enable it. Dictate a phrase, open its ••• menu, and select the model to compare transcripts locally on device. Licenses are in the app and at https://github.com/eimg/mspeech/blob/main/THIRD_PARTY_NOTICES.md.
+Optional speech models: Freococo works offline on first launch. Open Menu → View Models to download Nara SAR (450 MB) or Raj-0.6B (847 MB) from Hugging Face and enable it. Dictate a phrase, open its ••• menu, and select the model to compare transcripts locally on device. Licenses are in the app and at https://github.com/eimg/mspeech/blob/main/THIRD_PARTY_NOTICES.md.
 
 Optional MBoard companion (iOS 18+): Install MBoard (0.2.2+), enable Allow Full Access, grant MSpeech Microphone permission, and enable Live Activities. With MBoard visible in a focused text field, trigger the “Dictate with MBoard” shortcut. Background audio keeps the mic active during the user-started session (audio between phrases is discarded). Pause to insert each phrase; run the shortcut again or tap Stop in MSpeech’s banner to end (also ends after 2 idle minutes).
 
-## Companion availability and review preparation
+Optional translation works without a companion. In Menu → View Models download the English model, then tap Translate on a saved Burmese note. Tap the language to change it on iOS 18 or later. Apple may prompt for language downloads. Menu → Default Translation Language shows offline readiness.
 
-App Store Connect showed MSpeech 0.2.2 (5) and MBoard 0.2.2 (22) as Ready for Distribution on December 8, 2026. Reviewers can use MBoard 0.2.2 for the shortcut; full microphone-startup reservation protection requires the matching 0.3.0 pair. Standalone MSpeech dictation works without MBoard. Submit each build with its own notes and do not describe MBoard’s direct capture as an MSpeech feature.
+Keyboard translation requires the matching MBoard 0.4.0 keyboard, Full Access and iOS 18 or later. Finish dictation, choose English in MSpeech, assign Translate with MBoard to Back Tap on iPhone and focus the MBoard practice field. Select “မင်္ဂလာပါ” or leave the cursor in the short draft. Trigger the shortcut. Review the translation and tap အစားထိုးပါ, then Undo. Translation requires neither Live Activities nor microphone access.
 
-The 0.3.0 draft stages the description, What’s New, review notes and refreshed screenshot sets. Build 0.3.0 (6) is uploaded, processed as VALID and selected in the unsubmitted draft. Recheck Data Not Collected, export compliance, current age-rating questions and reviewer contact details in App Store Connect. The upload and draft preparation do not submit the app for review.
+## Local verification · December 10, 2026
+
+Debug checks covered the standalone recorder, a simulated keyboard reply with the installed English model, missing-model guidance, default languages, saved versions, cancellation and the dictation shortcut. The iPad simulator ran without MBoard and matched all 11 local reference translations. The signed Debug app and Live Activity extension both report 0.4.0 (7). These checks did not produce a distribution archive.
+
+## Before submission
+
+- Check the previous 0.3.0 draft and build selection in App Store Connect. Verify each companion’s availability before mentioning its features in public metadata. Neither app requires the other for standalone recording.
+- Test downloads, cancellation, relaunch offline, Back Tap with installed and missing languages, and recovery from interruptions on a physical iPhone. Check selected and whole drafts in several apps.
+- Verify versions, entitlements, privacy manifests, licenses, export compliance, age ratings, review contact, screenshots and the signed distribution build. No 0.4.0 upload or submission is implied by this source checkpoint.
 
 ## Preparation review — December 8, 2026
 

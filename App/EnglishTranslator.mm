@@ -209,6 +209,9 @@ struct Network {
 
     NSString *translate(NSString *text, BOOL (^cancelled)(void)) {
         std::vector<int> ids;
+        // Passing a C string would silently translate only the prefix before a NUL.
+        if ([text rangeOfString:@"\0"].location != NSNotFound)
+            throw std::runtime_error("The text contains an unsupported null character.");
         require(tokenizer.Encode(text.UTF8String, &ids).ok());
         if (ids.empty() || ids.size() > maxInput)
             throw std::runtime_error("Choose a shorter, non-empty transcript.");
@@ -280,6 +283,10 @@ void report(NSError **out, const std::exception &e) {
 - (NSString *)translate:(NSString *)text cancelled:(BOOL (^)(void))cancelled error:(NSError **)error {
     try {
         NSString *output = _network->translate(text, cancelled);
+        if (!output) {
+            if (error) *error = [NSError errorWithDomain:NSCocoaErrorDomain code:NSUserCancelledError userInfo:nil];
+            return nil;
+        }
         if (!output.length) throw std::runtime_error("No translation was produced.");
         return output;
     } catch (const std::exception &e) { report(error, e); return nil; }

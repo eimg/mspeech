@@ -8,6 +8,8 @@ For continuous dictation with the current MSpeech source, use **Dictate with MBo
 
 In MSpeech 0.2.2, the **Dictate with MBoard** shortcut on iOS 18 or later requires MBoard 0.2.2 or later and Live Activities enabled. If Back Tap stopped recording after you updated MSpeech, check your MBoard version. MBoard 0.2.0 or 0.2.1 can still use the session button in earlier MSpeech builds; update MBoard for the shortcut workflow in the current source. If the shortcut closes without recording, grant microphone access in MSpeech, focus a text field and bring up the MBoard typing keyboard before trying again. Pause for insertion, then speak again when the text appears. Tap the keyboard waveform to finish a phrase early, or trigger the shortcut again to close the microphone. Two idle minutes also end the session. If you moved the cursor, tap **စာထည့်ရန်** in MBoard to insert the pending text.
 
+For [Translate with MBoard](README.md#translate-with-mboard), use version 0.4.0 or later of both apps. Finish dictation and enable Full Access for MBoard. Check **Menu → Default Translation Language** for missing downloads. Download English from **Menu → View Models**. For other keyboard targets, use iOS 26 or later and translate a note to install the language pair first. When reporting a problem, include the app, language, selection or cursor position and error message. Use sample text.
+
 **Private support** — [eimg@fairwayweb.com](mailto:eimg@fairwayweb.com)
 
 **Public bug reports and feature requests** — [Open an MSpeech issue](https://github.com/eimg/mspeech/issues/new) or [browse existing issues](https://github.com/eimg/mspeech/issues).

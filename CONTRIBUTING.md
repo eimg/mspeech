@@ -14,6 +14,10 @@ For the test target, run `./Scripts/prepare-assets.sh --tests` to fetch the upst
 
 To run the Nara SAR and Raj download and recognition tests, set `TEST_RUNNER_MSPEECH_TEST_MODEL_DOWNLOAD=1` for the simulator test run. Together the two model packs download about 1.3 GB.
 
+## Translate with MBoard checks
+
+Keep `App/TranslationBridge.swift` byte-identical to MBoard’s `Core/TranslationBridge.swift`. On a simulator with the English pack installed, run `SpeechTests/SpeechTests/testTranslateWithMBoardUsesInstalledModel` with `TEST_RUNNER_MSPEECH_TEST_ENGLISH_INSTALLED=1`. This invokes the shortcut with a simulated keyboard reply and real offline inference. Also test setup failures, interrupted requests, defaults and saved-note changes. On iPhone, check both 0.4.0 apps with Full Access, dictation stopped, airplane mode, explicit selection and a short draft. Check Cancel, Replace, Undo, missing languages and a changed caret.
+
 ## English translation checks
 
 The English pack uses the original BF16 files directly. The native decoder reads mapped weights in tiles, uses SentencePiece, and keeps decoder attention state only for the current request. It runs on the optional inference actor. The main recorder and keyboard never load translation files. Results are keyed by target, model revision and a digest of the exact displayed text inside each saved note.

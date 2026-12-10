@@ -208,12 +208,25 @@ struct TranslationRequest: Equatable {
 
 // Serialize large models with optional speech refinement, independently of live ASR.
 extension OptionalTranscriber {
-    func translateToEnglish(_ source: String, files: ModelFiles) throws -> String {
+    func translateToEnglish(_ source: String, files: ModelFiles,
+                            abandoned: @escaping @Sendable () -> Bool = { false }) throws -> String {
         try Task.checkCancellation()
+        guard !abandoned() else { throw CancellationError() }
         guard files.model == .english else { throw URLError(.fileDoesNotExist) }
         let model = try EnglishTranslator(directory: files.directory.path)
-        let output = try model.translate(source, cancelled: { Task.isCancelled })
+        // Native inference checks once per layer. Throttle shared-container reads.
+        let clock = ContinuousClock()
+        var nextCheck = clock.now
+        let output = try model.translate(source, cancelled: {
+            if Task.isCancelled { return true }
+            guard clock.now >= nextCheck else { return false }
+            nextCheck = clock.now.advanced(by: .milliseconds(100))
+            return abandoned()
+        })
         try Task.checkCancellation()
+        guard !output.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            throw SpeechProblem("No English translation was returned.")
+        }
         return output
     }
 }
@@ -445,6 +458,10 @@ struct TranslationResult: View {
                 try Task.checkCancellation()
                 let response = try await translator.translate(english)
                 try Task.checkCancellation()
+                guard !response.targetText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+                    transient.failures[request.cacheKey] = .unavailable
+                    return
+                }
                 save(response.targetText)
             } catch {
                 guard !Task.isCancelled else { return }

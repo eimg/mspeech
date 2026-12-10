@@ -1,6 +1,6 @@
 # MSpeech ကိုယ်ရေးအချက်အလက် မူဝါဒ
 
-၂၀၂၆ ဒီဇင်ဘာ ၉ ရက်
+၂၀၂၆ ဒီဇင်ဘာ ၁၀ ရက်
 
 ## အသံနှင့် စာသား
 
@@ -17,6 +17,10 @@ Nara SAR သို့မဟုတ် Raj ကို ရွေးချယ်၍ �
 အင်္ဂလိပ်ဘာသာပြန် မော်ဒယ်ကို ရွေးချယ်၍ ဒေါင်းလုဒ်လုပ်လျှင် Hugging Face နှင့် ၎င်း၏ ဖိုင်ပို့ဆောင်ရေးဝန်ဆောင်မှုထံ သင့် IP လိပ်စာပါဝင်သော ဖိုင်တောင်းဆိုချက် ရောက်ရှိပါသည်။ လက်ရှိပြထားသည့် စာသားကိုသာ စက်ပေါ်တွင် ဘာသာပြန်ပါသည်။ အသံကို မသုံးပါ။ ဘာသာပြန်ရန် စာသားကို ဆာဗာသို့ မပို့ပါ။ ဘာသာပြန်ထားသော စာကို မူရင်းစာနှင့်အတူ သိမ်းထားပါသည်။ မော်ဒယ်ကို ဖယ်ရှားသော်လည်း ဘာသာပြန်ထားသော စာများ ကျန်ရှိပါမည်။ မူရင်းစာကို ဖျက်လျှင် ၎င်း၏ ဘာသာပြန်စာများပါ ပျက်သွားပါမည်။
 
 အခြား ပံ့ပိုးထားသော ဘာသာစကားများသို့ ပြန်ဆိုရန် အင်္ဂလိပ်ဘာသာပြန်စာကို စက်ပေါ်ရှိ Apple Translation ဖြင့် ထပ်မံဘာသာပြန်ပါသည်။ အင်္ဂလိပ်စာနှင့် ဘာသာပြန်ရလဒ်ကို မူရင်းစာနှင့်အတူ သိမ်းပါသည်။ လိုအပ်သော ဘာသာစကားဖိုင်များကို iOS က ဒေါင်းလုဒ်လုပ်ပေးပါသည်။ Apple က အက်ပ်အမှတ်အသား၊ အသုံးပြုသည့် ဘာသာစကားများနှင့် စွမ်းဆောင်ရည် အချက်အလက်များကို စုဆောင်းနိုင်ပါသည်။ မူရင်းစာနှင့် ဘာသာပြန်စာများ မပါဝင်ပါ။
+
+## Translate with MBoard
+
+ဤ shortcut ကို သုံးသောအခါ MBoard က ရွေးထားသော စာပိုဒ်ကို စက်အတွင်းရှိ ကာကွယ်ထားသော ယာယီဖိုင်ဖြင့် MSpeech သို့ ပို့ပါသည်။ စာမရွေးထားလျှင် အစနှင့်အဆုံးကို စစ်ဆေးနိုင်သော စာတိုတစ်ခုလုံးကို ပို့ပါသည်။ စက်ပေါ်တွင် ဘာသာပြန်ပြီး ရလဒ်ကို ကီးဘုတ်သို့ ပြန်ပို့ပါသည်။ ပြီးဆုံးလျှင် သို့မဟုတ် ပယ်ဖျက်လျှင် ယာယီဖိုင်ကို ဖျက်ပါသည်။ ကြားဖြတ်ရပ်သွားလျှင် နောက်တစ်ကြိမ် အသုံးပြုသည့်အခါ ဖျက်ပါသည်။ မိုက်ခရိုဖုန်း၊ ကလစ်ဘုတ်နှင့် စာမှတ်တမ်းကို မသုံးပါ။
 
 ## MBoard ဖြင့် အသံသုံးခြင်း
 
@@ -40,7 +44,7 @@ MBoard ၏ အသံလှိုင်းပြပုံအတွက် အသ�
 
 # MSpeech Privacy Policy
 
-Effective December 9, 2026
+Effective December 10, 2026
 
 ## Dictation and saved text
 
@@ -64,7 +68,7 @@ Invoking this shortcut asks the active MBoard keyboard to send the selected pass
 
 ## Your controls
 
-Delete a saved transcript from its menu, or clear all saved transcripts from the home screen menu. Deleting the app removes its local history. Depending on your system settings, device backups may contain app data. Deleting a transcript does not remove copies you previously pasted, shared or backed up. Copy places only the selected transcript on the system clipboard, which follows your device and Universal Clipboard settings. Share opens the system share sheet with only the displayed text. The app or service you choose may send or store that text. Audio and other versions are excluded. You can revoke microphone access in Settings.
+Delete a saved transcript from its menu, or clear all saved transcripts from the home screen menu. Deleting the app removes its local history. Depending on your system settings, device backups may contain app data. Deleting a transcript does not remove copies you previously pasted, shared or backed up. Copy places the displayed transcript or the translation you explicitly copy on the system clipboard, which follows your device and Universal Clipboard settings. Share opens the system share sheet with only the displayed text. The app or service you choose may send or store that text. Audio and other versions are excluded. You can revoke microphone access in Settings.
 
 ## Support and external services
 
