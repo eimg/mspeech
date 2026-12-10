@@ -117,7 +117,7 @@ struct DefaultTranslationLanguage: View {
                 Section {
                     option("Last Used", value: "", detail: lastUsed.name + " · " + status(lastUsed))
                 } footer: {
-                    Text("Applies to new notes and Translate with MBoard. Download the English model in View Models. To install Apple languages, translate a note into your chosen language.")
+                    Text("Applies to new notes and the Translate with MBoard shortcut. The keyboard’s Translate button remembers its own last language. Install English in View Models and translate a note to download other languages.")
                 }
                 Section {
                     if let languages {
@@ -156,7 +156,7 @@ struct DefaultTranslationLanguage: View {
             if !installed { return "Apple language download required" }
             return english.installedFiles == nil ? "Apple languages installed · English model required" : "Ready offline"
         }
-        return installed ? "Installed · MBoard requires iOS 26" : "Download required · MBoard requires iOS 26"
+        return installed ? "Installed · Shortcut requires iOS 26" : "Download required · Shortcut requires iOS 26"
     }
 
     private func option(_ title: String, value: String, detail: String) -> some View {

@@ -32,6 +32,8 @@ struct AppInformation: View {
         NavigationStack {
             List {
                 Section {
+                    guideLink("ကီးဘုတ်မှ တိုက်ရိုက် ဘာသာပြန်နည်း", systemImage: "character.bubble", topic: .toolbar)
+                        .accessibilityIdentifier("toolbarTranslationGuide")
                     if #available(iOS 18, *), UIDevice.current.userInterfaceIdiom == .phone {
                         guideLink("Back Tap အသုံးပြု၍ အသံဖြင့်စာရေးနည်း", systemImage: "mic", topic: .dictate)
                             .accessibilityIdentifier("backTapGuide")
@@ -158,8 +160,11 @@ struct ModelsView: View {
                 } header: {
                     Text("Translation")
                 } footer: {
-                    if #available(iOS 18, *) {
-                        Text("For other languages, Apple Translation uses the English result. iOS manages language downloads.")
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("MSpeech and MBoard share this English model. Downloading or removing it affects both apps.")
+                        if #available(iOS 18, *) {
+                            Text("For other languages, Apple Translation uses the English result. iOS manages language downloads.")
+                        }
                     }
                 }
             }
@@ -173,6 +178,7 @@ struct ModelsView: View {
 
 private struct MBoardGuide: View {
     enum Topic: String {
+        case toolbar = "Translate"
         case keyboard = "MBoard တွင် အသုံးပြုရန်"
         case dictate = "Dictate with MBoard"
         case translate = "Translate with MBoard"
@@ -186,12 +192,25 @@ private struct MBoardGuide: View {
             Section {
                 GetMBoardLink()
             }
-            if topic != .translate {
+            if topic == .dictate || topic == .keyboard {
                 Section {
                     step("အသံဖြင့်စာအမြန်ရေးရန်", Text("MBoard ကီးဘုတ်၏ မိုက်ခရိုဖုန်းကို နှိပ်၍ ပြောပါ။"))
                 }
             }
-            if topic == .dictate {
+            if topic == .toolbar {
+                Section {
+                    step("English မော်ဒယ်ကို ပြင်ဆင်ပါ",
+                         Text("Menu → View Models သို့မဟုတ် MBoard → Translation တွင် English မော်ဒယ် (424 MB) ကို တစ်ကြိမ်သာ ဒေါင်းလုဒ်လုပ်ပါ။ MSpeech တွင် ရှိပြီးသားဆိုလျှင် နောက်ဆုံးဗားရှင်း MSpeech ကို တစ်ကြိမ်ဖွင့်ပါ။"))
+                    step("ကီးဘုတ်မှ ဘာသာပြန်ရန်",
+                         Text("မြန်မာစာကို ရွေးပြီး MBoard ကီးဘုတ်ပေါ်ရှိ မိုက်ခရိုဖုန်းဘေးမှ Translate ကို နှိပ်ပါ။ MSpeech ဖွင့်ထားရန်၊ Allow Full Access ဖွင့်ရန်နှင့် Back Tap သတ်မှတ်ရန် မလိုပါ။"))
+                    if #available(iOS 18, *) {
+                        step("ဘာသာစကား ရွေးပါ",
+                             Text("ကီးဘုတ်ပေါ်ရှိ ဘာသာစကားအမည်ကို နှိပ်ပြီး လိုအပ်လျှင် Download ကို နှိပ်ပါ။ ကီးဘုတ်က နောက်ဆုံး ဘာသာပြန်အောင်မြင်ခဲ့သော ဘာသာစကားကို သီးခြား မှတ်ထားပေးသည်။"))
+                    }
+                    step("ဘာသာပြန်ချက်ကို စစ်ဆေးပါ",
+                         Text("မူရင်းစာကို ပြောင်းရန် “အစားထိုးပါ” ကို နှိပ်ပါ။ ပြန်ယူရန် Undo ပေါ်လာလျှင် ချက်ချင်းနှိပ်ပါ။ အခက်အခဲရှိပါက MBoard → Translation တွင် အသုံးပြုနည်းကို ကြည့်ပါ။"))
+                }
+            } else if topic == .dictate {
                 Section("Back Tap") {
                     step("MBoard နှင့် ပူးတွဲအသုံးပြုရန်",
                          Text("MSpeech တွင် တစ်ကြိမ် အသံဖြင့် စာရေးကြည့်ပါ။ မိုက်ခရိုဖုန်းနှင့် Live Activities ကို ခွင့်ပြုပါ။ MBoard 0.2.2 နှင့်အထက်တွင် Allow Full Access ကို ဖွင့်ပါ။"))
@@ -202,14 +221,14 @@ private struct MBoardGuide: View {
             } else if #available(iOS 18, *) {
                 Section(topic == .translate ? "Back Tap" : "Translate with MBoard") {
                     step("ဘာသာပြန်ရန် ပြင်ဆင်ပါ",
-                         Text("Menu → View Models မှ English မော်ဒယ်ကို ဒေါင်းလုဒ်လုပ်ပါ။ MBoard 0.4.0 နှင့်အထက်တွင် Allow Full Access ကို ဖွင့်ပါ။ မိုက်ခရိုဖုန်း မလိုပါ။"))
+                         Text("Menu → View Models တွင် English မော်ဒယ် မရှိသေးလျှင် ဒေါင်းလုဒ်လုပ်ပါ။ ဤ Shortcut အတွက် MBoard 0.4.0 နှင့်အထက်တွင် Allow Full Access ကို ဖွင့်ပါ။ မိုက်ခရိုဖုန်း မလိုပါ။"))
                     step("ဘာသာစကား ရွေးပါ",
                          Text("Menu → Default Translation Language တွင် ဘာသာစကား ရွေးပါ။ English မှလွဲ၍ အခြားဘာသာစကားများအတွက် iOS 26 နှင့် သက်ဆိုင်ရာ Apple ဘာသာစကားများ လိုအပ်သည်။"))
                     if topic == .translate {
                         shortcutSteps(gesture: "Triple Tap")
                     }
                     step("စာကို ဘာသာပြန်ရန်",
-                         Text("အသံဖြင့် စာရေးနေပါက အရင်ပိတ်ပါ။ MBoard ကီးဘုတ် ဖွင့်ထားချိန်တွင် ဘာသာပြန်လိုသော မြန်မာစာကို ရွေးပါ။ မရွေးလျှင် စာတစ်ခုလုံးကို ဘာသာပြန်ပေးသည်။ စာလုံး ၂၄၀ အထိ သုံးနိုင်သည်။"))
+                         Text("အသံဖြင့် စာရေးနေပါက အရင်ပိတ်ပါ။ MBoard ကီးဘုတ် ဖွင့်ထားချိန်တွင် ဘာသာပြန်လိုသော မြန်မာစာကို ရွေးပါ။ မရွေးထားလျှင် ကီးဘုတ်က အစနှင့်အဆုံးကို စစ်ဆေးနိုင်သော စာတိုတစ်ခုလုံးကို ဘာသာပြန်ပေးသည်။ စာလုံး ၂၄၀ အထိ သုံးနိုင်သည်။"))
                     step("ဘာသာပြန်ချက်ကို စစ်ဆေးပါ",
                          Text("\(translationTrigger) ဘာသာပြန်ချက်ကို စစ်ဆေးပြီး “အစားထိုးပါ” ကို နှိပ်ပါ။ မူရင်းစာ ပြန်ယူရန် Undo ကို နှိပ်ပါ။"))
                 }

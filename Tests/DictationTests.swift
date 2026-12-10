@@ -150,6 +150,11 @@ final class DictationTests: XCTestCase {
         func detail(_ text: String) -> XCUIElement {
             app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch
         }
+        let direct = openGuide("toolbarTranslationGuide", label: "ကီးဘုတ်မှ တိုက်ရိုက် ဘာသာပြန်နည်း", title: "Translate")
+        scrollTo(detail("MBoard → Translation"))
+        scrollTo(detail("Allow Full Access ဖွင့်ရန်နှင့် Back Tap သတ်မှတ်ရန် မလိုပါ။"))
+        XCTAssertFalse(detail("Shortcuts App →").exists)
+        direct.buttons.firstMatch.tap()
         if #available(iOS 18, *), UIDevice.current.userInterfaceIdiom == .phone {
             let menu = XCTAttachment(screenshot: app.screenshot())
             menu.name = "Back Tap guides"

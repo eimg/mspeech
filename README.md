@@ -36,7 +36,7 @@ You can record up to 20 seconds at a time. Your latest phrase appears first, wit
 
 ## Translate a saved note
 
-Tap **Translate** beside Copy on a saved note. The first time, confirm the 424 MB download. English appears beneath the Burmese text by default, with its own Copy button. Tap **Translate** again to hide it. MSpeech translates the selected version on your device, even for older notes without audio. The note’s **Copy** and **Share** actions still use the selected Burmese transcript.
+Tap **Translate** beside Copy on a saved note. If the shared English model is missing, confirm the 424 MB download. English appears beneath the Burmese text by default, with its own Copy button. Tap **Translate** again to hide it. MSpeech translates the selected version on your device, even for older notes without audio. The note’s **Copy** and **Share** actions still use the selected Burmese transcript.
 
 History shows up to five lines each of the transcript and translation. If either is longer, tap **Expand** to read both in one sheet. You can also translate directly in the sheet. Copy and Share always use the full text.
 
@@ -59,15 +59,23 @@ Finish any recording in MBoard before starting Back Tap. If the keyboard cannot 
 
 Earlier MSpeech builds also offer **MBoard တွင် အသံဖြင့် စာရိုက်ရန်** to start a session in the app with MBoard 0.2.0 or later. The current source uses the shortcut for companion sessions. [MBoard companion guide](https://github.com/eimg/mboard#companion-dictation-with-mspeech)
 
+## Translate directly in the keyboard
+
+In an updated MBoard keyboard, select Burmese text or leave the cursor in a short draft, then tap **Translate** beside the microphone. Review the preview before replacing text. Cancel keeps the original. This works without Full Access, a shortcut or a running MSpeech app. See **Menu → App Information → ကီးဘုတ်မှ တိုက်ရိုက် ဘာသာပြန်နည်း** for the Burmese guide.
+
+Open updated MSpeech once to share an existing verified English model with MBoard. Check **MBoard → Translation** for **Ready offline** before downloading the 424 MB model. Removing the shared model affects both apps. The shared download contains model files only. Each app keeps its own notes, recordings and translation history.
+
+On iOS 18 or later, tap the language above the preview and confirm any missing Apple language download. The toolbar remembers its own last successful target. The MSpeech language setting below applies to notes and the shortcut.
+
 ## Translate with MBoard
 
-Use MBoard and standalone MSpeech 0.4.0 or later. Install the English model (424 MB) under **MSpeech → Menu → View Models** and turn on **Allow Full Access** for MBoard. Translation works without microphone permission or Live Activities.
+Use MBoard and standalone MSpeech 0.4.0 or later. Check the English model (424 MB) under **MSpeech → Menu → View Models** and turn on **Allow Full Access** for MBoard. Translation works without microphone permission or Live Activities.
 
 1. In Shortcuts, save **MSpeech → Translate with MBoard**. On a supported iPhone, assign it to **Settings → Accessibility → Touch → Back Tap → Triple Tap**. See **Menu → App Information → Back Tap နှင့် ဘာသာပြန်စနစ်အသုံးပြုနည်း** for the in-app guide.
 2. Finish any dictation session. With MBoard visible, select the Burmese passage or leave the cursor anywhere in a short draft. The limit is 240 characters and 4 KB. If the app hides part of the field, select a shorter passage explicitly.
 3. Run the shortcut. Review the translation and tap **အစားထိုးပါ** (Replace) or Cancel. Undo restores a verified replacement while the cursor stays in place. Some apps restrict input length or hide the result, which can prevent verification and Undo.
 
-**MSpeech → Menu → Default Translation Language** applies to the keyboard and new note translations. Last Used starts with English and follows the last successful language choice in a note. Pick a named language to keep it pinned. Keyboard translation requires iOS 18 or later for English. Other targets require iOS 26 or later and installed Apple languages. To download them, translate a saved note into that language in MSpeech. The keyboard shows progress and short Burmese recovery messages in the suggestion strip.
+**MSpeech → Menu → Default Translation Language** applies to the shortcut and new note translations. Last Used starts with English and follows the last successful language choice in a note. Pick a named language to keep it pinned. The shortcut requires iOS 18 or later for English and iOS 26 or later for other installed Apple languages. To download them, translate a saved note into that language in MSpeech. The keyboard shows progress and short Burmese recovery messages in the suggestion strip.
 
 ## Support and privacy
 
@@ -76,7 +84,3 @@ Use MBoard and standalone MSpeech 0.4.0 or later. Install the English model (424
 - [Report an issue](https://github.com/eimg/mspeech/issues)
 - [Building and testing MSpeech](CONTRIBUTING.md)
 - [MIT license for MSpeech’s original code and documentation](LICENSE) and [third-party credits and licenses](THIRD_PARTY_NOTICES.md)
-
-## Shared English model
-
-MSpeech and MBoard use one verified Burmese-to-English pack in their local App Group. Opening this version of MSpeech migrates an existing verified download when shared storage is available. Removing the shared pack affects both apps. This shares only model files, never notes, recordings or translation history. MBoard can translate directly from the keyboard without starting MSpeech.
