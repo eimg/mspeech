@@ -18,6 +18,54 @@ private extension SpeechCapture {
 }
 
 final class SpeechTests: XCTestCase {
+    @MainActor func testSharedEnglishMigrationAndReuse() throws {
+        let fm = FileManager.default
+        let base = fm.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? fm.removeItem(at: base) }
+        let shared = TranslationModel(root: base.appendingPathComponent("shared"))
+        let local = base.appendingPathComponent("private")
+        try fm.createDirectory(at: local, withIntermediateDirectories: true)
+        let key = UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: key))
+        defer { defaults.removePersistentDomain(forName: key) }
+        for asset in ModelPack.english.assets {
+            let path = local.appendingPathComponent(asset.name)
+            try Data().write(to: path)
+            let file = try FileHandle(forWritingTo: path)
+            try file.truncate(atOffset: UInt64(asset.bytes))
+            try file.close()
+        }
+        try Data().write(to: local.appendingPathComponent("ready"))
+        try fm.createDirectory(at: shared.root, withIntermediateDirectories: true)
+        let lockURL = shared.root.appendingPathComponent(".lock")
+        try Data().write(to: lockURL)
+        let lock = try FileHandle(forWritingTo: lockURL)
+        defer { try? lock.close() }
+        XCTAssertEqual(flock(lock.fileDescriptor, LOCK_EX | LOCK_NB), 0)
+        let first = ModelAssets(pack: .english, directory: local, defaults: defaults, sharedEnglish: shared)
+        XCTAssertEqual(first.installedFiles?.directory, local)
+        XCTAssertEqual(flock(lock.fileDescriptor, LOCK_UN), 0)
+        first.refreshSharedModel()
+        XCTAssertEqual(first.installedFiles?.directory, shared.directory)
+        XCTAssertFalse(fm.fileExists(atPath: local.path))
+        let next = ModelAssets(pack: .english, directory: local, defaults: defaults, sharedEnglish: shared)
+        XCTAssertEqual(next.state, .ready)
+        XCTAssertEqual(next.installedFiles?.directory, shared.directory)
+        next.cancelDownload()
+        XCTAssertTrue(shared.installed)
+        XCTAssertEqual(flock(lock.fileDescriptor, LOCK_EX | LOCK_NB), 0)
+        next.remove()
+        XCTAssertNotNil(next.removalFailure)
+        XCTAssertEqual(next.state, .ready)
+        XCTAssertTrue(shared.installed)
+        XCTAssertEqual(flock(lock.fileDescriptor, LOCK_UN), 0)
+        next.remove()
+        XCTAssertNil(next.removalFailure)
+        XCTAssertNil(first.installedFiles)
+        first.refreshSharedModel()
+        XCTAssertEqual(first.state, .absent)
+    }
+
     func testTranslationFailureMessages() {
         XCTAssertEqual(TranslationFailure(CancellationError()), .cancelled)
         XCTAssertEqual(TranslationFailure(URLError(.cancelled)), .cancelled)

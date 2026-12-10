@@ -40,12 +40,8 @@ struct ModelPack {
     var source: URL { URL(string: "https://huggingface.co/\(model.repositoryID)/resolve/\(revision)/")! }
     var sessionID: String { "com.eimg.burmesespeech.\(key.lowercased())-download.v1" }
 
-    static let english = Self(model: .english, key: "English", revision: "a54829110fb5e663fadd427c13270fde8636060c", assets: [
-        ModelAsset(path: "tokenizer.model", bytes: 2_210_735,
-                   sha256: "abb0486c9edaaf32ee5b10074db0077263407d1fe4006c74ad2c6261285b6403"),
-        ModelAsset(path: "model.safetensors", bytes: 421_812_880,
-                   sha256: "b5792cccff854efe02b92ee77817de84786ddcadb022a26bdfe9ee6c594a2349")
-    ])
+    static let english = Self(model: .english, key: "English", revision: TranslationModel.revision,
+                              assets: TranslationModel.assets.map { ModelAsset(path: $0.name, bytes: $0.bytes, sha256: $0.sha256) })
     static let raj = Self(model: .raj, key: "Raj", revision: "0cfeee59d7d9145aef1669d3691145dd39418d29", assets: [
         ModelAsset(path: "gguf/Raj-0.6B-Q8_0.gguf", bytes: 639_442_816,
                    sha256: "eb8b09623dcd0e6d135c7f119e8504b66edbeeacd5f961c014ac76974fc3b70a"),
@@ -102,11 +98,13 @@ final class ModelAssets: NSObject, ObservableObject, @preconcurrency URLSessionD
 
     @Published private(set) var state: State = .absent
     @Published private(set) var progress = 0.0
+    @Published private(set) var removalFailure: String?
 
     private let defaults: UserDefaults
     private let source: URL
     private let sessionIdentifier: String
     private var requestKey: String { pack.key + ".downloadRequest.v1" }
+    private let sharedModel: TranslationModel?
     private let directory: URL
     private var request: String?
     private var verifiedAssets: Set<String> = []
@@ -125,10 +123,32 @@ final class ModelAssets: NSObject, ObservableObject, @preconcurrency URLSessionD
     private func file(_ asset: ModelAsset) -> URL { directory.appendingPathComponent(asset.name) }
     private var marker: URL { directory.appendingPathComponent("ready") }
     private var files: ModelFiles { ModelFiles(model: pack.model, directory: directory) }
-    var installedFiles: ModelFiles? { state == .ready ? files : nil }
+    var installedFiles: ModelFiles? {
+        if let sharedModel {
+            if sharedModel.installed { return ModelFiles(model: .english, directory: sharedModel.directory) }
+            if !TranslationModel.complete(directory) { return nil }
+        }
+        return state == .ready ? files : nil
+    }
+
+    // A ready marker is written only after checksums and native model validation.
+    // A failed migration leaves the private model usable and can be retried.
+    func refreshSharedModel() {
+        guard let sharedModel, request == nil else { return }
+        let local = TranslationModel.complete(directory)
+        if local { try? sharedModel.publish(from: directory) }
+        if sharedModel.installed || TranslationModel.complete(directory) {
+            if state != .ready { state = .ready }
+        } else if state == .ready {
+            removalFailure = nil
+            state = .absent
+        }
+    }
 
     init(pack: ModelPack, source: URL? = nil, directory: URL? = nil,
-         defaults: UserDefaults = .standard, sessionIdentifier: String? = nil) {
+         defaults: UserDefaults = .standard, sessionIdentifier: String? = nil,
+         sharedEnglish: TranslationModel? = nil) {
+        self.sharedModel = pack.model == .english ? (directory == nil ? .shared : sharedEnglish) : nil
         self.pack = pack
         self.source = source ?? pack.source
         self.directory = directory ?? FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
@@ -136,8 +156,9 @@ final class ModelAssets: NSObject, ObservableObject, @preconcurrency URLSessionD
         self.defaults = defaults
         self.sessionIdentifier = sessionIdentifier ?? pack.sessionID
         super.init()
-        if FileManager.default.fileExists(atPath: marker.path),
-           pack.assets.allSatisfy({ $0.hasExpectedSize(at: file($0)) }) {
+        refreshSharedModel()
+        if state == .ready || (FileManager.default.fileExists(atPath: marker.path)
+            && pack.assets.allSatisfy({ $0.hasExpectedSize(at: file($0)) })) {
             state = .ready
             defaults.removeObject(forKey: requestKey)
         } else if let saved = defaults.string(forKey: requestKey) {
@@ -169,6 +190,7 @@ final class ModelAssets: NSObject, ObservableObject, @preconcurrency URLSessionD
     }
 
     func download() {
+        refreshSharedModel()
         guard request == nil, state != .ready else { return }
         do {
             var folder = directory
@@ -222,6 +244,7 @@ final class ModelAssets: NSObject, ObservableObject, @preconcurrency URLSessionD
                 endRequest()
                 progress = 1
                 state = .ready
+                refreshSharedModel()
                 finishBackgroundDeliveryIfPossible()
             } catch { if request == id { fail(error) } }
         }
@@ -324,7 +347,15 @@ final class ModelAssets: NSObject, ObservableObject, @preconcurrency URLSessionD
         finishBackgroundDeliveryIfPossible()
     }
 
+    func cancelDownload() {
+        // A late tap on Cancel must never delete a newly published shared pack.
+        guard request != nil else { return }
+        remove()
+    }
+
     func remove() {
+        removalFailure = nil
+        let removeShared = state == .ready
         let id = request
         let task = activeDownload
         endRequest()
@@ -341,9 +372,16 @@ final class ModelAssets: NSObject, ObservableObject, @preconcurrency URLSessionD
         validation = nil
         do {
             if FileManager.default.fileExists(atPath: directory.path) { try FileManager.default.removeItem(at: directory) }
+            if removeShared { try sharedModel?.remove() }
             progress = 0
             state = .absent
+            refreshSharedModel()
             finishBackgroundDeliveryIfPossible()
-        } catch { fail(error) }
+        } catch {
+            if removeShared, let sharedModel, sharedModel.installed || TranslationModel.complete(directory) {
+                removalFailure = "Couldn’t remove the model. " + error.localizedDescription
+                finishBackgroundDeliveryIfPossible()
+            } else { fail(error) }
+        }
     }
 }

@@ -288,6 +288,9 @@ private struct ModelDownloadRow: View {
                         .background(.tint.opacity(0.1), in: Capsule())
                 }
             }
+            if let failure = assets.removalFailure {
+                Text(verbatim: failure).font(.footnote).foregroundStyle(.secondary)
+            }
             switch assets.state {
             case .downloading, .checking, .failed:
                 ModelDownloadStatus(assets: assets).padding(.top, 6)
@@ -303,8 +306,8 @@ private struct ModelDownloadRow: View {
                 speechSession?.modelRemoved(assets.pack.model)
             }
         } message: {
-            if speechSession == nil {
-                Text("Saved translations stay with your notes. You can download the model again.")
+            if speechSession == nil && assets.state == .ready {
+                Text("This also removes the offline model for MBoard. Saved translations stay with your notes.")
             } else {
                 Text("You can download this model again.")
             }
@@ -351,7 +354,7 @@ struct ModelDownloadStatus: View {
             HStack(spacing: 12) {
                 ProgressView(value: assets.progress) { Text("Downloading…") }
                     currentValueLabel: { Text(assets.progress, format: .percent.precision(.fractionLength(0))) }
-                Button("Cancel", role: .cancel) { assets.remove() }
+                Button("Cancel", role: .cancel) { assets.cancelDownload() }
                     .buttonStyle(.borderless).accessibilityIdentifier("cancel-" + assets.pack.key)
             }
             .font(.subheadline)

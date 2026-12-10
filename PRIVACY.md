@@ -77,3 +77,7 @@ Downloading an optional speech or translation model contacts Hugging Face and it
 MSpeech requires no account and includes no advertising, tracking or analytics. Support is optional. Email sends your address and the information you choose to share to the maintainer, who uses it to respond and retains it only as needed to handle your request. GitHub issue reports are public and subject to GitHub’s privacy statement at https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement. Use fictional examples in public reports. Opening an external link uses your browser or mail app.
 
 For privacy questions or deletion of private support correspondence, contact eimg@fairwayweb.com.
+
+## Shared English model
+
+MSpeech and MBoard use one verified Burmese-to-English pack in their local App Group. Opening this version of MSpeech migrates an existing verified download when shared storage is available. Removing the shared pack affects both apps. This shares only model files, never notes, recordings or translation history. MBoard can translate directly from the keyboard without starting MSpeech.

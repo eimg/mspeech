@@ -22,7 +22,7 @@ Keep `App/TranslationBridge.swift` byte-identical to MBoard’s `Core/Translatio
 
 ## English translation checks
 
-The English pack uses the original BF16 files directly. The native decoder reads mapped weights in tiles, uses SentencePiece, and keeps decoder attention state only for the current request. It runs on the optional inference actor. The main recorder and keyboard never load translation files. Results are keyed by target, model revision and a digest of the exact displayed text inside each saved note.
+The English pack uses the original BF16 files directly. The native decoder reads mapped weights in tiles, uses SentencePiece, and keeps decoder attention state only for the current request. It runs on the optional inference actor. The main recorder does not load translation files. MBoard’s direct keyboard workflow reads the same verified pack independently. Keep `App/TranslationModel.swift` identical to MBoard’s `Core/TranslationModel.swift`. Run `testSharedEnglishMigrationAndReuse` to check migration, reuse and removal. Results are keyed by target, model revision and a digest of the exact displayed text inside each saved note.
 
 For a local comparison use Python 3.12 with torch 2.9.1, transformers 4.57.6, safetensors, sentencepiece, numpy, soundfile and onnxruntime. Run `./Scripts/prepare-assets.sh --tests` first. Keep all evaluation weights and outputs outside the checkout.
 

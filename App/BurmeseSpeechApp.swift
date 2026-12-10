@@ -240,10 +240,11 @@ private struct DictationView: View {
                   },
                   secondaryButton: .cancel())
         }
-        .onAppear { refreshMBoardAvailability() }
+        .onAppear { refreshMBoardAvailability(); ModelAssets.english.refreshSharedModel() }
         .onChange(of: scenePhase) { phase in
             if phase == .active {
                 refreshMBoardAvailability()
+                ModelAssets.english.refreshSharedModel()
                 session.refreshPermission()
             }
             if phase == .background {

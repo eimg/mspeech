@@ -76,3 +76,7 @@ Use MBoard and standalone MSpeech 0.4.0 or later. Install the English model (424
 - [Report an issue](https://github.com/eimg/mspeech/issues)
 - [Building and testing MSpeech](CONTRIBUTING.md)
 - [MIT license for MSpeech’s original code and documentation](LICENSE) and [third-party credits and licenses](THIRD_PARTY_NOTICES.md)
+
+## Shared English model
+
+MSpeech and MBoard use one verified Burmese-to-English pack in their local App Group. Opening this version of MSpeech migrates an existing verified download when shared storage is available. Removing the shared pack affects both apps. This shares only model files, never notes, recordings or translation history. MBoard can translate directly from the keyboard without starting MSpeech.
