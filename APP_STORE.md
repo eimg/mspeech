@@ -26,9 +26,11 @@ Build 10 adds pause and resume for model downloads, longer drafts with line brea
 
 The local Release archive is `releases/MSpeech-0.4.1-10.xcarchive`. Both development signatures verified, both bundles report 0.4.1 (10), and the app contains the expected App Group entitlement, privacy policy and pinned Freococo model. Optional weights are excluded.
 
-Simulator checks covered pause across relaunch, English background transfer, model verification and sharing, Raj and Nara recognition, the 11 English reference translations and the 90-sentence shortcut draft. English and Raj transfers used local mirrors. Nara used the pinned remote download. The two live microphone tests and the screenshot capture were outside this run.
+The 74 distinct simulator tests that passed covered pause across relaunch, English background transfer, model verification and sharing, Raj and Nara recognition, the 11 English reference translations and the 90-sentence shortcut draft. English and Raj transfers used local mirrors. Nara used the pinned remote download. The two live microphone tests and the screenshot capture were outside this run.
 
-Before submission, export and validate the distribution IPA, upload build 10 and select it in place of build 9. Update the release notes and complete the physical device checks below. The long-draft shortcut requires the corresponding MBoard update.
+**Hold for the maintainer’s final device test and approval.** Test MSpeech 0.4.1 (10) with MBoard 0.4.1 (27) including the keyboard memory and app-switching fixes. The MBoard toolbar stress run did not exercise the physical Back Tap shortcuts. Check Double Tap dictation and Triple Tap translation, including after switching apps and leaving the keyboard idle. Confirm the shared English model works in both apps.
+
+After approval, complete the physical checks below, update the release notes, export and validate the distribution IPA, then upload build 10 and select it in place of build 9.
 
 ## App Store Connect · 0.4.1 · December 10, 2026
 
