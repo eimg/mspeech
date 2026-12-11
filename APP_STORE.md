@@ -6,8 +6,8 @@
 | Home Screen name | MSpeech |
 | App Store Connect | [MSpeech in App Store Connect](https://appstoreconnect.apple.com/apps/6842864203/distribution/ios/version/inflight) |
 | Apple ID / SKU | 6842864203 / com.eimg.burmesespeech |
-| Previous preparation | 0.3.0 (6), historical notes below |
-| Release candidate | 0.4.1 (9), app and Live Activity extension |
+| Release candidate | 0.4.1 (10), app and Live Activity extension |
+| Last processed build | 0.4.1 (9), attached to the draft on December 10 |
 | Subtitle | Offline Burmese dictation |
 | Category | Utilities |
 | Price | Free |
@@ -20,13 +20,23 @@
 
 The public [mspeech repository](https://github.com/eimg/mspeech) hosts the app source, support documents, privacy policy, credits and issue tracker. The app bundles the privacy policy from this repository. When the policy changes, update the document here and rebuild the app.
 
+## Release candidate · 0.4.1 (10) · December 11, 2026
+
+Build 10 adds pause and resume for model downloads, longer drafts with line breaks in **Translate with MBoard**, and a second check for installed Apple languages. It also protects a shared model installed while an older download removal prompt is open.
+
+The local Release archive is `releases/MSpeech-0.4.1-10.xcarchive`. Both development signatures verified, both bundles report 0.4.1 (10), and the app contains the expected App Group entitlement, privacy policy and pinned Freococo model. Optional weights are excluded.
+
+Simulator checks covered pause across relaunch, English background transfer, model verification and sharing, Raj and Nara recognition, the 11 English reference translations and the 90-sentence shortcut draft. English and Raj transfers used local mirrors. Nara used the pinned remote download. The two live microphone tests and the screenshot capture were outside this run.
+
+Before submission, export and validate the distribution IPA, upload build 10 and select it in place of build 9. Update the release notes and complete the physical device checks below. The long-draft shortcut requires the corresponding MBoard update.
+
 ## App Store Connect · 0.4.1 · December 10, 2026
 
 Apple validated and processed build 9. It was attached to the 0.4.1 draft with release after approval enabled. Submission remains with the maintainer. The signed archive and IPA are stored locally under `releases/MSpeech-0.4.1-9.*`. The app and extension versions, distribution signatures, shared App Group and embedded speech model were verified.
 
 ## Shared translation model in 0.4.1
 
-The app and Live Activity extension use build 9. MSpeech and MBoard can reuse the same verified Burmese-to-English model download.
+MSpeech and MBoard can reuse the same verified Burmese-to-English model download.
 
 For reviewer instructions, distinguish the **Translate with MBoard** shortcut from the new MBoard toolbar button. The shortcut needs Full Access and iOS 26 or later for non-English targets. The toolbar works without running MSpeech or enabling Full Access and supports Apple language packs from iOS 18. To verify reuse, open updated MSpeech with a verified English download, then check **MBoard → Translation** for **Ready offline**. Confirm both apps explain that removing the shared model affects both.
 
@@ -49,6 +59,8 @@ Translate a saved Burmese note into English offline and copy the result. On iOS 
 Use the same English model in MSpeech and MBoard 0.4.1. One download lets you translate notes here and text directly on the MBoard keyboard.
 
 Expand longer notes to read the original and translation together.
+
+Pause and resume model downloads in View Models. With both apps updated, Translate with MBoard supports longer drafts and keeps your line breaks.
 
 ## Screenshots
 
@@ -85,7 +97,8 @@ Build 8 replaces build 7 with a transparent recorder inset. Simulator tests chec
 
 ## Physical device checks
 
-- Test downloads, cancellation, relaunch offline, Back Tap with installed and missing languages, and recovery from interruptions on a physical iPhone. Check selection refusal and whole drafts in several apps. The long-draft change requires both updated apps and is absent from the previous upload.
+- On a physical iPhone, pause a model download, relaunch, resume and cancel. Verify offline use after a completed download and test recovery from interruptions.
+- Test Back Tap with installed and missing languages. Check selection refusal, long drafts and blank lines in several apps with both updated builds.
 
 ## Preparation review — December 8, 2026
 

@@ -44,10 +44,19 @@ final class SpeechTests: XCTestCase {
         XCTAssertEqual(flock(lock.fileDescriptor, LOCK_EX | LOCK_NB), 0)
         let first = ModelAssets(pack: .english, directory: local, defaults: defaults, sharedEnglish: shared)
         XCTAssertEqual(first.installedFiles?.directory, local)
+        let partial = base.appendingPathComponent("incomplete")
+        try fm.createDirectory(at: partial, withIntermediateDirectories: true)
+        let failed = ModelAssets(pack: .english, directory: partial, defaults: defaults, sharedEnglish: shared)
+        let confirmation = failed.state
+        guard case .failed = confirmation else { return XCTFail("Expected a partial download") }
         XCTAssertEqual(flock(lock.fileDescriptor, LOCK_UN), 0)
         first.refreshSharedModel()
         XCTAssertEqual(first.installedFiles?.directory, shared.directory)
         XCTAssertFalse(fm.fileExists(atPath: local.path))
+        failed.refreshSharedModel()
+        failed.remove(ifStill: confirmation)
+        XCTAssertEqual(failed.state, .ready)
+        XCTAssertTrue(shared.installed)
         // A paused private transfer from a prior launch becomes redundant after publication.
         try fm.createDirectory(at: local, withIntermediateDirectories: true)
         try Data("partial".utf8).write(to: local.appendingPathComponent("tokenizer.model"))
@@ -71,6 +80,41 @@ final class SpeechTests: XCTestCase {
         XCTAssertNil(first.installedFiles)
         first.refreshSharedModel()
         XCTAssertEqual(first.state, .absent)
+    }
+
+    func testKeyboardDraftLimitsAndLegacyRequests() throws {
+        let draft = String(repeating: "ကက်", count: TranslationBridge.draftLimit)
+        XCTAssertGreaterThan(draft.count, TranslationBridge.draftLimit)
+        XCTAssertEqual(TranslationBridge.reply(for: draft), .tooLong)
+        XCTAssertEqual(TranslationBridge.reply(for: draft, longDraft: true), .selected(draft))
+        XCTAssertEqual(TranslationBridge.reply(for: draft + "!", longDraft: true), .tooLong)
+        let bytes = String(repeating: "👨‍👩‍👧‍👦", count: 1_400)
+        XCTAssertLessThan(bytes.count, TranslationBridge.draftLimit)
+        XCTAssertEqual(TranslationBridge.reply(for: bytes, longDraft: true), .tooLong)
+        let lines = String(repeating: "a\n", count: 128)
+        XCTAssertEqual(try TranslationDraft.parts(lines, fits: { _ in true }).count, 128)
+        XCTAssertThrowsError(try TranslationDraft.parts(lines + "a", fits: { _ in true })) { error in
+            XCTAssertEqual(error as? TranslationDraft.Failure, .tooLong)
+            XCTAssertTrue(error.localizedDescription.contains("fewer lines"))
+        }
+        XCTAssertThrowsError(try TranslationDraft.parts("a\0b", fits: { _ in true })) { error in
+            XCTAssertEqual(error as? TranslationDraft.Failure, .invalidInput)
+        }
+    }
+
+    @MainActor func testKeyboardDraftPreservesLineBreaksAcrossBothPasses() async throws {
+        let draft = " \t\r\n  one\r\n\r\n\ttwo\n\n"
+        let parts = try TranslationDraft.parts(draft, fits: { _ in true })
+        XCTAssertEqual(parts.map(\.text), ["one", "two"])
+        let english = try parts.map { try $0.rendered(" \($0.text)\nword ") }.joined()
+        XCTAssertEqual(english, " \t\r\n  one word\r\n\r\n\ttwo word\n\n")
+        var inputs: [String] = []
+        let translated = try await TranslationDraft.translateLines(english) { text in
+            inputs.append(text)
+            return text.uppercased()
+        }
+        XCTAssertEqual(inputs, ["one word", "two word"])
+        XCTAssertEqual(translated, english.uppercased())
     }
 
     func testTranslationFailureMessages() {
@@ -252,12 +296,15 @@ final class SpeechTests: XCTestCase {
         defer { try? FileManager.default.removeItem(at: directory) }
         let pending = directory.appendingPathComponent("tokenizer.model.pending")
         try Data("incomplete".utf8).write(to: pending)
+        let marker = directory.appendingPathComponent("ready")
+        try Data().write(to: marker)
         defaults.set(id, forKey: "English.downloadRequest.v1")
         defaults.set(1234567, forKey: "English.pausedBytes.v1")
         let assets = ModelAssets(pack: .english, directory: directory, defaults: defaults, sessionIdentifier: id)
         try await Task.sleep(for: .milliseconds(300))
         XCTAssertEqual(assets.state, .paused)
         XCTAssertEqual(assets.downloadedBytes, 1234567)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: marker.path))
         XCTAssertTrue(FileManager.default.fileExists(atPath: pending.path))
         assets.resumeDownload()
         let deadline = ContinuousClock.now.advanced(by: .seconds(5))
@@ -312,12 +359,15 @@ final class SpeechTests: XCTestCase {
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         let file = directory.appendingPathComponent("tokenizer.model.pending")
         try Data(repeating: 0, count: 2_210_735).write(to: file)
+        let marker = directory.appendingPathComponent("ready")
+        try Data().write(to: marker)
         let key = UUID().uuidString
         let defaults = try XCTUnwrap(UserDefaults(suiteName: key))
         defer { defaults.removePersistentDomain(forName: key) }
         let assets = ModelAssets(pack: .english, directory: directory, defaults: defaults, sessionIdentifier: key)
         guard case .failed = assets.state else { return XCTFail("Expected an incomplete download") }
         assets.download()
+        XCTAssertFalse(FileManager.default.fileExists(atPath: marker.path))
         let deadline = ContinuousClock.now.advanced(by: .seconds(5))
         while assets.state == .checking && ContinuousClock.now < deadline {
             try await Task.sleep(nanoseconds: 20_000_000)

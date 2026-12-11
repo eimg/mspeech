@@ -66,7 +66,8 @@ struct ModelAsset {
 
     func hasExpectedSize(at file: URL) -> Bool {
         let attributes = try? FileManager.default.attributesOfItem(atPath: file.path)
-        return (attributes?[.size] as? NSNumber)?.int64Value == bytes
+        return attributes?[.type] as? FileAttributeType == .typeRegular
+            && (attributes?[.size] as? NSNumber)?.int64Value == bytes
     }
 
     func verify(_ file: URL) throws {
@@ -124,6 +125,11 @@ final class ModelAssets: NSObject, ObservableObject, @preconcurrency URLSessionD
 
     private func file(_ asset: ModelAsset) -> URL { directory.appendingPathComponent(asset.name) }
     private var marker: URL { directory.appendingPathComponent("ready") }
+    private var hasVerifiedPack: Bool {
+        let attributes = try? FileManager.default.attributesOfItem(atPath: marker.path)
+        return attributes?[.type] as? FileAttributeType == .typeRegular
+            && pack.assets.allSatisfy { $0.hasExpectedSize(at: file($0)) }
+    }
     private var files: ModelFiles { ModelFiles(model: pack.model, directory: directory) }
     var installedFiles: ModelFiles? {
         if let sharedModel {
@@ -171,19 +177,21 @@ final class ModelAssets: NSObject, ObservableObject, @preconcurrency URLSessionD
             return
         }
         refreshSharedModel()
-        if state == .ready || (FileManager.default.fileExists(atPath: marker.path)
-            && pack.assets.allSatisfy({ $0.hasExpectedSize(at: file($0)) })) {
+        if state == .ready || hasVerifiedPack {
             state = .ready
             endRequest()
         } else if let saved = defaults.string(forKey: requestKey) {
             request = saved
             if let bytes = defaults.object(forKey: pausedKey) as? NSNumber {
-                downloadedBytes = bytes.int64Value
+                downloadedBytes = min(pack.downloadBytes, max(0, bytes.int64Value))
                 state = .paused
             } else {
                 state = .downloading
             }
-            restore(saved)
+            do {
+                try prepareDownloadDirectory()
+                restore(saved)
+            } catch { fail(error) }
         } else if FileManager.default.fileExists(atPath: self.directory.path) {
             state = .failed("Download incomplete.")
         }
@@ -217,16 +225,26 @@ final class ModelAssets: NSObject, ObservableObject, @preconcurrency URLSessionD
         refreshSharedModel()
         guard request == nil, state != .ready else { return }
         do {
-            var folder = directory
-            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-            var metadata = URLResourceValues()
-            metadata.isExcludedFromBackup = true
-            try folder.setResourceValues(metadata)
+            try prepareDownloadDirectory()
             let id = UUID().uuidString
+            defaults.removeObject(forKey: pausedKey)
             defaults.set(id, forKey: requestKey)
             request = id
             advance(id)
         } catch { fail(error) }
+    }
+
+    private func prepareDownloadDirectory() throws {
+        var folder = directory
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        // A repair can restore the expected sizes before every checksum and the
+        // native model have been checked. A relaunch must not trust the old marker.
+        if FileManager.default.fileExists(atPath: marker.path) {
+            try FileManager.default.removeItem(at: marker)
+        }
+        var metadata = URLResourceValues()
+        metadata.isExcludedFromBackup = true
+        try folder.setResourceValues(metadata)
     }
 
     func pauseDownload() {
@@ -401,7 +419,10 @@ final class ModelAssets: NSObject, ObservableObject, @preconcurrency URLSessionD
         remove()
     }
 
-    func remove() {
+    func remove(ifStill expected: State? = nil) {
+        // MBoard may have published a shared model while a Remove Download
+        // confirmation for a failed private transfer was on screen.
+        if let expected, state != expected { return }
         removalFailure = nil
         let removeShared = state == .ready
         let id = request

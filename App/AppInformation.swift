@@ -283,6 +283,7 @@ private struct ModelDownloadRow: View {
     let speechSession: RecordingSession?
     @ObservedObject var assets: ModelAssets
     @State private var confirmingRemoval = false
+    @State private var removalState: ModelAssets.State?
 
     private var title: String {
         speechSession == nil ? "Burmese → English" : assets.pack.model.name
@@ -322,14 +323,14 @@ private struct ModelDownloadRow: View {
         }
         .padding(.vertical, 5)
         .buttonStyle(.borderless)
-        .alert("Remove \(title)?", isPresented: $confirmingRemoval) {
+        .alert("Remove \(title)?", isPresented: $confirmingRemoval, presenting: removalState) { expected in
             Button("Cancel", role: .cancel) {}
             Button("Remove", role: .destructive) {
-                assets.remove()
-                speechSession?.modelRemoved(assets.pack.model)
+                assets.remove(ifStill: expected)
+                if assets.state == .absent { speechSession?.modelRemoved(assets.pack.model) }
             }
-        } message: {
-            if speechSession == nil && assets.state == .ready {
+        } message: { expected in
+            if speechSession == nil && expected == .ready {
                 Text("This also removes the offline model for MBoard. Saved translations stay with your notes.")
             } else {
                 Text("You can download this model again.")
@@ -353,7 +354,10 @@ private struct ModelDownloadRow: View {
 
     private var options: some View {
         Menu {
-            Button(role: .destructive) { confirmingRemoval = true } label: {
+            Button(role: .destructive) {
+                removalState = assets.state
+                confirmingRemoval = true
+            } label: {
                 Label(assets.state == .ready ? "Remove Model" : "Remove Download", systemImage: "trash")
             }
             .accessibilityIdentifier("remove-" + assets.pack.key)

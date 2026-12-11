@@ -35,13 +35,24 @@ extension TranslationBridge.SetupIssue: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .missingModel:
-            return "Open MSpeech → Menu → View Models and download the English translation model first."
+            return "Open MSpeech → Menu → View Models and finish downloading the English translation model. If paused, tap Resume Download."
         case .missingLanguage(let name):
             return "Translate a note to \(name) in MSpeech to download the Apple languages, then try again."
         case .unsupported(let name):
             return "Apple Translation does not support \(name) on this device. Choose another default language in MSpeech."
         case .requiresNewerOS(let name):
             return "Keyboard translation to \(name) requires iOS 26. Translate in MSpeech or set the default language to English."
+        }
+    }
+}
+
+extension TranslationDraft.Failure: LocalizedError {
+    var errorDescription: String? {
+        switch self {
+        case .tooLong:
+            return "This draft needs too many translation steps. Try fewer lines or a shorter excerpt."
+        case .invalidInput:
+            return "Part of the draft couldn’t be translated. Check the text or try a shorter excerpt."
         }
     }
 }
@@ -72,7 +83,7 @@ struct TranslateWithMBoard: AppIntent {
             if let reply = bridge.takeReply(request) {
                 switch reply {
                 case .noSelection: throw SpeechProblem("Leave the cursor at the end without selecting text. MBoard needs to verify the entire draft.")
-                case .tooLong: throw SpeechProblem("Use up to 2,000 characters or 32 KiB. Each Burmese syllable counts once. Older keyboards accept 240 characters.")
+                case .tooLong: throw SpeechProblem("Keep the draft within 2,000 characters and 32 KiB. Each Burmese syllable counts once. Older keyboards accept 240 characters.")
                 case .selected(let source):
                     guard bridge.exists(request) else { throw SpeechProblem("The active text changed. Try again.") }
                     let english = try await OptionalTranscriber.shared.translateToEnglish(source, files: files, keyboardDraft: true) {
@@ -105,6 +116,11 @@ struct TranslateWithMBoard: AppIntent {
             }
             if Date().timeIntervalSince(invoked) >= 4, !bridge.isReading(request) { break }
             try await Task.sleep(for: .milliseconds(100))
+        }
+        try Task.checkCancellation()
+        guard bridge.exists(request) else { throw SpeechProblem("The active text changed. Try again.") }
+        if bridge.isReading(request) {
+            throw SpeechProblem("MBoard couldn’t finish reading the draft in time. Try a shorter excerpt.")
         }
         throw SpeechProblem("Use MBoard 0.4.0 or later with Allow Full Access. Finish dictation and open the text field with MBoard visible, then try again.")
     }
