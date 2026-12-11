@@ -85,7 +85,7 @@ Build 8 replaces build 7 with a transparent recorder inset. Simulator tests chec
 
 ## Physical device checks
 
-- Test downloads, cancellation, relaunch offline, Back Tap with installed and missing languages, and recovery from interruptions on a physical iPhone. Check selected and whole drafts in several apps.
+- Test downloads, cancellation, relaunch offline, Back Tap with installed and missing languages, and recovery from interruptions on a physical iPhone. Check selection refusal and whole drafts in several apps. The long-draft change requires both updated apps and is absent from the previous upload.
 
 ## Preparation review — December 8, 2026
 

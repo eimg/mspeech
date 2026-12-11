@@ -61,7 +61,7 @@ Earlier MSpeech builds also offer **MBoard တွင် အသံဖြင့်
 
 ## Translate directly in the keyboard
 
-In an updated MBoard keyboard, select Burmese text or leave the cursor in a short draft, then tap **Translate** beside the microphone. Review the preview before replacing text. Cancel keeps the original. This works without Full Access, a shortcut or a running MSpeech app. See **Menu → App Information → ကီးဘုတ်မှ တိုက်ရိုက် ဘာသာပြန်နည်း** for the Burmese guide.
+In an updated MBoard keyboard, leave the cursor at the end of your draft without selecting text, then tap **Translate** beside the microphone. Review the preview before replacing text. Cancel keeps the original. This works without Full Access, a shortcut or a running MSpeech app. See **Menu → App Information → ကီးဘုတ်မှ တိုက်ရိုက် ဘာသာပြန်နည်း** for the Burmese guide.
 
 Open updated MSpeech once to share an existing verified English model with MBoard. Check **MBoard → Translation** for **Ready offline** before downloading the 424 MB model. Removing the shared model affects both apps. The shared download contains model files only. Each app keeps its own notes, recordings and translation history.
 
@@ -72,8 +72,8 @@ On iOS 18 or later, tap the language above the preview and confirm any missing A
 Use MBoard and standalone MSpeech 0.4.0 or later. Check the English model (424 MB) under **MSpeech → Menu → View Models** and turn on **Allow Full Access** for MBoard. Translation works without microphone permission or Live Activities.
 
 1. In Shortcuts, save **MSpeech → Translate with MBoard**. On a supported iPhone, assign it to **Settings → Accessibility → Touch → Back Tap → Triple Tap**. See **Menu → App Information → Back Tap နှင့် ဘာသာပြန်စနစ်အသုံးပြုနည်း** for the in-app guide.
-2. Finish any dictation session. With MBoard visible, select the Burmese passage or leave the cursor anywhere in a short draft. The limit is 240 characters and 4 KB. If the app hides part of the field, select a shorter passage explicitly.
-3. Run the shortcut. Review the translation and tap **အစားထိုးပါ** (Replace) or Cancel. Undo restores a verified replacement while the cursor stays in place. Some apps restrict input length or hide the result, which can prevent verification and Undo.
+2. Finish any dictation session. With MBoard visible, leave the cursor at the end of the draft without selecting text. The updated pair accepts up to 2,000 written units (32 KiB). A Burmese syllable counts once, including its stacked letters and marks. Other text counts by grapheme, including spaces and punctuation. Earlier versions may limit the shortcut to 240 characters. If the editor hides part of the draft, try a shorter excerpt in a separate field.
+3. Run the shortcut. Review the translation and tap **အစားထိုးပါ** (Replace), **အောက်မှာ ထည့်ပါ** (Add Below) when offered, or Cancel. Add Below leaves a blank line between the original and the translation. The shortcut preserves typed line breaks and blank lines in every target language. It translates lines separately, so check meaning across lines. Undo restores a verified replacement while the cursor stays in place. Some apps restrict input length or hide the result, which can prevent verification and Undo.
 
 **MSpeech → Menu → Default Translation Language** applies to the shortcut and new note translations. Last Used starts with English and follows the last successful language choice in a note. Pick a named language to keep it pinned. The shortcut requires iOS 18 or later for English and iOS 26 or later for other installed Apple languages. To download them, translate a saved note into that language in MSpeech. The keyboard shows progress and short Burmese recovery messages in the suggestion strip.
 

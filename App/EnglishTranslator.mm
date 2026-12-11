@@ -280,6 +280,14 @@ void report(NSError **out, const std::exception &e) {
     return self;
 }
 
+// Match MBoard's per-section token budget. Saved notes retain their original limit.
+- (BOOL)fitsKeyboardInput:(NSString *)text {
+    try {
+        std::vector<int> ids;
+        return _network->tokenizer.Encode(text.UTF8String, &ids).ok() && !ids.empty() && ids.size() <= 128;
+    } catch (const std::exception &) { return NO; }
+}
+
 - (NSString *)translate:(NSString *)text cancelled:(BOOL (^)(void))cancelled error:(NSError **)error {
     try {
         NSString *output = _network->translate(text, cancelled);

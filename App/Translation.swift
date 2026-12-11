@@ -208,7 +208,7 @@ struct TranslationRequest: Equatable {
 
 // Serialize large models with optional speech refinement, independently of live ASR.
 extension OptionalTranscriber {
-    func translateToEnglish(_ source: String, files: ModelFiles,
+    func translateToEnglish(_ source: String, files: ModelFiles, keyboardDraft: Bool = false,
                             abandoned: @escaping @Sendable () -> Bool = { false }) throws -> String {
         try Task.checkCancellation()
         guard !abandoned() else { throw CancellationError() }
@@ -217,15 +217,26 @@ extension OptionalTranscriber {
         // Native inference checks once per layer. Throttle shared-container reads.
         let clock = ContinuousClock()
         var nextCheck = clock.now
-        let output = try model.translate(source, cancelled: {
-            if Task.isCancelled { return true }
-            guard clock.now >= nextCheck else { return false }
-            nextCheck = clock.now.advanced(by: .milliseconds(100))
-            return abandoned()
-        })
-        try Task.checkCancellation()
-        guard !output.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
-            throw SpeechProblem("No English translation was returned.")
+        let parts = keyboardDraft
+            ? try TranslationDraft.parts(source, fits: model.fitsKeyboardInput)
+            : [TranslationDraft.Part(text: source, separator: "")]
+        var output = ""
+        for part in parts {
+            try Task.checkCancellation()
+            guard !abandoned() else { throw CancellationError() }
+            let text = try autoreleasepool {
+                try model.translate(part.text, cancelled: {
+                    if Task.isCancelled { return true }
+                    guard clock.now >= nextCheck else { return false }
+                    nextCheck = clock.now.advanced(by: .milliseconds(100))
+                    return abandoned()
+                })
+            }
+            try Task.checkCancellation()
+            guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+                throw SpeechProblem("No English translation was returned.")
+            }
+            output += keyboardDraft ? try part.rendered(text) : text
         }
         return output
     }

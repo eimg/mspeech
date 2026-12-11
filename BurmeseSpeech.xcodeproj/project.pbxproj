@@ -34,6 +34,7 @@
 		ACDC02000000000000000000 /* KeyboardDictation.swift in Sources */ = {isa = PBXBuildFile; fileRef = ACDC01000000000000000000 /* KeyboardDictation.swift */; };
 		ACDC04000000000000000000 /* DictationBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = ACDC03000000000000000000 /* DictationBridge.swift */; };
 		C2FCB19C00915BC0E6C8556F /* TranslationBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8BC281C083B34BB9534EC9E8 /* TranslationBridge.swift */; };
+		AA44DA289AB1FACE1DA88EE1 /* TranslationDraft.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA44DA289AB1FACE1DA88EE2 /* TranslationDraft.swift */; };
 		A7334FED78AB948637214900 /* TranslationModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7334FED78AB948637214901 /* TranslationModel.swift */; };
 		B0410E439CB1B591D275D64D /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 1A0F04579CFCC0B21ECC3106 /* Assets.xcassets */; };
 		B68022489EF3854250498ECB /* Model-LICENSE.txt in Resources */ = {isa = PBXBuildFile; fileRef = 59084982F86B21EF22F56953 /* Model-LICENSE.txt */; };
@@ -133,6 +134,7 @@
 		ACDC01000000000000000000 /* KeyboardDictation.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = KeyboardDictation.swift; sourceTree = "<group>"; };
 		ACDC03000000000000000000 /* DictationBridge.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = DictationBridge.swift; sourceTree = "<group>"; };
 		8BC281C083B34BB9534EC9E8 /* TranslationBridge.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TranslationBridge.swift; sourceTree = "<group>"; };
+		AA44DA289AB1FACE1DA88EE2 /* TranslationDraft.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TranslationDraft.swift; sourceTree = "<group>"; };
 		A7334FED78AB948637214901 /* TranslationModel.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TranslationModel.swift; sourceTree = "<group>"; };
 		B15EBF341C228532FB559918 /* BurmeseSpeechUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = BurmeseSpeechUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		BDE2C45F0FA7F68E18E180ED /* Runtime-LICENSE.txt */ = {isa = PBXFileReference; includeInIndex = 1; path = "Runtime-LICENSE.txt"; sourceTree = "<group>"; };
@@ -303,6 +305,7 @@
 				ACDC01000000000000000000 /* KeyboardDictation.swift */,
 				ACDC03000000000000000000 /* DictationBridge.swift */,
 				8BC281C083B34BB9534EC9E8 /* TranslationBridge.swift */,
+				AA44DA289AB1FACE1DA88EE2 /* TranslationDraft.swift */,
 				A7334FED78AB948637214901 /* TranslationModel.swift */,
 				391F2CC3B04F711B63E149AF /* Transcriber.swift */,
 				D0A002000000000000000001 /* OptionalTranscriber.swift */,
@@ -502,6 +505,7 @@
 				ACDC02000000000000000000 /* KeyboardDictation.swift in Sources */,
 				ACDC04000000000000000000 /* DictationBridge.swift in Sources */,
 				C2FCB19C00915BC0E6C8556F /* TranslationBridge.swift in Sources */,
+				AA44DA289AB1FACE1DA88EE1 /* TranslationDraft.swift in Sources */,
 				A7334FED78AB948637214900 /* TranslationModel.swift in Sources */,
 				DF147A07F43906C33A20DF32 /* Transcriber.swift in Sources */,
 				D0A002000000000000000000 /* OptionalTranscriber.swift in Sources */,

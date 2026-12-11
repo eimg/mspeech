@@ -20,7 +20,7 @@ Nara SAR သို့မဟုတ် Raj ကို ရွေးချယ်၍ �
 
 ## Translate with MBoard
 
-ဤ shortcut ကို သုံးသောအခါ MBoard က ရွေးထားသော စာပိုဒ်ကို စက်အတွင်းရှိ ကာကွယ်ထားသော ယာယီဖိုင်ဖြင့် MSpeech သို့ ပို့ပါသည်။ စာမရွေးထားလျှင် အစနှင့်အဆုံးကို စစ်ဆေးနိုင်သော စာတိုတစ်ခုလုံးကို ပို့ပါသည်။ စက်ပေါ်တွင် ဘာသာပြန်ပြီး ရလဒ်ကို ကီးဘုတ်သို့ ပြန်ပို့ပါသည်။ ပြီးဆုံးလျှင် သို့မဟုတ် ပယ်ဖျက်လျှင် ယာယီဖိုင်ကို ဖျက်ပါသည်။ ကြားဖြတ်ရပ်သွားလျှင် နောက်တစ်ကြိမ် အသုံးပြုသည့်အခါ ဖျက်ပါသည်။ မိုက်ခရိုဖုန်း၊ ကလစ်ဘုတ်နှင့် စာမှတ်တမ်းကို မသုံးပါ။
+ဤ shortcut ကို သုံးသောအခါ စာမရွေးထားဘဲ MBoard က စာတစ်ခုလုံးကို စစ်ဆေးအတည်ပြုနိုင်မှသာ စက်အတွင်းရှိ ကာကွယ်ထားသော ယာယီဖိုင်ဖြင့် MSpeech သို့ ပို့ပါသည်။ စက်ပေါ်တွင် ဘာသာပြန်ပြီး ရလဒ်ကို ကီးဘုတ်သို့ ပြန်ပို့ပါသည်။ ပြီးဆုံးလျှင် သို့မဟုတ် ပယ်ဖျက်လျှင် ယာယီဖိုင်ကို ဖျက်ပါသည်။ ကြားဖြတ်ရပ်သွားလျှင် နောက်တစ်ကြိမ် အသုံးပြုသည့်အခါ ဖျက်ပါသည်။ မိုက်ခရိုဖုန်း၊ ကလစ်ဘုတ်နှင့် စာမှတ်တမ်းကို မသုံးပါ။
 
 ## MBoard ဖြင့် အသံသုံးခြင်း
 
@@ -64,7 +64,7 @@ In MSpeech 0.2.2, Dictate with MBoard opens the microphone after the keyboard co
 
 ## Translate with MBoard
 
-Invoking this shortcut asks the active MBoard keyboard to send the selected passage through a protected device-local cache. When nothing is selected, the updated keyboard can send the verified short active field. MSpeech uses the installed Burmese-to-English model and, for another target, installed Apple language packs on the device. It returns the translation to the keyboard for review. Completion or cancellation clears the handoff, with cleanup on the next invocation after an interruption. This action does not access the microphone, clipboard or transcript history.
+When you invoke this shortcut, the updated MBoard keyboard sends the verified draft to MSpeech through a protected cache on your device. It only sends text when nothing is selected and it can verify the whole field. MSpeech uses the installed Burmese-to-English model and, for another target, installed Apple language packs on the device. It returns the translation to the keyboard for review. Completion or cancellation clears the handoff, with cleanup on the next invocation after an interruption. This action does not access the microphone, clipboard or transcript history.
 
 ## Your controls
 

@@ -285,14 +285,15 @@ final class SpeechTests: XCTestCase {
         }
         let active = try XCTUnwrap(request)
         XCTAssertEqual(active.includesWholeField, true)
-        let source = "မင်္ဂလာပါ။ နေကောင်းလား။"
+        XCTAssertTrue(active.allowsLongDrafts)
+        let source = "မင်္ဂလာပါ။ နေကောင်းလား။\nဒီနေ့ ရုံးမသွားဘူး။\n\nကိုအောင်ကို ဖုန်းဆက်ပေးပါလား။"
         XCTAssertTrue(bridge.respond(to: active, selection: source))
         var result: String?
         for _ in 0..<100 {
             if let english = bridge.translation(active) { result = english; break }
             try await Task.sleep(for: .milliseconds(100))
         }
-        XCTAssertEqual(result, "Hello. How are you doing?")
+        XCTAssertEqual(result, "Hello. How are you doing?\nI won't go to work today.\n\nPlease call Ko Aung.")
         try bridge.acknowledge(active)
         _ = try await shortcut.value
         XCTAssertFalse(bridge.exists(active))
@@ -302,6 +303,59 @@ final class SpeechTests: XCTestCase {
         XCTAssertThrowsError(try translator.translate(source, cancelled: { true })) { error in
             XCTAssertEqual(TranslationFailure(error), .cancelled)
         }
+    }
+
+    @available(iOS 18, *)
+    @MainActor func testLongTranslateWithMBoardUsesInstalledModel() async throws {
+        guard ProcessInfo.processInfo.environment["MSPEECH_TEST_ENGLISH_INSTALLED"] == "1" else {
+            throw XCTSkip("Requires the installed English pack on the simulator.")
+        }
+        let previous = UserDefaults.standard.string(forKey: TranslationTarget.pinnedKey)
+        UserDefaults.standard.set("en", forKey: TranslationTarget.pinnedKey)
+        defer { UserDefaults.standard.set(previous, forKey: TranslationTarget.pinnedKey) }
+        let bridge = try XCTUnwrap(TranslationBridge.shared)
+        let invoked = Date()
+        let shortcut = Task { try await TranslateWithMBoard().perform() }
+        defer { shortcut.cancel() }
+        var request: TranslationBridge.Request?
+        for _ in 0..<35 {
+            if let active = bridge.pending(), active.invoked >= invoked { request = active; break }
+            try await Task.sleep(for: .milliseconds(100))
+        }
+        let active = try XCTUnwrap(request)
+        XCTAssertTrue(bridge.startReading(active))
+        let examples = [
+            ("မနက်ဖြန် မနက်ကိုးနာရီမှာ တွေ့ကြမယ်။", "We will meet tomorrow at 9 am."),
+            ("ဒီနေ့ ရုံးမသွားဘူး။", "I won't go to work today."),
+            ("ရန်ကုန်ကနေ မန္တလေးကို သွားချင်ပါတယ်။", "I want to go from Yangon to Mandalay."),
+            ("ကိုအောင်ကို ဖုန်းဆက်ပေးပါလား။", "Please call Ko Aung."),
+            ("Zoom meeting ကို Friday မှာ လုပ်မယ်။", "Zoom meeting will be held on Friday."),
+            ("ဒီဇင်ဘာလ ဆယ်ရက်နေ့မှာ ပြန်လာမယ်။", "He will return on December 10th.")
+        ]
+        let indices = (0..<83).map { $0 % examples.count } + [0, 1, 0, 4, 1, 4]
+        var source = "", expected = ""
+        for (i, index) in indices.enumerated() {
+            let separator = i == 0 ? "" : (i.isMultiple(of: 7) ? "\n" : " ")
+            source += separator + examples[index].0
+            expected += separator + examples[index].1
+        }
+        XCTAssertEqual(source.count, 2_000)
+        // Go beyond 2,000 Swift characters with a complete Burmese sentence.
+        source += " " + examples[0].0
+        expected += " " + examples[0].1
+        XCTAssertGreaterThan(source.utf8.count, 4096)
+        try await Task.sleep(for: .milliseconds(4200))
+        XCTAssertNil(bridge.pending())
+        XCTAssertTrue(bridge.respond(to: active, selection: source))
+        var result: String?
+        for _ in 0..<900 {
+            if let english = bridge.translation(active) { result = english; break }
+            try await Task.sleep(for: .milliseconds(100))
+        }
+        XCTAssertEqual(result, expected)
+        try bridge.acknowledge(active)
+        _ = try await shortcut.value
+        XCTAssertFalse(bridge.exists(active))
     }
 
     @MainActor func testAbandonedTranslationStopsBeforeOpeningModel() async throws {
