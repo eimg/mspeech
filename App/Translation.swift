@@ -370,6 +370,9 @@ struct TranslationFailureRow: View {
 struct TranslationState {
     var failures: [String: TranslationFailure] = [:]
     var unsaved: [String: String] = [:]
+    #if DEBUG && targetEnvironment(simulator)
+    var simulatePackCancellation = ProcessInfo.processInfo.environment["MSPEECH_UI_TEST_CANCEL_PACK"] == "1"
+    #endif
 }
 
 struct TranslationResult: View {
@@ -491,6 +494,18 @@ struct TranslationResult: View {
         let target = Locale.Language(identifier: request.target.rawValue)
         return progress.translationTask(source: source, target: target) { translator in
             do {
+                try Task.checkCancellation()
+                guard transient.failures[request.cacheKey] == nil else { return }
+                #if DEBUG && targetEnvironment(simulator)
+                if ProcessInfo.processInfo.environment["MSPEECH_UI_TEST_CANCEL_PACK"] == "1" {
+                    if transient.simulatePackCancellation {
+                        transient.simulatePackCancellation = false
+                        throw CocoaError(.userCancelled)
+                    }
+                    save("こんにちは")
+                    return
+                }
+                #endif
                 let status = try await TranslationLanguages.packStatus {
                     await LanguageAvailability().status(from: source, to: target)
                 }
@@ -498,8 +513,9 @@ struct TranslationResult: View {
                     transient.failures[request.cacheKey] = .unavailable
                     return
                 }
-                if status == .supported { try await translator.prepareTranslation() }
-                try Task.checkCancellation()
+                // translate asks for missing packs itself. A separate preparation
+                // request can present the download sheet again after dismissal.
+                guard transient.failures[request.cacheKey] == nil else { return }
                 let response = try await translator.translate(english)
                 try Task.checkCancellation()
                 guard !response.targetText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {

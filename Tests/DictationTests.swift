@@ -150,15 +150,7 @@ final class DictationTests: XCTestCase {
         func detail(_ text: String) -> XCUIElement {
             app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch
         }
-        let direct = openGuide("toolbarTranslationGuide", label: "ကီးဘုတ်မှ တိုက်ရိုက် ဘာသာပြန်နည်း", title: "Translate")
-        scrollTo(detail("MBoard → Translation"))
-        scrollTo(detail("Allow Full Access ဖွင့်ရန်နှင့် Back Tap သတ်မှတ်ရန် မလိုပါ။"))
-        let toolbarReview = detail("အောက်မှာထည့်ပါ")
-        scrollTo(toolbarReview)
-        XCTAssertTrue(toolbarReview.label.contains("စာရွက်နှစ်ရွက်ပုံ"))
-        XCTAssertTrue(toolbarReview.label.contains("×"))
-        XCTAssertFalse(detail("Shortcuts App →").exists)
-        direct.buttons.firstMatch.tap()
+        XCTAssertFalse(app.buttons["toolbarTranslationGuide"].exists)
         if #available(iOS 18, *), UIDevice.current.userInterfaceIdiom == .phone {
             let menu = XCTAttachment(screenshot: app.screenshot())
             menu.name = "Back Tap guides"
@@ -675,6 +667,34 @@ final class DictationTests: XCTestCase {
         XCTAssertEqual(copy.label, "Copied")
         toggle.tap()
         XCTAssertFalse(result.exists)
+        XCTAssertEqual(app.staticTexts["transcript"].label, "မင်္ဂလာပါ")
+    }
+
+    func testCancelledNotePackWaitsForRetry() throws {
+        guard #available(iOS 18, *) else { throw XCTSkip("Apple Translation requires iOS 18") }
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["-defaultTranslationLanguage", "ja"]
+        app.launchEnvironment["MSPEECH_UI_TEST_CANCEL_PACK"] = "1"
+        app.launchEnvironment["MSPEECH_UI_TEST_TRANSCRIPTS"] = """
+        [{"id":"\(UUID())","created":90000,"text":"မင်္ဂလာပါ","translations":{"en/a54829110fb5e663fadd427c13270fde8636060c/aQH2BtbShUjHvywLvCsLC9Z/i+QmU9PP8y2irIy6PAs=":"Hello"}}]
+        """
+        app.launch()
+        let toggle = app.buttons["toggleTranslation"]
+        XCTAssertTrue(toggle.waitForExistence(timeout: 6))
+        toggle.tap()
+        let retry = app.buttons["retryTranslation"]
+        XCTAssertTrue(retry.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["ဘာသာပြန်ခြင်း ဆက်မလုပ်ခဲ့ပါ"].exists)
+        toggle.tap()
+        XCTAssertTrue(retry.waitForNonExistence(timeout: 3))
+        toggle.tap()
+        XCTAssertTrue(retry.waitForExistence(timeout: 3))
+        XCTAssertFalse(app.staticTexts["translationResult"].exists)
+        retry.tap()
+        let result = app.staticTexts["translationResult"]
+        XCTAssertTrue(result.waitForExistence(timeout: 4))
+        XCTAssertEqual(result.label, "こんにちは")
         XCTAssertEqual(app.staticTexts["transcript"].label, "မင်္ဂလာပါ")
     }
 

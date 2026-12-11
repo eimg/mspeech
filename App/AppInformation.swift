@@ -32,8 +32,6 @@ struct AppInformation: View {
         NavigationStack {
             List {
                 Section {
-                    guideLink("ကီးဘုတ်မှ တိုက်ရိုက် ဘာသာပြန်နည်း", systemImage: "character.bubble", topic: .toolbar)
-                        .accessibilityIdentifier("toolbarTranslationGuide")
                     if #available(iOS 18, *), UIDevice.current.userInterfaceIdiom == .phone {
                         guideLink("Back Tap အသုံးပြု၍ အသံဖြင့်စာရေးနည်း", systemImage: "mic", topic: .dictate)
                             .accessibilityIdentifier("backTapGuide")
@@ -178,7 +176,6 @@ struct ModelsView: View {
 
 private struct MBoardGuide: View {
     enum Topic: String {
-        case toolbar = "Translate"
         case keyboard = "MBoard တွင် အသုံးပြုရန်"
         case dictate = "Dictate with MBoard"
         case translate = "Translate with MBoard"
@@ -197,20 +194,7 @@ private struct MBoardGuide: View {
                     step("အသံဖြင့်စာအမြန်ရေးရန်", Text("MBoard ကီးဘုတ်၏ မိုက်ခရိုဖုန်းကို နှိပ်၍ ပြောပါ။"))
                 }
             }
-            if topic == .toolbar {
-                Section {
-                    step("English မော်ဒယ်ကို ပြင်ဆင်ပါ",
-                         Text("Menu → View Models သို့မဟုတ် MBoard → Translation တွင် English မော်ဒယ် (424 MB) ကို တစ်ကြိမ်သာ ဒေါင်းလုဒ်လုပ်ပါ။ MSpeech တွင် ရှိပြီးသားဆိုလျှင် နောက်ဆုံးဗားရှင်း MSpeech ကို တစ်ကြိမ်ဖွင့်ပါ။"))
-                    step("ကီးဘုတ်မှ ဘာသာပြန်ရန်",
-                         Text("မြန်မာစာကို မရွေးဘဲ စာအဆုံးတွင် တစ်ချက်တို့ပြီး MBoard ကီးဘုတ်ပေါ်ရှိ မိုက်ခရိုဖုန်းဘေးမှ Translate ကို နှိပ်ပါ။ MSpeech ဖွင့်ထားရန်၊ Allow Full Access ဖွင့်ရန်နှင့် Back Tap သတ်မှတ်ရန် မလိုပါ။"))
-                    if #available(iOS 18, *) {
-                        step("ဘာသာစကား ရွေးပါ",
-                             Text("ကီးဘုတ်ပေါ်ရှိ ဘာသာစကားအမည်ကို နှိပ်ပြီး လိုအပ်လျှင် Download ကို နှိပ်ပါ။ ကီးဘုတ်က နောက်ဆုံး ဘာသာပြန်အောင်မြင်ခဲ့သော ဘာသာစကားကို သီးခြား မှတ်ထားပေးသည်။"))
-                    }
-                    step("ဘာသာပြန်ချက်ကို စစ်ဆေးပါ",
-                         Text(reviewInstructions))
-                }
-            } else if topic == .dictate {
+            if topic == .dictate {
                 Section("Back Tap") {
                     step("MBoard နှင့် ပူးတွဲအသုံးပြုရန်",
                          Text("MSpeech တွင် တစ်ကြိမ် အသံဖြင့် စာရေးကြည့်ပါ။ မိုက်ခရိုဖုန်းနှင့် Live Activities ကို ခွင့်ပြုပါ။ MBoard 0.2.2 နှင့်အထက်တွင် Allow Full Access ကို ဖွင့်ပါ။"))

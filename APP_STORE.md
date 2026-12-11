@@ -24,13 +24,13 @@ The public [mspeech repository](https://github.com/eimg/mspeech) hosts the app s
 
 Build 10 adds pause and resume for model downloads, longer drafts with line breaks in **Translate with MBoard**, and a second check for installed Apple languages. It also protects a shared model installed while an older download removal prompt is open.
 
-The local Release archive is `releases/MSpeech-0.4.1-10.xcarchive`. Both development signatures verified, both bundles report 0.4.1 (10), and the app contains the expected App Group entitlement, privacy policy and pinned Freococo model. Optional weights are excluded.
+The original build 10 archive predates the saved-note download prompt fix and removal of the duplicate keyboard translation guide from App Information. Keep the two iPhone Back Tap guides in MSpeech. The keyboard guide lives in MBoard under Translation and Help & Info.
 
 The 74 distinct simulator tests that passed covered pause across relaunch, English background transfer, model verification and sharing, Raj and Nara recognition, the 11 English reference translations and the 90-sentence shortcut draft. English and Raj transfers used local mirrors. Nara used the pinned remote download. The two live microphone tests and the screenshot capture were outside this run.
 
 **Hold for the maintainer’s final device test and approval.** Test MSpeech 0.4.1 (10) with MBoard 0.4.1 (27) including the keyboard memory and app-switching fixes. The MBoard toolbar stress run did not exercise the physical Back Tap shortcuts. Check Double Tap dictation and Triple Tap translation, including after switching apps and leaving the keyboard idle. Confirm the shared English model works in both apps.
 
-After approval, complete the physical checks below, update the release notes, export and validate the distribution IPA, then upload build 10 and select it in place of build 9.
+After approval, create a fresh archive from the tested source. Verify the signatures, versions, App Group, privacy policy and bundled Freococo model. Complete the physical checks below, update the release notes, export and validate the distribution IPA, then upload build 10 and select it in place of build 9.
 
 ## App Store Connect · 0.4.1 · December 10, 2026
 

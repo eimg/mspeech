@@ -40,7 +40,7 @@ Tap **Translate** beside Copy on a saved note. If the shared English model is mi
 
 History shows up to five lines each of the transcript and translation. If either is longer, tap **Expand** to read both in one sheet. You can also translate directly in the sheet. Copy and Share always use the full text.
 
-On iOS 18 or later, tap the language above the result to choose English, Japanese, Thai or Korean. **More Languages** lists other languages your device supports from English. Simplified Chinese and Traditional Chinese both stay under **More Languages**, even when selected. With **Default Translation Language → Last Used**, the last language you successfully translated into becomes the default for new translations. Each open card keeps its own selection. MSpeech reuses the English result and passes it to Apple Translation on the device. iOS may ask to download languages on first use. Once installed, the languages work offline. Check names, numbers and dates carefully because errors in English can carry through.
+On iOS 18 or later, tap the language above the result to choose English, Japanese, Thai or Korean. **More Languages** lists other languages your device supports from English. Simplified Chinese and Traditional Chinese both stay under **More Languages**, even when selected. With **Default Translation Language → Last Used**, the last language you successfully translated into becomes the default for new translations. Each open card keeps its own selection. MSpeech reuses the English result and passes it to Apple Translation on the device. iOS may ask to download languages on first use. If you dismiss the prompt, tap **ပြန်လုပ်ကြည့်မည်** on the note to try again. Once installed, the languages work offline. Check names, numbers and dates carefully because errors in English can carry through.
 
 Each note remembers its translations by language and source text. Switching between Freococo, Nara SAR and Raj leaves each version intact. Open **Menu → View Models** to download the English model. Tap a repository name to open its Hugging Face page. Use **••• → Remove Model** to free up storage. Saved translations remain available after model removal. Deleting the note also deletes its translations.
 
@@ -63,7 +63,7 @@ Earlier MSpeech builds also offer **MBoard တွင် အသံဖြင့်
 
 ## Translate directly in the keyboard
 
-In an updated MBoard keyboard, leave the cursor at the end of your draft without selecting text, then tap **Translate** beside the microphone. This works without Full Access, a shortcut or a running MSpeech app. See **Menu → App Information → ကီးဘုတ်မှ တိုက်ရိုက် ဘာသာပြန်နည်း** for the Burmese guide.
+In an updated MBoard keyboard, leave the cursor at the end of your draft without selecting text, then tap **Translate** beside the microphone. This works without Full Access, a shortcut or a running MSpeech app. See **MBoard → Translation → ကီးဘုတ်တွင် ဘာသာပြန်ခြင်း** for the Burmese guide.
 
 The toolbar and shortcut use the same preview in updated MBoard.
 
