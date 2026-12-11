@@ -1,6 +1,6 @@
 # MSpeech ကိုယ်ရေးအချက်အလက် မူဝါဒ
 
-၂၀၂၆ ဒီဇင်ဘာ ၁၀ ရက်
+၂၀၂၆ ဒီဇင်ဘာ ၁၁ ရက်
 
 ## အသံနှင့် စာသား
 
@@ -20,7 +20,7 @@ Nara SAR သို့မဟုတ် Raj ကို ရွေးချယ်၍ �
 
 ## Translate with MBoard
 
-ဤ shortcut ကို သုံးသောအခါ စာမရွေးထားဘဲ MBoard က စာတစ်ခုလုံးကို စစ်ဆေးအတည်ပြုနိုင်မှသာ စက်အတွင်းရှိ ကာကွယ်ထားသော ယာယီဖိုင်ဖြင့် MSpeech သို့ ပို့ပါသည်။ စက်ပေါ်တွင် ဘာသာပြန်ပြီး ရလဒ်ကို ကီးဘုတ်သို့ ပြန်ပို့ပါသည်။ ပြီးဆုံးလျှင် သို့မဟုတ် ပယ်ဖျက်လျှင် ယာယီဖိုင်ကို ဖျက်ပါသည်။ ကြားဖြတ်ရပ်သွားလျှင် နောက်တစ်ကြိမ် အသုံးပြုသည့်အခါ ဖျက်ပါသည်။ မိုက်ခရိုဖုန်း၊ ကလစ်ဘုတ်နှင့် စာမှတ်တမ်းကို မသုံးပါ။
+ဤ shortcut ကို သုံးသောအခါ စာမရွေးထားဘဲ MBoard က စာတစ်ခုလုံးကို စစ်ဆေးအတည်ပြုနိုင်မှသာ စက်အတွင်းရှိ ကာကွယ်ထားသော ယာယီဖိုင်ဖြင့် MSpeech သို့ ပို့ပါသည်။ စက်ပေါ်တွင် ဘာသာပြန်ပြီး ရလဒ်ကို ကီးဘုတ်သို့ ပြန်ပို့ပါသည်။ ပြီးဆုံးလျှင် သို့မဟုတ် ပယ်ဖျက်လျှင် ယာယီဖိုင်ကို ဖျက်ပါသည်။ ကြားဖြတ်ရပ်သွားလျှင် နောက်တစ်ကြိမ် အသုံးပြုသည့်အခါ ဖျက်ပါသည်။ ဘာသာပြန်ရန် မိုက်ခရိုဖုန်း၊ ကလစ်ဘုတ်နှင့် စာမှတ်တမ်းကို မသုံးပါ။ MBoard ၏ ဘာသာပြန်ချက်ကို ကြည့်နေစဉ် Copy ကို နှိပ်မှသာ ဘာသာပြန်ချက်အပြည့်အစုံကို စနစ်၏ ကလစ်ဘုတ်သို့ ကူးပေးပါသည်။ MBoard က ကလစ်ဘုတ်ထဲရှိ စာကို မဖတ်ပါ။
 
 ## MBoard ဖြင့် အသံသုံးခြင်း
 
@@ -44,7 +44,7 @@ MBoard ၏ အသံလှိုင်းပြပုံအတွက် အသ�
 
 # MSpeech Privacy Policy
 
-Effective December 10, 2026
+Effective December 11, 2026
 
 ## Dictation and saved text
 
@@ -64,7 +64,7 @@ In MSpeech 0.2.2, Dictate with MBoard opens the microphone after the keyboard co
 
 ## Translate with MBoard
 
-When you invoke this shortcut, the updated MBoard keyboard sends the verified draft to MSpeech through a protected cache on your device. It only sends text when nothing is selected and it can verify the whole field. MSpeech uses the installed Burmese-to-English model and, for another target, installed Apple language packs on the device. It returns the translation to the keyboard for review. Completion or cancellation clears the handoff, with cleanup on the next invocation after an interruption. This action does not access the microphone, clipboard or transcript history.
+When you invoke this shortcut, the updated MBoard keyboard sends the verified draft to MSpeech through a protected cache on your device. It only sends text when nothing is selected and it can verify the whole field. MSpeech uses the installed Burmese-to-English model and, for another target, installed Apple language packs on the device. It returns the translation to the keyboard for review. Completion or cancellation clears the handoff, with cleanup on the next invocation after an interruption. The shortcut does not access the microphone, clipboard or transcript history. If you tap Copy in either MBoard translation preview, MBoard writes only the complete translation to the system clipboard. It does not read the clipboard contents.
 
 ## Your controls
 

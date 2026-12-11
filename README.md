@@ -6,7 +6,7 @@ MSpeech turns spoken Burmese (မြန်မာ) into text on your iPhone or iP
 
 Requires iOS or iPadOS 16 or later. You can use MSpeech on its own or dictate directly into a text field with its companion keyboard, [MBoard](https://github.com/eimg/mboard).
 
-This guide covers the 0.4.1 release candidate (build 9). MBoard 0.4.1 can translate directly on the keyboard using the same English model as MSpeech. The continuous dictation shortcut remains compatible with MBoard 0.2.2 or later.
+This guide covers the current source, including changes since the 0.4.1 release candidate (build 9). MBoard 0.4.1 can translate directly on the keyboard using the same English model as MSpeech. The continuous dictation shortcut remains compatible with MBoard 0.2.2 or later.
 
 <p>
   <a href="AppStore/Screenshots/iPhone/02-dark.png"><img src="AppStore/Screenshots/iPhone/02-dark.png" width="30%" alt="MSpeech recorder in dark mode on iPhone"></a>
@@ -44,6 +44,8 @@ On iOS 18 or later, tap the language above the result to choose English, Japanes
 
 Each note remembers its translations by language and source text. Switching between Freococo, Nara SAR and Raj leaves each version intact. Open **Menu → View Models** to download the English model. Tap a repository name to open its Hugging Face page. Use **••• → Remove Model** to free up storage. Saved translations remain available after model removal. Deleting the note also deletes its translations.
 
+Model downloads continue in the background. The progress bar shows downloaded MB and percent. Tap **Pause** to stop temporarily, **Resume Download** to continue or **Cancel Download** to discard the partial download. If iOS no longer has the partial file, MSpeech may need to restart that file. MSpeech verifies each file before making the model available.
+
 ## Voice typing with MBoard
 
 The current MBoard source includes its own embedded Burmese recognizer. For quick dictation, enable **ကီးဘုတ်တွင် အသံဖြင့် စာရေးရန်** in the MBoard app, grant **MBoard** Microphone permission, enable its **Allow Full Access**, then tap the keyboard microphone. This workflow needs no MSpeech installation or model download. See [direct keyboard dictation](https://github.com/eimg/mboard#dictate-directly-in-the-keyboard).
@@ -61,7 +63,13 @@ Earlier MSpeech builds also offer **MBoard တွင် အသံဖြင့်
 
 ## Translate directly in the keyboard
 
-In an updated MBoard keyboard, leave the cursor at the end of your draft without selecting text, then tap **Translate** beside the microphone. Review the preview before replacing text. Cancel keeps the original. This works without Full Access, a shortcut or a running MSpeech app. See **Menu → App Information → ကီးဘုတ်မှ တိုက်ရိုက် ဘာသာပြန်နည်း** for the Burmese guide.
+In an updated MBoard keyboard, leave the cursor at the end of your draft without selecting text, then tap **Translate** beside the microphone. This works without Full Access, a shortcut or a running MSpeech app. See **Menu → App Information → ကီးဘုတ်မှ တိုက်ရိုက် ဘာသာပြန်နည်း** for the Burmese guide.
+
+The toolbar and shortcut use the same preview in updated MBoard.
+
+- **အောက်မှာထည့်ပါ** (Add Below) keeps your draft and inserts the translation after a blank line.
+- **အစားထိုးပါ** (Replace) is disabled when the editor cannot show the entire original at once. If Undo appears after replacement, use it before typing or moving the cursor.
+- **Copy** at the top right copies the complete translation, including blank lines, and keeps the preview open. Tap **×** at the top left to close it without editing your draft.
 
 Open updated MSpeech once to share an existing verified English model with MBoard. Check **MBoard → Translation** for **Ready offline** before downloading the 424 MB model. Removing the shared model affects both apps. The shared download contains model files only. Each app keeps its own notes, recordings and translation history.
 
@@ -73,7 +81,7 @@ Use MBoard and standalone MSpeech 0.4.0 or later. Check the English model (424 M
 
 1. In Shortcuts, save **MSpeech → Translate with MBoard**. On a supported iPhone, assign it to **Settings → Accessibility → Touch → Back Tap → Triple Tap**. See **Menu → App Information → Back Tap နှင့် ဘာသာပြန်စနစ်အသုံးပြုနည်း** for the in-app guide.
 2. Finish any dictation session. With MBoard visible, leave the cursor at the end of the draft without selecting text. The updated pair accepts up to 2,000 written units (32 KiB). A Burmese syllable counts once, including its stacked letters and marks. Other text counts by grapheme, including spaces and punctuation. Earlier versions may limit the shortcut to 240 characters. If the editor hides part of the draft, try a shorter excerpt in a separate field.
-3. Run the shortcut. Review the translation and tap **အစားထိုးပါ** (Replace), **အောက်မှာ ထည့်ပါ** (Add Below) when offered, or Cancel. Add Below leaves a blank line between the original and the translation. The shortcut preserves typed line breaks and blank lines in every target language. It translates lines separately, so check meaning across lines. Undo restores a verified replacement while the cursor stays in place. Some apps restrict input length or hide the result, which can prevent verification and Undo.
+3. Run the shortcut and [review the translation in MBoard](#translate-directly-in-the-keyboard). You can copy it, add it below the original, replace the original when enabled, or close the preview. The shortcut preserves typed line breaks and blank lines in every target language. It translates lines separately, so check meaning across lines. Some apps restrict input length or hide the result, which can prevent verification and Undo.
 
 **MSpeech → Menu → Default Translation Language** applies to the shortcut and new note translations. Last Used starts with English and follows the last successful language choice in a note. Pick a named language to keep it pinned. The shortcut requires iOS 18 or later for English and iOS 26 or later for other installed Apple languages. To download them, translate a saved note into that language in MSpeech. The keyboard shows progress and short Burmese recovery messages in the suggestion strip.
 

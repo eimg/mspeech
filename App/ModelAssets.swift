@@ -94,16 +94,18 @@ final class ModelAssets: NSObject, ObservableObject, @preconcurrency URLSessionD
     static var speech: [ModelAssets] { [nara, raj] }
     static var all: [ModelAssets] { speech + [english] }
     let pack: ModelPack
-    enum State: Equatable { case absent, downloading, checking, ready, failed(String) }
+    enum State: Equatable { case absent, downloading, paused, checking, ready, failed(String) }
 
     @Published private(set) var state: State = .absent
-    @Published private(set) var progress = 0.0
+    @Published private(set) var downloadedBytes: Int64 = 0
+    var progress: Double { Double(downloadedBytes) / Double(pack.downloadBytes) }
     @Published private(set) var removalFailure: String?
 
     private let defaults: UserDefaults
     private let source: URL
     private let sessionIdentifier: String
     private var requestKey: String { pack.key + ".downloadRequest.v1" }
+    private var pausedKey: String { pack.key + ".pausedBytes.v1" }
     private let sharedModel: TranslationModel?
     private let directory: URL
     private var request: String?
@@ -134,7 +136,12 @@ final class ModelAssets: NSObject, ObservableObject, @preconcurrency URLSessionD
     // A ready marker is written only after checksums and native model validation.
     // A failed migration leaves the private model usable and can be retried.
     func refreshSharedModel() {
-        guard let sharedModel, request == nil else { return }
+        guard let sharedModel else { return }
+        if request != nil {
+            // MBoard may have published the pack while this download was paused.
+            if sharedModel.installed { cancelDownload() }
+            return
+        }
         let local = TranslationModel.complete(directory)
         if local { try? sharedModel.publish(from: directory) }
         if sharedModel.installed || TranslationModel.complete(directory) {
@@ -156,14 +163,26 @@ final class ModelAssets: NSObject, ObservableObject, @preconcurrency URLSessionD
         self.defaults = defaults
         self.sessionIdentifier = sessionIdentifier ?? pack.sessionID
         super.init()
+        if let saved = defaults.string(forKey: requestKey), sharedModel?.installed == true,
+           !TranslationModel.complete(self.directory) {
+            // Discard a superseded private transfer without removing MBoard's installed pack.
+            request = saved
+            cancelDownload()
+            return
+        }
         refreshSharedModel()
         if state == .ready || (FileManager.default.fileExists(atPath: marker.path)
             && pack.assets.allSatisfy({ $0.hasExpectedSize(at: file($0)) })) {
             state = .ready
-            defaults.removeObject(forKey: requestKey)
+            endRequest()
         } else if let saved = defaults.string(forKey: requestKey) {
             request = saved
-            state = .downloading
+            if let bytes = defaults.object(forKey: pausedKey) as? NSNumber {
+                downloadedBytes = bytes.int64Value
+                state = .paused
+            } else {
+                state = .downloading
+            }
             restore(saved)
         } else if FileManager.default.fileExists(atPath: self.directory.path) {
             state = .failed("Download incomplete.")
@@ -178,8 +197,13 @@ final class ModelAssets: NSObject, ObservableObject, @preconcurrency URLSessionD
                 $0.taskDescription?.hasPrefix(id + "/") == true && $0.state != .completed
             }) {
                 activeDownload = task
-                if task.state == .suspended { task.resume() }
-            } else { advance(id) }
+                if state == .paused {
+                    if task.state == .running { task.suspend() }
+                } else {
+                    if let asset = asset(for: task) { updateProgress(task.countOfBytesReceived, for: asset) }
+                    if task.state == .suspended { task.resume() }
+                }
+            } else if state != .paused { advance(id) }
         }
     }
 
@@ -205,6 +229,22 @@ final class ModelAssets: NSObject, ObservableObject, @preconcurrency URLSessionD
         } catch { fail(error) }
     }
 
+    func pauseDownload() {
+        guard state == .downloading else { return }
+        defaults.set(downloadedBytes, forKey: pausedKey)
+        state = .paused
+        activeDownload?.suspend()
+    }
+
+    func resumeDownload() {
+        refreshSharedModel()
+        guard state == .paused, let id = request else { return }
+        defaults.removeObject(forKey: pausedKey)
+        state = .downloading
+        if let activeDownload { activeDownload.resume() }
+        else { restore(id) }
+    }
+
     private func advance(_ id: String) {
         guard request == id else { return }
         for asset in pack.assets where !verifiedAssets.contains(asset.name) {
@@ -219,7 +259,7 @@ final class ModelAssets: NSObject, ObservableObject, @preconcurrency URLSessionD
                 return
             }
             state = .downloading
-            updateProgress(0)
+            updateProgress(0, for: asset)
             let resume = destination.appendingPathExtension("resume")
             let task: URLSessionDownloadTask
             if let data = try? Data(contentsOf: resume) {
@@ -242,7 +282,7 @@ final class ModelAssets: NSObject, ObservableObject, @preconcurrency URLSessionD
                 try Data().write(to: marker, options: .atomic)
                 validation = nil
                 endRequest()
-                progress = 1
+                downloadedBytes = pack.downloadBytes
                 state = .ready
                 refreshSharedModel()
                 finishBackgroundDeliveryIfPossible()
@@ -288,15 +328,16 @@ final class ModelAssets: NSObject, ObservableObject, @preconcurrency URLSessionD
         return pack.assets.first { task.taskDescription == request + "/" + $0.name }
     }
 
-    private func updateProgress(_ current: Int64) {
-        let verified = pack.assets.filter { verifiedAssets.contains($0.name) }.reduce(Int64(0)) { $0 + $1.bytes }
-        progress = min(1, Double(verified + max(0, current)) / Double(pack.downloadBytes))
+    private func updateProgress(_ current: Int64, for asset: ModelAsset) {
+        // Files download in order. After relaunch the in-memory verification set is empty.
+        let previous = pack.assets.prefix { $0.name != asset.name }.reduce(Int64(0)) { $0 + $1.bytes }
+        downloadedBytes = previous + min(asset.bytes, max(0, current))
     }
 
     func urlSession(_ session: URLSession, downloadTask: URLSessionDownloadTask,
                     didWriteData bytesWritten: Int64, totalBytesWritten: Int64, totalBytesExpectedToWrite: Int64) {
-        guard asset(for: downloadTask) != nil else { return }
-        updateProgress(totalBytesWritten)
+        guard state == .downloading, let asset = asset(for: downloadTask) else { return }
+        updateProgress(totalBytesWritten, for: asset)
     }
 
     func urlSession(_ session: URLSession, downloadTask: URLSessionDownloadTask, didFinishDownloadingTo location: URL) {
@@ -309,6 +350,8 @@ final class ModelAssets: NSObject, ObservableObject, @preconcurrency URLSessionD
             let pending = file(asset).appendingPathExtension("pending")
             try? FileManager.default.removeItem(at: pending)
             try FileManager.default.moveItem(at: location, to: pending)
+            // A completion queued before Pause must not start the next asset.
+            guard state != .paused else { return }
             verify(asset, at: pending, id: id)
         } catch { fail(error) }
     }
@@ -317,6 +360,10 @@ final class ModelAssets: NSObject, ObservableObject, @preconcurrency URLSessionD
         guard let error = error as NSError?, let asset = asset(for: task) else { return }
         if let resume = error.userInfo[NSURLSessionDownloadTaskResumeData] as? Data {
             try? resume.write(to: file(asset).appendingPathExtension("resume"), options: .atomic)
+        }
+        if state == .paused {
+            activeDownload = nil
+            return
         }
         fail(error)
     }
@@ -338,6 +385,7 @@ final class ModelAssets: NSObject, ObservableObject, @preconcurrency URLSessionD
         verifiedAssets.removeAll()
         activeDownload = nil
         defaults.removeObject(forKey: requestKey)
+        defaults.removeObject(forKey: pausedKey)
     }
 
     private func fail(_ error: Error) {
@@ -373,7 +421,7 @@ final class ModelAssets: NSObject, ObservableObject, @preconcurrency URLSessionD
         do {
             if FileManager.default.fileExists(atPath: directory.path) { try FileManager.default.removeItem(at: directory) }
             if removeShared { try sharedModel?.remove() }
-            progress = 0
+            downloadedBytes = 0
             state = .absent
             refreshSharedModel()
             finishBackgroundDeliveryIfPossible()

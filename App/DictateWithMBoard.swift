@@ -133,7 +133,10 @@ struct TranslateWithMBoard: AppIntent {
         }
         let source = Locale.Language(identifier: "en")
         let destination = Locale.Language(identifier: target.rawValue)
-        switch await LanguageAvailability().status(from: source, to: destination) {
+        let status = try await TranslationLanguages.packStatus {
+            await LanguageAvailability().status(from: source, to: destination)
+        }
+        switch status {
         case .installed:
             return TranslationSession(installedSource: source, target: destination)
         case .supported:

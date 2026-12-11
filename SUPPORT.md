@@ -12,6 +12,10 @@ For [Translate on the MBoard toolbar](README.md#translate-directly-in-the-keyboa
 
 For the [Translate with MBoard shortcut](README.md#translate-with-mboard), use both 0.4.0 apps or later, finish dictation and enable Full Access for MBoard. Leave the cursor at the end without selecting text. With both updates, the shortcut accepts up to 2,000 written units or 32 KiB, whichever comes first. Stacked Burmese letters and marks count with their syllable. Check **Menu → View Models** for English and **Menu → Default Translation Language** for the shortcut target. The shortcut requires iOS 18 or later for English. For other targets, use iOS 26 or later and translate a note to install the language pair first.
 
+If **Replace** is disabled, the editor could not show MBoard the whole original at once. Use **Add Below** to keep the original or tap **Copy** to copy the full translation. Tap **×** to close the preview without editing your draft.
+
+For a paused MSpeech model download, open **Menu → View Models** and tap **Resume Download**. **Cancel Download** discards the partial download. If an Apple language download was cancelled, retry the translation in a saved note and follow the system prompt.
+
 When reporting a translation problem, include the method, host app, language, selection or cursor position and error message. Use sample text.
 
 **Private support** — [eimg@fairwayweb.com](mailto:eimg@fairwayweb.com)

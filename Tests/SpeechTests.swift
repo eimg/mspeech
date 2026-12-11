@@ -48,7 +48,14 @@ final class SpeechTests: XCTestCase {
         first.refreshSharedModel()
         XCTAssertEqual(first.installedFiles?.directory, shared.directory)
         XCTAssertFalse(fm.fileExists(atPath: local.path))
-        let next = ModelAssets(pack: .english, directory: local, defaults: defaults, sharedEnglish: shared)
+        // A paused private transfer from a prior launch becomes redundant after publication.
+        try fm.createDirectory(at: local, withIntermediateDirectories: true)
+        try Data("partial".utf8).write(to: local.appendingPathComponent("tokenizer.model"))
+        defaults.set(key, forKey: "English.downloadRequest.v1")
+        defaults.set(7, forKey: "English.pausedBytes.v1")
+        let next = ModelAssets(pack: .english, directory: local, defaults: defaults, sessionIdentifier: key, sharedEnglish: shared)
+        XCTAssertFalse(fm.fileExists(atPath: local.path))
+        XCTAssertNil(defaults.object(forKey: "English.pausedBytes.v1"))
         XCTAssertEqual(next.state, .ready)
         XCTAssertEqual(next.installedFiles?.directory, shared.directory)
         next.cancelDownload()
@@ -67,6 +74,9 @@ final class SpeechTests: XCTestCase {
     }
 
     func testTranslationFailureMessages() {
+        if #available(iOS 26, *) {
+            XCTAssertEqual(TranslationFailure(TranslationError.alreadyCancelled), .cancelled)
+        }
         XCTAssertEqual(TranslationFailure(CancellationError()), .cancelled)
         XCTAssertEqual(TranslationFailure(URLError(.cancelled)), .cancelled)
         let wrapped = NSError(domain: "Translation", code: 1,
@@ -76,6 +86,27 @@ final class SpeechTests: XCTestCase {
                                   userInfo: [NSLocalizedDescriptionKey: "The operation was cancelled."])
         XCTAssertEqual(TranslationFailure(systemError), .cancelled)
         XCTAssertEqual(TranslationFailure(URLError(.unknown)).rawValue, "ဘာသာပြန်နိုင်ခြင်းမရှိပါ")
+    }
+
+    @available(iOS 18, *)
+    func testLanguagePackRechecksOnlyPotentialDownloads() async throws {
+        for initial: LanguageAvailability.Status in [.installed, .unsupported, .supported] {
+            var calls = 0
+            let result = try await TranslationLanguages.packStatus {
+                calls += 1
+                return calls == 1 ? initial : .installed
+            }
+            XCTAssertEqual(calls, initial == .supported ? 2 : 1)
+            XCTAssertEqual(result, initial == .unsupported ? .unsupported : .installed)
+        }
+        let missing = try await TranslationLanguages.packStatus { .supported }
+        XCTAssertEqual(missing, .supported)
+        let cancelled = Task { try await TranslationLanguages.packStatus { .supported } }
+        cancelled.cancel()
+        do {
+            _ = try await cancelled.value
+            XCTFail("Cancellation must stop the availability check.")
+        } catch is CancellationError {}
     }
 
     @MainActor func testBurmeseTranslationFailureLayout() throws {
@@ -211,6 +242,69 @@ final class SpeechTests: XCTestCase {
         }
         XCTAssertEqual(try store.load()[0].translations, saved.translations)
     }
+
+    @MainActor func testPausedDownloadRestoresWithoutStartingAndRechecksPendingFile() async throws {
+        let id = UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: id))
+        defer { defaults.removePersistentDomain(forName: id) }
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(id)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let pending = directory.appendingPathComponent("tokenizer.model.pending")
+        try Data("incomplete".utf8).write(to: pending)
+        defaults.set(id, forKey: "English.downloadRequest.v1")
+        defaults.set(1234567, forKey: "English.pausedBytes.v1")
+        let assets = ModelAssets(pack: .english, directory: directory, defaults: defaults, sessionIdentifier: id)
+        try await Task.sleep(for: .milliseconds(300))
+        XCTAssertEqual(assets.state, .paused)
+        XCTAssertEqual(assets.downloadedBytes, 1234567)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: pending.path))
+        assets.resumeDownload()
+        let deadline = ContinuousClock.now.advanced(by: .seconds(5))
+        while ContinuousClock.now < deadline {
+            if case .failed = assets.state { break }
+            try await Task.sleep(for: .milliseconds(20))
+        }
+        guard case .failed = assets.state else { return XCTFail("Expected verification failure") }
+        XCTAssertFalse(FileManager.default.fileExists(atPath: pending.path))
+        XCTAssertNil(defaults.object(forKey: "English.pausedBytes.v1"))
+        XCTAssertNil(assets.installedFiles)
+    }
+
+    #if targetEnvironment(simulator)
+    @MainActor func testPauseAndResumeEnglishBackgroundTransfer() async throws {
+        guard let mirror = ProcessInfo.processInfo.environment["MSPEECH_TEST_ENGLISH_MIRROR"],
+              let url = URL(string: mirror) else { throw XCTSkip("Requires a local English model mirror") }
+        let id = UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: id))
+        defer { defaults.removePersistentDomain(forName: id) }
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(id)
+        let assets = ModelAssets(pack: .english, source: url, directory: directory, defaults: defaults, sessionIdentifier: id)
+        defer { assets.remove() }
+        assets.download()
+        let deadline = ContinuousClock.now.advanced(by: .seconds(90))
+        while assets.downloadedBytes < 5_000_000 && ContinuousClock.now < deadline {
+            if case .failed(let reason) = assets.state { return XCTFail(reason) }
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        assets.pauseDownload()
+        let bytes = assets.downloadedBytes
+        XCTAssertGreaterThanOrEqual(bytes, 5_000_000)
+        XCTAssertLessThan(bytes, assets.pack.downloadBytes)
+        try await Task.sleep(for: .milliseconds(400))
+        XCTAssertEqual(assets.state, .paused)
+        XCTAssertEqual(assets.downloadedBytes, bytes)
+        XCTAssertNil(assets.installedFiles)
+        assets.resumeDownload()
+        while assets.state != .ready && ContinuousClock.now < deadline {
+            if case .failed(let reason) = assets.state { return XCTFail(reason) }
+            try await Task.sleep(for: .milliseconds(50))
+        }
+        XCTAssertEqual(assets.state, .ready)
+        XCTAssertEqual(assets.progress, 1)
+        XCTAssertEqual(assets.installedFiles?.directory, directory)
+    }
+    #endif
 
     @MainActor func testEnglishDownloadRejectsCorruptFileAndCanBeRemoved() async throws {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)

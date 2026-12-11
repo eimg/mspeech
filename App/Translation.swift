@@ -78,8 +78,21 @@ struct TranslationLanguages {
     @available(iOS 18, *)
     static let catalog = Task { await load() }
 
+    // On a cold launch the system may briefly report an installed pair as only supported.
+    // Recheck just the requested pair before prompting or failing a shortcut.
     @available(iOS 18, *)
-    static func load() async -> Self {
+    static func packStatus(_ check: () async -> LanguageAvailability.Status) async throws -> LanguageAvailability.Status {
+        let status = await check()
+        try Task.checkCancellation()
+        guard status == .supported else { return status }
+        try await Task.sleep(for: .milliseconds(300))
+        let confirmed = await check()
+        try Task.checkCancellation()
+        return confirmed
+    }
+
+    @available(iOS 18, *)
+    static func load(recheckMissingPacks: Bool = false) async -> Self {
         #if DEBUG && targetEnvironment(simulator)
         if let fixture = ProcessInfo.processInfo.environment["MSPEECH_UI_TEST_LANGUAGES"] {
             let installed = ProcessInfo.processInfo.environment["MSPEECH_UI_TEST_INSTALLED_LANGUAGES"] ?? ""
@@ -91,11 +104,25 @@ struct TranslationLanguages {
         let english = Locale.Language(identifier: "en")
         var supported = Set<TranslationTarget>()
         var installed = Set<TranslationTarget>()
+        var pending: [Locale.Language] = []
         for language in await availability.supportedLanguages where language.languageCode != "en" {
+            if Task.isCancelled { break }
             let status = await availability.status(from: english, to: language)
             if status == .installed || status == .supported {
                 supported.insert(TranslationTarget(language))
                 if status == .installed { installed.insert(TranslationTarget(language)) }
+                else if recheckMissingPacks { pending.append(language) }
+            }
+        }
+        // Only Settings displays installation status. Wait once for the whole list.
+        if !pending.isEmpty {
+            try? await Task.sleep(for: .milliseconds(300))
+            let refreshed = LanguageAvailability()
+            for language in pending {
+                if Task.isCancelled { break }
+                if await refreshed.status(from: english, to: language) == .installed {
+                    installed.insert(TranslationTarget(language))
+                }
             }
         }
         return Self(supported: supported, installed: installed)
@@ -134,7 +161,7 @@ struct DefaultTranslationLanguage: View {
             .toolbar { SheetCloseItem(identifier: "closeDefaultLanguage") { dismiss() } }
             .task(id: scenePhase) {
                 guard scenePhase == .active else { return }
-                let current = await TranslationLanguages.load()
+                let current = await TranslationLanguages.load(recheckMissingPacks: true)
                 if !Task.isCancelled { languages = current }
             }
         }
@@ -146,6 +173,7 @@ struct DefaultTranslationLanguage: View {
             case .ready: return "Ready offline"
             case .checking: return "Checking model…"
             case .downloading: return "Downloading model…"
+            case .paused: return "Model download paused"
             case .absent, .failed: return "English model required"
             }
         }
@@ -290,6 +318,10 @@ enum TranslationFailure: String {
     case cancelled = "ဘာသာပြန်ခြင်း ဆက်မလုပ်ခဲ့ပါ"
 
     init(_ error: Error) {
+        if #available(iOS 26, *), case TranslationError.alreadyCancelled = error {
+            self = .cancelled
+            return
+        }
         let nsError = error as NSError
         if error is CancellationError ||
             (nsError.domain == NSCocoaErrorDomain && nsError.code == NSUserCancelledError) ||
@@ -459,8 +491,9 @@ struct TranslationResult: View {
         let target = Locale.Language(identifier: request.target.rawValue)
         return progress.translationTask(source: source, target: target) { translator in
             do {
-                let status = await LanguageAvailability().status(from: source, to: target)
-                try Task.checkCancellation()
+                let status = try await TranslationLanguages.packStatus {
+                    await LanguageAvailability().status(from: source, to: target)
+                }
                 guard status != .unsupported else {
                     transient.failures[request.cacheKey] = .unavailable
                     return

@@ -208,7 +208,7 @@ private struct MBoardGuide: View {
                              Text("ကီးဘုတ်ပေါ်ရှိ ဘာသာစကားအမည်ကို နှိပ်ပြီး လိုအပ်လျှင် Download ကို နှိပ်ပါ။ ကီးဘုတ်က နောက်ဆုံး ဘာသာပြန်အောင်မြင်ခဲ့သော ဘာသာစကားကို သီးခြား မှတ်ထားပေးသည်။"))
                     }
                     step("ဘာသာပြန်ချက်ကို စစ်ဆေးပါ",
-                         Text("မူရင်းစာကို ပြောင်းရန် “အစားထိုးပါ” ကို နှိပ်ပါ။ “အောက်မှာ ထည့်ပါ” ပေါ်လျှင် မူရင်းစာအောက်တွင် တစ်ကြောင်းခြား၍ ထည့်ပေးသည်။ ပြန်ယူရန် Undo ပေါ်လာလျှင် ချက်ချင်းနှိပ်ပါ။ အခက်အခဲရှိပါက MBoard → Translation တွင် အသုံးပြုနည်းကို ကြည့်ပါ။"))
+                         Text(reviewInstructions))
                 }
             } else if topic == .dictate {
                 Section("Back Tap") {
@@ -230,12 +230,16 @@ private struct MBoardGuide: View {
                     step("စာကို ဘာသာပြန်ရန်",
                          Text("အသံဖြင့် စာရေးနေပါက အရင်ပိတ်ပါ။ MBoard ကီးဘုတ် ဖွင့်ထားချိန်တွင် စာမရွေးဘဲ မြန်မာစာအဆုံးတွင် တစ်ချက်တို့ပါ။ App နှစ်ခုလုံးကို အပ်ဒိတ်လုပ်ထားလျှင် စာလုံးရေ ၂၀၀၀ အထိ ဘာသာပြန်နိုင်သည်။"))
                     step("ဘာသာပြန်ချက်ကို စစ်ဆေးပါ",
-                         Text("\(translationTrigger) ဘာသာပြန်ချက်ကို စစ်ဆေးပြီး “အစားထိုးပါ” သို့မဟုတ် “အောက်မှာ ထည့်ပါ” ကို နှိပ်ပါ။ “အောက်မှာ ထည့်ပါ” က မူရင်းစာအောက်တွင် တစ်ကြောင်းခြား၍ ထည့်ပေးသည်။ အစားထိုးပြီးနောက် Undo ပေါ်လာလျှင် မူရင်းစာကို ပြန်ယူနိုင်သည်။"))
+                         Text("\(translationTrigger) \(reviewInstructions)"))
                 }
             }
         }
         .navigationTitle(topic.rawValue)
         .navigationBarTitleDisplayMode(.inline)
+    }
+
+    private var reviewInstructions: String {
+        "မူရင်းစာအောက်တွင် တစ်ကြောင်းခြား၍ ဘာသာပြန်ချက်ကို ထည့်ရန် “အောက်မှာထည့်ပါ” ကို နှိပ်ပါ။ မူရင်းစာတစ်ခုလုံးကို တစ်ကြိမ်တည်း ဖတ်နိုင်မှသာ “အစားထိုးပါ” ကို နှိပ်နိုင်သည်။ အစားထိုးပြီးနောက် Undo ပေါ်လာလျှင် ချက်ချင်းနှိပ်၍ မူရင်းစာကို ပြန်ယူနိုင်သည်။ မူရင်းစာကို မပြောင်းဘဲ ဘာသာပြန်ချက်ကို ကူးယူရန် ညာဘက်အပေါ်ထောင့်ရှိ စာရွက်နှစ်ရွက်ပုံကို နှိပ်ပါ။ ပိတ်ရန် ဘယ်ဘက်အပေါ်ထောင့်ရှိ × ကို နှိပ်ပါ။"
     }
 
     private var translationTrigger: String {
@@ -311,7 +315,7 @@ private struct ModelDownloadRow: View {
                 Text(verbatim: failure).font(.footnote).foregroundStyle(.secondary)
             }
             switch assets.state {
-            case .downloading, .checking, .failed:
+            case .downloading, .paused, .checking, .failed:
                 ModelDownloadStatus(assets: assets).padding(.top, 6)
             case .ready, .absent: EmptyView()
             }
@@ -342,7 +346,7 @@ private struct ModelDownloadRow: View {
                 .accessibilityIdentifier("download-" + assets.pack.key)
         case .ready, .failed:
             options
-        case .downloading, .checking:
+        case .downloading, .paused, .checking:
             EmptyView()
         }
     }
@@ -369,14 +373,21 @@ struct ModelDownloadStatus: View {
         case .absent:
             Button("Download · \(assets.pack.sizeLabel)") { assets.download() }
                 .buttonStyle(.borderless).accessibilityIdentifier("download-" + assets.pack.key)
-        case .downloading:
-            HStack(spacing: 12) {
-                ProgressView(value: assets.progress) { Text("Downloading…") }
-                    currentValueLabel: { Text(assets.progress, format: .percent.precision(.fractionLength(0))) }
-                Button("Cancel", role: .cancel) { assets.cancelDownload() }
-                    .buttonStyle(.borderless).accessibilityIdentifier("cancel-" + assets.pack.key)
+        case .downloading, .paused:
+            let megabytes = Double(assets.downloadedBytes) / 1_000_000
+            VStack(alignment: .leading, spacing: 6) {
+                ProgressView(value: assets.progress) {
+                    Text(assets.state == .paused ? "Paused" : "Downloading…")
+                }
+                Text("\(megabytes, format: .number.precision(.fractionLength(0...1))) of \(assets.pack.sizeLabel) · \(Int(assets.progress * 100))%")
+                    .monospacedDigit().foregroundStyle(.secondary)
+                    .accessibilityIdentifier("progress-" + assets.pack.key)
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 20) { transferButtons }.fixedSize()
+                    VStack(alignment: .leading) { transferButtons }
+                }
             }
-            .font(.subheadline)
+            .font(.subheadline).buttonStyle(.borderless)
         case .checking:
             ProgressView("Checking model…").controlSize(.small)
         case .failed(let reason):
@@ -385,6 +396,22 @@ struct ModelDownloadStatus: View {
         case .ready:
             EmptyView()
         }
+    }
+
+    @ViewBuilder private var transferButtons: some View {
+        let paused = assets.state == .paused
+        Button {
+            if paused { assets.resumeDownload() } else { assets.pauseDownload() }
+        } label: {
+            Text(paused ? "Resume Download" : "Pause").frame(minWidth: 44, minHeight: 44)
+        }
+        .accessibilityIdentifier((paused ? "resume-" : "pause-") + assets.pack.key)
+        Button(role: .destructive) {
+            assets.cancelDownload()
+        } label: {
+            Text("Cancel Download").frame(minHeight: 44)
+        }
+        .accessibilityIdentifier("cancel-" + assets.pack.key)
     }
 }
 

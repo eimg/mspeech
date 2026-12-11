@@ -153,6 +153,10 @@ final class DictationTests: XCTestCase {
         let direct = openGuide("toolbarTranslationGuide", label: "ကီးဘုတ်မှ တိုက်ရိုက် ဘာသာပြန်နည်း", title: "Translate")
         scrollTo(detail("MBoard → Translation"))
         scrollTo(detail("Allow Full Access ဖွင့်ရန်နှင့် Back Tap သတ်မှတ်ရန် မလိုပါ။"))
+        let toolbarReview = detail("အောက်မှာထည့်ပါ")
+        scrollTo(toolbarReview)
+        XCTAssertTrue(toolbarReview.label.contains("စာရွက်နှစ်ရွက်ပုံ"))
+        XCTAssertTrue(toolbarReview.label.contains("×"))
         XCTAssertFalse(detail("Shortcuts App →").exists)
         direct.buttons.firstMatch.tap()
         if #available(iOS 18, *), UIDevice.current.userInterfaceIdiom == .phone {
@@ -174,6 +178,9 @@ final class DictationTests: XCTestCase {
             let review = detail("သုံးချက်တို့ပါ")
             scrollTo(review)
             XCTAssertTrue(review.label.contains("အစားထိုးပါ"))
+            XCTAssertTrue(review.label.contains("အောက်မှာထည့်ပါ"))
+            XCTAssertTrue(review.label.contains("စာရွက်နှစ်ရွက်ပုံ"))
+            XCTAssertTrue(review.label.contains("×"))
             XCTAssertTrue(review.label.contains("Undo"))
             translation.buttons.firstMatch.tap()
         } else {
@@ -204,6 +211,7 @@ final class DictationTests: XCTestCase {
         XCTAssertTrue(policy.waitForExistence(timeout: 5))
         let policyText = policy.value as? String ?? policy.label
         XCTAssertTrue(policyText.hasPrefix("MSpeech Privacy Policy"))
+        XCTAssertTrue(policyText.contains("only the complete translation"))
         XCTAssertFalse(policyText.contains("ကိုယ်ရေး"))
         app.navigationBars["Privacy Policy"].buttons.firstMatch.tap()
         app.buttons["credits"].tap()
@@ -895,14 +903,40 @@ final class DictationTests: XCTestCase {
     }
 
     func testCancelRajDownloadRestoresDownloadButton() throws {
+        continueAfterFailure = false
         let app = XCUIApplication()
-        app.launch()
-        app.buttons["appMenu"].tap()
-        app.buttons["models"].tap()
+        func openModels() {
+            app.launch()
+            let menu = app.buttons["appMenu"]
+            let ready = XCTNSPredicateExpectation(predicate: NSPredicate(format: "hittable == true"), object: menu)
+            XCTAssertEqual(XCTWaiter.wait(for: [ready], timeout: 10), .completed)
+            menu.tap()
+            app.buttons["models"].tap()
+            XCTAssertTrue(app.navigationBars["Models"].waitForExistence(timeout: 5))
+        }
+        openModels()
         let download = app.buttons["download-Raj"]
         let cancel = app.buttons["cancel-Raj"]
-        try XCTSkipUnless(download.exists || cancel.exists, "Requires an uninstalled model or pending download")
-        if download.exists { download.tap() }
+        try XCTSkipUnless(download.exists, "Requires an uninstalled model without an existing download")
+        download.tap()
+        defer { if cancel.exists && cancel.isHittable { cancel.tap() } }
+        let pause = app.buttons["pause-Raj"]
+        XCTAssertTrue(pause.waitForExistence(timeout: 4))
+        pause.tap()
+        let resume = app.buttons["resume-Raj"]
+        XCTAssertTrue(resume.waitForExistence(timeout: 4))
+        let progress = app.staticTexts["progress-Raj"]
+        XCTAssertTrue(progress.label.contains("MB"))
+        XCTAssertTrue(progress.label.contains("%"))
+        let paused = XCTAttachment(screenshot: app.screenshot())
+        paused.name = "Paused model download"
+        paused.lifetime = .keepAlways
+        add(paused)
+        app.terminate()
+        openModels()
+        XCTAssertTrue(resume.waitForExistence(timeout: 4))
+        resume.tap()
+        XCTAssertTrue(pause.waitForExistence(timeout: 4))
         XCTAssertTrue(cancel.waitForExistence(timeout: 4))
         cancel.tap()
         XCTAssertTrue(download.waitForExistence(timeout: 5))
