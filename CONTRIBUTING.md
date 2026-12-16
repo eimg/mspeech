@@ -2,27 +2,31 @@
 
 ## Build and test
 
-Run the MSpeech UI tests with and without MBoard installed. The home screen offers the standalone recorder and a menu with View Models, App Information and Clear History. Clearing history requires confirmation. On iPhones running iOS 18 or later, App Information opens separate Back Tap guides for Double Tap dictation and Triple Tap translation. Each guide has a separate MBoard download link. Other devices keep the “MBoard တွင် အသုံးပြုရန်” guide with shortcut translation on iOS 18 or later. During a shortcut session, the home screen shows a session banner with a Stop control.
+Run the MSpeech UI tests with and without MBoard installed. Confirm that App Information contains support, privacy and credits, with no keyboard setup guides. Check that the built app registers no keyboard shortcuts and embeds no Live Activity extension.
 
-Run the four `DictationTests/testRecorder…` cases to check the top notification, its four-second timeout, microphone permission and Settings at larger text sizes, and retrying an unsaved note. Keep the active Back Tap banner and its Stop button accessible above the notification.
+Run the four `DictationTests/testRecorder…` cases to check the top notification, its four-second timeout, microphone permission and Settings at larger text sizes, and retrying an unsaved note.
 
 Keep the build number fixed during local development. Assign a new build number when preparing the next upload to App Store Connect.
 
-Building SentencePiece and the Raj runtime requires CMake and Ninja. The asset script builds the pinned llama.cpp libraries for arm64 iOS devices and arm64 simulators. Run simulator tests on an Apple silicon Mac. Only Freococo speech recognition weights are bundled. All optional downloads use the URLs and checksums in App/ModelAssets.swift. Nara SAR runs with the existing ONNX Runtime and its native CTC beam decoder.
+Building SentencePiece and the Raj runtime requires CMake and Ninja. The asset script builds the pinned llama.cpp libraries for arm64 iOS devices and arm64 simulators. Run simulator tests on an Apple silicon Mac. The app bundles Freococo for recognition and Htet Myat for reading. Optional recognition and translation downloads use the URLs and checksums in App/ModelAssets.swift. Nara SAR runs with the existing ONNX Runtime and its native CTC beam decoder.
 
-On a fresh checkout, run `./Scripts/prepare-assets.sh` on a Mac to restore the pinned model and runtime. Open **BurmeseSpeech.xcodeproj**, select the **BurmeseSpeech** scheme and run on an iPhone or simulator. For a physical device, select your development team under **Signing & Capabilities**. The app uses the bundle ID `com.eimg.burmesespeech`.
+On a fresh checkout, [prepare the Read Aloud assets](#read-aloud), then run `./Scripts/prepare-assets.sh` on a Mac to restore the pinned model and runtime. Open **BurmeseSpeech.xcodeproj**, select the **BurmeseSpeech** scheme and run on an iPhone or simulator. For a physical device, select your development team under **Signing & Capabilities**. The app uses the bundle ID `com.eimg.burmesespeech`.
 
 For the test target, run `./Scripts/prepare-assets.sh --tests` to fetch the upstream test clip. Choose **Product → Test** on an iPhone simulator running iOS 17 or later. Calendar UI tests seed local history in Debug. For a Release simulator test run, pass `-configuration Release ENABLE_TESTABILITY=YES` to `xcodebuild test` so the test bundle can import the app. The test bundle contains the upstream sample clip for verifying pause detection, inference, and text persistence. On a phone, test a normal pause, manual stop, microphone permission and dictation in airplane mode.
 
 To run the Nara SAR and Raj download and recognition tests, set `TEST_RUNNER_MSPEECH_TEST_MODEL_DOWNLOAD=1` for the simulator test run. Together the two model packs download about 1.3 GB.
 
-## Translate with MBoard checks
+## Read Aloud
 
-Keep `App/TranslationBridge.swift` and `App/TranslationDraft.swift` byte-identical to their counterparts in MBoard’s `Core` directory. On a simulator with the English pack installed, run `SpeechTests/SpeechTests/testTranslateWithMBoardUsesInstalledModel` and `testLongTranslateWithMBoardUsesInstalledModel` with `TEST_RUNNER_MSPEECH_TEST_ENGLISH_INSTALLED=1`. This invokes the shortcut with a simulated keyboard reply and real offline inference. Compare every line of the short result, including the blank line. On device, repeat with a downloaded Apple language and check the same line breaks. Also test setup failures, interrupted requests, defaults and saved-note changes. On iPhone, check both updated 0.4.1 apps with Full Access, dictation stopped, airplane mode, selection refusal, a short draft and a draft with 2,000 Burmese syllables within 32 KiB. The simulator test sends 90 sentences totaling more than 2,000 Swift characters. Verify Add Below preserves the original and leaves a blank line. In both previews check Close, Copy with blank lines, Replace, Undo, missing languages and a changed caret. Check that Add Below stays available when the editor shows only part of the original and Replace is disabled.
+Use the [MBoard voice preparation steps](https://github.com/eimg/mboard/blob/main/CONTRIBUTING.md#prepare-read-aloud) in the adjacent `../mboard` checkout. If that checkout already builds, the generated Htet Myat pack is ready. For a different location, point `MBOARD_VOICE_PACK` at the prepared `android/app/src/main/assets/nara/pack` directory. Run `./Scripts/prepare-assets.sh` in MSpeech. It checks and copies the pinned files into the ignored `Resources/nara/pack` directory. Xcode verifies them before bundling. The installed app is self-contained.
+
+Keep the voice catalog, samples and local WebKit scripts aligned with MBoard. Both apps verify optional archives against the bundled catalog and publish the five data files under `Library/Application Support/voices-v1` in the dedicated dictation App Group. Each app manages its own downloads and voice preference. The updated MBoard app migrates complete installations at launch. The keyboard can read the original location until migration succeeds. MSpeech has no access to MBoard’s preferences group.
+
+On a disposable simulator, install Shoon in MBoard, open the updated MBoard app and run `testReaderReusesMBoardVoice` with `TEST_RUNNER_MSPEECH_TEST_SHOON_INSTALLED=1`. The test selects Shoon, plays a mixed-language passage and restores Htet Myat. Also check the reverse direction, removal, interrupted downloads, microphone handoff, headphone removal and offline playback on a phone.
 
 ## English translation checks
 
-The English pack uses the original BF16 files directly. The native decoder reads mapped weights in tiles, uses SentencePiece, and keeps decoder attention state only for the current request. It runs on the optional inference actor. The main recorder does not load translation files. MBoard’s direct keyboard workflow reads the same verified pack independently. Keep `App/TranslationModel.swift` identical to MBoard’s `Core/TranslationModel.swift`. Run `testSharedEnglishMigrationAndReuse` to check migration, reuse and removal. Results are keyed by target, model revision and a digest of the exact displayed text inside each saved note.
+The English pack uses the original BF16 files directly. The native decoder reads mapped weights in tiles, uses SentencePiece, and keeps decoder attention state only for the current request. It runs on the optional inference actor. The main recorder does not load translation files. MBoard’s direct keyboard workflow reads the same verified pack independently. Keep the shared directory, revision and checksums aligned with MBoard’s `Core/TranslationModel.swift`. Run `testSharedEnglishMigrationAndReuse` to check migration, reuse and removal. Results are keyed by target, model revision and a digest of the exact displayed text inside each saved note.
 
 For a local comparison use Python 3.12 with torch 2.9.1, transformers 4.57.6, safetensors, sentencepiece, numpy, soundfile and onnxruntime. Run `./Scripts/prepare-assets.sh --tests` first. Keep all evaluation weights and outputs outside the checkout.
 
@@ -46,23 +50,6 @@ The model and tokenizer total 424,023,615 bytes. On the iPhone 17 simulator the 
 
 - [Freococo Burmese ASR](https://huggingface.co/freococo/myanmar_asr/tree/e40d48e354f6ee1b8e15e4fc513cfba7d624e80a) and [ONNX export](https://huggingface.co/thura2/freococo-myanmar-asr-onnx/tree/e5041e673745d9fcd62872710820c22d8ccb9307). The app downsamples mono input to 16 kHz and joins the recognized Burmese syllables.
 - [Microsoft ONNX Runtime 1.24.2](https://www.nuget.org/packages/Microsoft.ML.OnnxRuntime/1.24.2). The model and runtime ship with the app. See Resources for licenses and third-party notices.
-
-## Testing with MBoard
-
-On an iPhone simulator running iOS 18 or later with MBoard installed, MSpeech microphone access granted and Live Activities enabled, set `TEST_RUNNER_MSPEECH_TEST_SHORTCUT=1` for `xcodebuild test`. The test invokes the intent directly. It checks that a missing keyboard shows a brief hint with the microphone off, then simulates a ready keyboard, ends the phrase with a second invocation and checks that another session can start.
-
-On a physical iPhone running iOS 18 or later, grant MSpeech microphone access, enable Live Activities, and allow Full Access for MBoard. Assign **Dictate with MBoard** to Double Back Tap. Open a note in Notes and start each shortcut test with the microphone off.
-
-- With MBoard 0.2.2 or later, speak and pause twice. Verify that both phrases appear in order. Double-back-tap to close the mic and verify audio playback resumes. Hide the keyboard and try again. The mic should stay off.
-- With the updated MBoard, start local dictation and trigger Back Tap during startup, recording and transcription. The local phrase should finish without MSpeech opening its microphone. With a shortcut session active, the keyboard mic should control that session. Test near-simultaneous taps and failed startup as well.
-
-### Microphone ownership and reservations
-
-MSpeech’s initial `shortcut-check` can include an optional `reservationExpires` date, five seconds after the request. The current MBoard source keeps its idle/caret/permission guards, calls `confirmShortcut(readySince:reservingMicrophone: true)`, and checks `shortcutReservation()` before accepting a local mic tap. Confirmation writes a request-specific reservation before the existing UUID acknowledgment. MBoard also reserves for legacy requests that lack an expiry field. While reserved, show the starting state. A published MSpeech session then owns the toolbar. Release or expiry returns it to the normal state.
-
-MSpeech validates a granted reservation immediately before activating audio and releases it after publishing the session or on failure/cancellation. Existing MBoard versions can still return the original acknowledgment. Full startup overlap protection requires the matching MBoard integration; older released keyboards only provide the legacy readiness check. Keep MSpeech’s `App/DictationBridge.swift` and MBoard’s `Core/DictationBridge.swift` protocol behavior synchronized. Run MBoard’s `testShortcutReservationBlocksLocalStartAndRecovers` with the simulator App Group paths documented in its contributing guide, alongside MSpeech’s reservation and shortcut tests. MBoard’s built-in recognition uses its own bundled quantized model and its own microphone permission; MSpeech’s optional Nara and Raj models do not participate in keyboard dictation.
-
-Keep the mspeech and mboard checkouts side by side. Sign the app and Live Activity extension with the same team as MBoard and provision the dedicated App Group `group.com.eimg.mboard.dictation` for both apps and the keyboard. On a physical iPhone, test starting from a closed app, audio interruptions, locking the device, and insertion in Messages. When the handoff changes, update both user guides and test the corresponding app versions together. [App Store listing and screenshots](APP_STORE.md)
 
 ## Prepare release screenshots
 

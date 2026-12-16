@@ -53,33 +53,6 @@ final class DictationTests: XCTestCase {
         }
     }
 
-    func testBackTapGuideAtAccessibilityTextSize() throws {
-        guard #available(iOS 18, *), UIDevice.current.userInterfaceIdiom == .phone else {
-            throw XCTSkip("Back Tap dictation requires an iPhone with iOS 18 or later.")
-        }
-        continueAfterFailure = false
-        let app = XCUIApplication()
-        app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
-        app.launch()
-        app.buttons["appMenu"].tap()
-        app.buttons["appInformation"].tap()
-        let guide = app.buttons["backTapGuide"]
-        for _ in 0..<20 where !guide.isHittable { app.swipeUp() }
-        guide.tap()
-        XCTAssertTrue(app.navigationBars["Dictate with MBoard"].waitForExistence(timeout: 5))
-        let detail = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "MBoard ကီးဘုတ် ဖွင့်ထားချိန်တွင်")).firstMatch
-        for _ in 0..<24 where !detail.isHittable { app.swipeUp() }
-        XCTAssertTrue(detail.isHittable)
-        XCTAssertTrue(detail.label.hasSuffix("ပိတ်ရန် နှစ်ချက် ထပ်တို့ပါ။"))
-        XCTAssertFalse(app.staticTexts["ဆက်ပြောရန်နှင့် မိုက်ပိတ်ရန်"].exists)
-        for _ in 0..<12 where detail.frame.maxY > app.frame.maxY { app.swipeUp() }
-        XCTAssertLessThanOrEqual(detail.frame.maxY, app.frame.maxY)
-        let screenshot = XCTAttachment(screenshot: app.screenshot())
-        screenshot.name = "Burmese guide at accessibility text size"
-        screenshot.lifetime = .keepAlways
-        add(screenshot)
-    }
-
     func testMenuOpensModels() {
         let app = XCUIApplication()
         app.launch()
@@ -131,59 +104,8 @@ final class DictationTests: XCTestCase {
         let list = app.collectionViews["informationList"]
         XCTAssertFalse(app.staticTexts["Using MBoard"].exists)
         XCTAssertFalse(app.descendants(matching: .any).matching(identifier: "getMBoard").firstMatch.exists)
-        func openGuide(_ id: String, label: String, title: String) -> XCUIElement {
-            let guide = app.buttons[id]
-            scrollTo(guide)
-            XCTAssertEqual(guide.label, label)
-            guide.tap()
-            let bar = app.navigationBars[title]
-            XCTAssertTrue(bar.waitForExistence(timeout: 4))
-            let download = app.descendants(matching: .any)["getMBoard"].firstMatch
-            XCTAssertTrue(download.isHittable)
-            XCTAssertEqual(download.label, "MBoard ရယူရန်")
-            let guideImage = XCTAttachment(screenshot: app.screenshot())
-            guideImage.name = title + " guide"
-            guideImage.lifetime = .keepAlways
-            add(guideImage)
-            return bar
-        }
-        func detail(_ text: String) -> XCUIElement {
-            app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch
-        }
-        XCTAssertFalse(app.buttons["toolbarTranslationGuide"].exists)
-        if #available(iOS 18, *), UIDevice.current.userInterfaceIdiom == .phone {
-            let menu = XCTAttachment(screenshot: app.screenshot())
-            menu.name = "Back Tap guides"
-            menu.lifetime = .keepAlways
-            add(menu)
-            let dictation = openGuide("backTapGuide", label: "Back Tap အသုံးပြု၍ အသံဖြင့်စာရေးနည်း", title: "Dictate with MBoard")
-            scrollTo(app.staticTexts["MBoard နှင့် ပူးတွဲအသုံးပြုရန်"])
-            scrollTo(detail("Shortcuts App → + → MSpeech → Dictate with MBoard"))
-            scrollTo(detail("Back Tap → Double Tap တွင် Dictate with MBoard"))
-            scrollTo(detail("နှစ်ချက်တို့ပါ"))
-            XCTAssertFalse(app.staticTexts["ဘာသာပြန်ရန် ပြင်ဆင်ပါ"].exists)
-            dictation.buttons.firstMatch.tap()
-            let translation = openGuide("backTapTranslationGuide", label: "Back Tap နှင့် ဘာသာပြန်စနစ်အသုံးပြုနည်း", title: "Translate with MBoard")
-            scrollTo(app.staticTexts["ဘာသာပြန်ရန် ပြင်ဆင်ပါ"])
-            scrollTo(detail("Shortcuts App → + → MSpeech → Translate with MBoard"))
-            scrollTo(detail("Back Tap → Triple Tap တွင် Translate with MBoard"))
-            let review = detail("သုံးချက်တို့ပါ")
-            scrollTo(review)
-            XCTAssertTrue(review.label.contains("အစားထိုးပါ"))
-            XCTAssertTrue(review.label.contains("အောက်မှာထည့်ပါ"))
-            XCTAssertTrue(review.label.contains("စာရွက်နှစ်ရွက်ပုံ"))
-            XCTAssertTrue(review.label.contains("×"))
-            XCTAssertTrue(review.label.contains("Undo"))
-            translation.buttons.firstMatch.tap()
-        } else {
-            XCTAssertFalse(app.buttons["backTapGuide"].exists)
-            XCTAssertFalse(app.buttons["backTapTranslationGuide"].exists)
-            let bar = openGuide("mboardGuide", label: "MBoard တွင် အသုံးပြုရန်", title: "MBoard တွင် အသုံးပြုရန်")
-            scrollTo(app.staticTexts["အသံဖြင့်စာအမြန်ရေးရန်"])
-            if #available(iOS 18, *) {
-                scrollTo(detail("Translate with MBoard ကို သုံးပါ။"))
-            }
-            bar.buttons.firstMatch.tap()
+        for identifier in ["backTapGuide", "backTapTranslationGuide", "mboardGuide", "toolbarTranslationGuide"] {
+            XCTAssertFalse(app.buttons[identifier].exists)
         }
         let copy = app.buttons["copySupportEmail"]
         scrollTo(copy)
@@ -203,7 +125,8 @@ final class DictationTests: XCTestCase {
         XCTAssertTrue(policy.waitForExistence(timeout: 5))
         let policyText = policy.value as? String ?? policy.label
         XCTAssertTrue(policyText.hasPrefix("MSpeech Privacy Policy"))
-        XCTAssertTrue(policyText.contains("only the complete translation"))
+        XCTAssertTrue(policyText.contains("Shared English model"))
+        XCTAssertFalse(policyText.contains("Dictate with MBoard"))
         XCTAssertFalse(policyText.contains("ကိုယ်ရေး"))
         app.navigationBars["Privacy Policy"].buttons.firstMatch.tap()
         app.buttons["credits"].tap()
@@ -233,6 +156,122 @@ final class DictationTests: XCTestCase {
         app.launchEnvironment["MSPEECH_UI_TEST_TRANSCRIPTS"] = String(decoding: try JSONSerialization.data(withJSONObject: entries), as: UTF8.self)
         app.launch()
         return app
+    }
+
+    private func noteApp(_ note: [String: Any]) throws -> XCUIApplication {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        let data = try JSONSerialization.data(withJSONObject: [note])
+        app.launchEnvironment["MSPEECH_UI_TEST_TRANSCRIPTS"] = String(decoding: data, as: UTF8.self)
+        app.launch()
+        return app
+    }
+
+    func testReaderReusesMBoardVoice() throws {
+        try XCTSkipUnless(ProcessInfo.processInfo.environment["MSPEECH_TEST_SHOON_INSTALLED"] == "1")
+        let source = "မင်္ဂလာပါ။ Hello world. Please read this message aloud."
+        let app = try noteApp(["id": UUID().uuidString, "created": 1, "text": source])
+        app.buttons["appMenu"].tap()
+        app.buttons["manageReadingVoices"].tap()
+        XCTAssertFalse(app.buttons["download-shoon"].exists)
+        app.buttons["select-shoon"].tap()
+        app.buttons["closeReaderVoices"].tap()
+        app.buttons["စာကို ကူးယူရန်"].tap()
+        app.segmentedControls.buttons["အသံထွက်ဖတ်ရန်"].tap()
+        XCTAssertTrue(app.buttons["readerVoice"].label.contains("Shoon"))
+        app.buttons["readerPaste"].tap()
+        app.buttons["readerPlay"].tap()
+        XCTAssertTrue(app.staticTexts["အသံထွက်ဖတ်နေသည်"].waitForExistence(timeout: 40))
+        app.buttons["readerStop"].tap()
+        app.buttons["readerVoice"].tap()
+        app.buttons["Htet Myat"].tap()
+        XCTAssertEqual(app.textViews["readerText"].value as? String, source)
+    }
+
+    func testEditSelectedVersionAndCancel() throws {
+        let app = try noteApp(["id": UUID().uuidString, "created": 1, "text": "Original", "refinedText": "Second"])
+        app.buttons["transcriptActions"].tap()
+        app.buttons["Edit"].tap()
+        let editor = app.textViews["editTranscript"]
+        XCTAssertEqual(editor.value as? String, "Second")
+        XCTAssertFalse(app.buttons["Save"].isEnabled)
+        editor.typeText("1")
+        let edited = try XCTUnwrap(editor.value as? String)
+        app.buttons["Cancel"].tap()
+        app.buttons["Keep Editing"].tap()
+        app.buttons["Save"].tap()
+        XCTAssertTrue(editor.waitForNonExistence(timeout: 4))
+        XCTAssertEqual(app.staticTexts["transcript"].label, edited)
+        app.buttons["transcriptActions"].tap()
+        app.buttons["Freococo"].tap()
+        XCTAssertEqual(app.staticTexts["transcript"].label, "Original")
+    }
+
+    func testReaderPastePauseUndoAndModeSwitch() throws {
+        let source = "မင်္ဂလာပါ။ Hello world. Please read this message aloud."
+        let app = try noteApp(["id": UUID().uuidString, "created": 1, "text": source])
+        app.buttons["စာကို ကူးယူရန်"].tap()
+        let reader = app.segmentedControls.buttons["အသံထွက်ဖတ်ရန်"]
+        XCTAssertGreaterThanOrEqual(reader.frame.height, 40)
+        reader.tap()
+        let play = app.buttons["readerPlay"]
+        XCTAssertTrue(play.waitForExistence(timeout: 4))
+        XCTAssertEqual(play.label, "အသံထွက်ဖတ်ပါ")
+        XCTAssertGreaterThanOrEqual(play.frame.height, 44)
+        XCTAssertFalse(play.isEnabled)
+        XCTAssertFalse(app.keyboards.firstMatch.exists)
+        app.buttons["readerPaste"].tap()
+        let field = app.textViews["readerText"]
+        XCTAssertTrue(field.waitForExistence(timeout: 4))
+        XCTAssertEqual(field.value as? String, source)
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = "MSpeech reader"
+        shot.lifetime = .keepAlways
+        add(shot)
+        play.tap()
+        XCTAssertTrue(app.buttons["readerStop"].waitForExistence(timeout: 5))
+        let preparing = XCTAttachment(screenshot: app.screenshot())
+        preparing.name = "Reader preparing"
+        preparing.lifetime = .keepAlways
+        add(preparing)
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label == 'Pause'")).firstMatch.waitForExistence(timeout: 40))
+        XCTAssertTrue(app.staticTexts["အသံထွက်ဖတ်နေသည်"].exists)
+        play.tap()
+        XCTAssertEqual(play.label, "Resume")
+        app.buttons["readerStop"].tap()
+        let clear = app.buttons["readerClear"]
+        clear.tap()
+        XCTAssertFalse(play.isEnabled)
+        clear.tap()
+        XCTAssertEqual(field.value as? String, source)
+        play.tap()
+        app.segmentedControls.buttons["အသံမှတ်စုများ"].tap()
+        XCTAssertEqual(app.staticTexts["transcript"].label, source)
+        reader.tap()
+        XCTAssertFalse(app.buttons["readerStop"].exists)
+        XCTAssertEqual(field.value as? String, source)
+    }
+
+    func testNotePlaybackAndCachedTranslation() throws {
+        let source = "မင်္ဂလာပါ။ ဒီနေ့ ရုံးမသွားဘူး။"
+        let digest = Data(SHA256.hash(data: Data(source.utf8))).base64EncodedString()
+        let app = try noteApp(["id": UUID().uuidString, "created": 1, "text": source,
+                               "translations": ["en/a54829110fb5e663fadd427c13270fde8636060c/\(digest)": "Hello. I won't go to work today."]])
+        app.buttons["readNote"].tap()
+        XCTAssertTrue(app.buttons["pauseNote"].waitForExistence(timeout: 5))
+        let preparing = XCTAttachment(screenshot: app.screenshot())
+        preparing.name = "Note preparing"
+        preparing.lifetime = .keepAlways
+        add(preparing)
+        app.buttons["pauseNote"].tap()
+        XCTAssertEqual(app.staticTexts["noteSpeechStatus"].label, "Paused")
+        app.buttons["toggleTranslation"].tap()
+        app.buttons["readTranslation"].tap()
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label == 'အသံထွက်ဖတ်နေသည်'"))
+            .firstMatch.waitForExistence(timeout: 40))
+        app.buttons["toggleTranslation"].tap()
+        XCTAssertTrue(app.buttons["stopNote"].waitForNonExistence(timeout: 3))
+        XCTAssertEqual(app.staticTexts["transcript"].label, source)
     }
 
     func testRecorderToastOverHistory() throws {
@@ -382,6 +421,9 @@ final class DictationTests: XCTestCase {
         add(shot)
         app.buttons["appMenu"].tap()
         app.buttons["appInformation"].tap()
+        for identifier in ["backTapGuide", "backTapTranslationGuide", "mboardGuide", "toolbarTranslationGuide"] {
+            XCTAssertFalse(app.buttons[identifier].exists)
+        }
         let copy = app.buttons["copySupportEmail"]
         for _ in 0..<5 where !copy.isHittable { app.swipeUp() }
         XCTAssertTrue(copy.isHittable)

@@ -15,6 +15,21 @@ matches() {
 
 scratch=$(mktemp -d)
 trap 'rm -rf "$scratch"' EXIT
+# The two iOS apps use identical offline voice weights and runtime. Only
+# stage pinned files, never an entire generated directory or arbitrary scripts.
+voice_assets=${MBOARD_VOICE_PACK:-../mboard/android/app/src/main/assets/nara/pack}
+while read -r checksum destination; do
+    if matches "$destination" "$checksum"; then continue; fi
+    source_file="$voice_assets/${destination##*/}"
+    if ! matches "$source_file" "$checksum"; then
+        echo "Missing or incompatible $source_file. See Read Aloud in CONTRIBUTING.md." >&2
+        exit 1
+    fi
+    mkdir -p Resources/nara/pack
+    cp "$source_file" "$scratch/voice-file"
+    mv "$scratch/voice-file" "$destination"
+done < Scripts/reader-assets.sha256
+
 if ! matches "$model" "$model_sha"; then
     curl --fail --location --retry 2 "$model_url" -o "$scratch/model"
     matches "$scratch/model" "$model_sha" || { echo "Model checksum mismatch" >&2; exit 1; }

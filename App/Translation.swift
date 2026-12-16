@@ -79,7 +79,7 @@ struct TranslationLanguages {
     static let catalog = Task { await load() }
 
     // On a cold launch the system may briefly report an installed pair as only supported.
-    // Recheck just the requested pair before prompting or failing a shortcut.
+    // Recheck just the requested pair before prompting.
     @available(iOS 18, *)
     static func packStatus(_ check: () async -> LanguageAvailability.Status) async throws -> LanguageAvailability.Status {
         let status = await check()
@@ -144,7 +144,7 @@ struct DefaultTranslationLanguage: View {
                 Section {
                     option("Last Used", value: "", detail: lastUsed.name + " · " + status(lastUsed))
                 } footer: {
-                    Text("Applies to new notes and the Translate with MBoard shortcut. The keyboard’s Translate button remembers its own last language. Install English in View Models and translate a note to download other languages.")
+                    Text("Applies to new note translations. Install English in View Models and translate a note to download other languages.")
                 }
                 Section {
                     if let languages {
@@ -180,11 +180,8 @@ struct DefaultTranslationLanguage: View {
         guard let languages else { return "Checking…" }
         guard languages.primary.contains(target) || languages.more.contains(target) else { return "Unavailable" }
         let installed = languages.installed.contains(target)
-        if #available(iOS 26, *) {
-            if !installed { return "Apple language download required" }
-            return english.installedFiles == nil ? "Apple languages installed · English model required" : "Ready offline"
-        }
-        return installed ? "Installed · Shortcut requires iOS 26" : "Download required · Shortcut requires iOS 26"
+        if !installed { return "Apple language download required" }
+        return english.installedFiles == nil ? "Apple languages installed · English model required" : "Ready offline"
     }
 
     private func option(_ title: String, value: String, detail: String) -> some View {
@@ -213,6 +210,7 @@ struct TranslationRequest: Equatable {
     let target: TranslationTarget
     let cacheKey: String
     let englishKey: String
+    private let suffix: String
 
     init(_ note: SavedTranscript, target: TranslationTarget = .english) {
         id = note.id
@@ -220,9 +218,16 @@ struct TranslationRequest: Equatable {
         self.target = target
         let digest = Data(SHA256.hash(data: Data(source.utf8))).base64EncodedString()
         // Preserve English cache keys from the original single-language release.
-        let suffix = "\(ModelPack.english.revision)/\(digest)"
+        suffix = "\(ModelPack.english.revision)/\(digest)"
         englishKey = "en/\(suffix)"
         cacheKey = target == .english ? englishKey : "\(target.rawValue)/apple-v1/\(suffix)"
+    }
+
+    func cachedLanguage(for key: String) -> TranslationTarget? {
+        if key == englishKey { return .english }
+        let parts = key.split(separator: "/", maxSplits: 1)
+        guard parts.count == 2, parts[1] == "apple-v1/" + suffix else { return nil }
+        return TranslationTarget(rawValue: String(parts[0]))
     }
 
     func needsEnglishModel(in note: SavedTranscript) -> Bool {
@@ -236,35 +241,14 @@ struct TranslationRequest: Equatable {
 
 // Serialize large models with optional speech refinement, independently of live ASR.
 extension OptionalTranscriber {
-    func translateToEnglish(_ source: String, files: ModelFiles, keyboardDraft: Bool = false,
-                            abandoned: @escaping @Sendable () -> Bool = { false }) throws -> String {
+    func translateToEnglish(_ source: String, files: ModelFiles) throws -> String {
         try Task.checkCancellation()
-        guard !abandoned() else { throw CancellationError() }
         guard files.model == .english else { throw URLError(.fileDoesNotExist) }
         let model = try EnglishTranslator(directory: files.directory.path)
-        // Native inference checks once per layer. Throttle shared-container reads.
-        let clock = ContinuousClock()
-        var nextCheck = clock.now
-        let parts = keyboardDraft
-            ? try TranslationDraft.parts(source, fits: model.fitsKeyboardInput)
-            : [TranslationDraft.Part(text: source, separator: "")]
-        var output = ""
-        for part in parts {
-            try Task.checkCancellation()
-            guard !abandoned() else { throw CancellationError() }
-            let text = try autoreleasepool {
-                try model.translate(part.text, cancelled: {
-                    if Task.isCancelled { return true }
-                    guard clock.now >= nextCheck else { return false }
-                    nextCheck = clock.now.advanced(by: .milliseconds(100))
-                    return abandoned()
-                })
-            }
-            try Task.checkCancellation()
-            guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
-                throw SpeechProblem("No English translation was returned.")
-            }
-            output += keyboardDraft ? try part.rendered(text) : text
+        let output = try model.translate(source, cancelled: { Task.isCancelled })
+        try Task.checkCancellation()
+        guard !output.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            throw SpeechProblem("No English translation was returned.")
         }
         return output
     }
@@ -393,7 +377,10 @@ struct TranslationResult: View {
         HStack {
             if #available(iOS 18, *) {
                 Menu {
-                    let choices = languages.choices(for: request.target)
+                    let saved = translations.keys.compactMap(request.cachedLanguage)
+                        + transient.unsaved.keys.compactMap(request.cachedLanguage)
+                    let choices = TranslationLanguages(supported: Set(languages.primary + languages.more + saved))
+                        .choices(for: request.target)
                     languageButtons(choices.quick)
                     if !choices.more.isEmpty {
                         Divider()
@@ -417,6 +404,9 @@ struct TranslationResult: View {
             }
             Spacer()
             if let result {
+                if request.target == .english {
+                    NoteSpeaker(source: .translation(request.id, request.cacheKey), text: result)
+                }
                 TranscriptActionButton(symbol: copied ? "checkmark" : "doc.on.doc",
                                        label: copied ? "Copied" : "Copy \(request.target.name) translation", highlighted: copied) {
                     UIPasteboard.general.string = result
@@ -434,8 +424,15 @@ struct TranslationResult: View {
         if let result {
             NoteText(text: result, preview: preview).font(.body)
                 .accessibilityIdentifier(preview ? "translationResult" : "fullTranslation")
+            if request.target == .english {
+                NotePlayback(source: .translation(request.id, request.cacheKey))
+            }
             if transient.unsaved[request.cacheKey] != nil {
                 Text("This translation couldn’t be saved.").font(.footnote).foregroundStyle(.secondary)
+                Button("Retry Save") { save(result) }
+                    .buttonStyle(.borderless)
+                    .frame(minHeight: 44)
+                    .accessibilityIdentifier(preview ? "retrySaveTranslation" : "retrySaveFullTranslation")
             }
         } else if !active {
             // Only the visible presentation should run inference or request an iOS download.
@@ -531,7 +528,14 @@ struct TranslationResult: View {
     }
 
     @MainActor private func save(_ text: String) {
-        do { try session.saveTranslation(text, for: request) }
-        catch { if !Task.isCancelled { transient.unsaved[request.cacheKey] = text } }
+        guard !Task.isCancelled, session.entries.contains(where: request.matches) else { return }
+        do {
+            // A failed intermediate write can recover with the final result.
+            try session.saveTranslation(text, for: request, intermediateEnglish: transient.unsaved[request.englishKey])
+            transient.unsaved[request.englishKey] = nil
+            transient.unsaved[request.cacheKey] = nil
+        } catch {
+            if !Task.isCancelled { transient.unsaved[request.cacheKey] = text }
+        }
     }
 }

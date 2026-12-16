@@ -1,5 +1,7 @@
 # MSpeech App Store information
 
+**Next release** · MSpeech remains a standalone app for voice notes and larger language tasks. Both keyboard actions have moved to MBoard. Release the MBoard update first. Direct existing shortcut users to MBoard → Help & Info to replace their MSpeech actions and check Back Tap. Earlier release notes below describe the versions submitted at that time.
+
 | Field | Value |
 | --- | --- |
 | App Store name | MSpeech - Burmese Voice Typing |

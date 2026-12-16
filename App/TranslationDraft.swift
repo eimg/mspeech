@@ -1,6 +1,6 @@
 import Foundation
 
-/// Shared by MBoard and MSpeech. Legacy shortcut requests keep their smaller limit.
+/// Read Aloud limits count Burmese spelling units and UTF-8 bytes.
 enum TranslationDraft {
     /// Burmese spelling units for limits and model boundaries only. The editor
     /// still needs its own cursor offsets and the exact, unmodified source.
@@ -41,127 +41,16 @@ enum TranslationDraft {
         }
     }
 
-    static func oversized(_ text: String) -> Bool {
-        if text.utf8.count > TranslationBridge.draftByteLimit { return true }
-        for (index, _) in Units(text[...]).enumerated() where index == TranslationBridge.draftLimit { return true }
-        return false
-    }
-
-    // Scheduling estimates use the original workload threshold. A stack can
-    // still take several tokens, even though it counts once toward the limit.
-    static func needsSections(_ source: String) -> Bool {
-        source.count > TranslationBridge.selectionLimit || source.contains(where: \.isNewline)
-    }
-
-    struct Part {
-        let text: String
-        var separator: String
-        var prefix = ""
-
-        // Only the draft controls line boundaries, even if a model adds its own.
-        func rendered(_ translation: String) throws -> String {
-            let content = translation.split(whereSeparator: \.isNewline)
-                .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
-                .filter { !$0.isEmpty }.joined(separator: " ")
-            guard !content.isEmpty else { throw Failure.invalidInput }
-            return prefix + content + separator
+    /// Return the same bounded count for preview and validation. Never slice a stack.
+    static func writtenCount(_ text: String) -> Int? {
+        guard text.utf8.count <= 32 * 1024 else { return nil }
+        var count = 0
+        for _ in Units(text[...]) {
+            count += 1
+            if count > 2_000 { return nil }
         }
+        return count
     }
 
-    enum Failure: Error { case tooLong, invalidInput }
-
-    // Keep all line separators outside inference, including CRLF, empty lines
-    // and indentation. Empty lines do not use any of the 128 model passes.
-    private static func lines(_ source: String) throws -> [Part] {
-        var rest = source[...]
-        let leading = rest.prefix(while: { $0.isWhitespace })
-        rest = rest[leading.endIndex...]
-        var lines = [Part]()
-        while !rest.isEmpty {
-            let line = rest.prefix(while: { !$0.isNewline })
-            guard let last = line.lastIndex(where: { !$0.isWhitespace }) else { throw Failure.invalidInput }
-            let end = line.index(after: last)
-            let gap = rest[end...].prefix(while: { $0.isWhitespace })
-            rest = rest[gap.endIndex...]
-            let separator = gap.contains(where: \.isNewline) ? String(gap) : ""
-            let prefix = lines.isEmpty ? String(leading) : ""
-            lines.append(Part(text: String(line[..<end]), separator: separator, prefix: prefix))
-        }
-        guard !lines.isEmpty else { throw Failure.invalidInput }
-        return lines
-    }
-
-    /// The optional second language pass must respect the same boundaries
-    /// without applying Burmese input limits to the expanded English result.
-    @MainActor
-    static func translateLines(_ english: String, using translate: (String) async throws -> String) async throws -> String {
-        var result = ""
-        for line in try lines(english) {
-            try Task.checkCancellation()
-            let output = try await translate(line.text)
-            try Task.checkCancellation()
-            result += try line.rendered(output)
-        }
-        return result
-    }
-
-    static func parts(_ source: String, fits: (String) -> Bool) throws -> [Part] {
-        guard !oversized(source) else { throw Failure.tooLong }
-        guard !source.utf8.contains(0) else { throw Failure.invalidInput }
-        let shortDraft = source.count <= TranslationBridge.selectionLimit
-        var parts = [Part]()
-        for line in try lines(source) {
-            try Task.checkCancellation()
-            guard parts.count < 128 else { throw Failure.tooLong }
-            if shortDraft && fits(line.text) {
-                parts.append(line)
-            } else {
-                let start = parts.count
-                try splitLine(line.text, into: &parts, fits: fits)
-                parts[start].prefix = line.prefix
-                parts[parts.count - 1].separator = line.separator
-            }
-        }
-        return parts
-    }
-
-    // Retain the existing sentence and tokenizer boundaries for long drafts.
-    private static func splitLine(_ line: String, into parts: inout [Part], fits: (String) -> Bool) throws {
-        var remaining = line[...]
-        while !remaining.isEmpty {
-            try Task.checkCancellation()
-            guard parts.count < 128 else { throw Failure.tooLong }
-            var ends = [String.Index]()
-            for unit in Units(remaining).prefix(180) {
-                let end = unit.endIndex
-                ends.append(end)
-                if let last = unit.last, "။!?！？。".contains(last) { break }
-                if unit == ".", end == remaining.endIndex || remaining[end].isWhitespace { break }
-            }
-            guard var end = ends.last else { throw Failure.invalidInput }
-            // The tokenizer may reject even a short run. Halve only at a
-            // recorded boundary, and never translate a fragment of one stack.
-            var length = ends.count
-            while !fits(String(remaining[..<end])) {
-                length /= 2
-                guard length > 0 else { throw Failure.invalidInput }
-                end = ends[length - 1]
-            }
-            var candidate = remaining[..<end]
-            if candidate.endIndex < remaining.endIndex,
-               !remaining[candidate.endIndex].isWhitespace,
-               let last = candidate.last, !"။!?！？。".contains(last),
-               let space = candidate.suffix(candidate.count / 2).lastIndex(where: { $0.isWhitespace }) {
-                let shorter = candidate[..<space]
-                if !shorter.isEmpty && fits(String(shorter)) { candidate = shorter }
-            }
-            let text = String(candidate).trimmingCharacters(in: .whitespacesAndNewlines)
-            guard !text.isEmpty, fits(text) else { throw Failure.invalidInput }
-            remaining = remaining[candidate.endIndex...]
-            let gap = remaining.prefix(while: { $0.isWhitespace })
-            remaining = remaining[gap.endIndex...]
-            let separator = remaining.isEmpty ? "" : (gap.isEmpty ? " " : String(gap))
-            parts.append(Part(text: text, separator: separator))
-        }
-    }
+    static func oversized(_ text: String) -> Bool { writtenCount(text) == nil }
 }

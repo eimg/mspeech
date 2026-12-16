@@ -1,9 +1,7 @@
 import AVFoundation
-import ActivityKit
 import XCTest
 import Translation
 import SwiftUI
-import notify
 @testable import BurmeseSpeech
 
 private extension SpeechCapture {
@@ -18,6 +16,53 @@ private extension SpeechCapture {
 }
 
 final class SpeechTests: XCTestCase {
+    @MainActor func testEditPreservesSharedResultsAndRejectsStaleWrites() throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = TranscriptStore(directory: directory)
+        var note = SavedTranscript(id: UUID(), created: Date(), text: "Same",
+                                   alternatives: [.init(model: .raj, text: "Same")], selectedModel: .raj)
+        let original = TranslationRequest(note, target: .thai)
+        note.translations = [original.englishKey: "Hello", original.cacheKey: "สวัสดี"]
+        try store.save([note])
+        let session = RecordingSession(store: store)
+        XCTAssertThrowsError(try session.saveEdit("  ", for: note))
+        try session.saveEdit("Corrected", for: note)
+        XCTAssertThrowsError(try session.saveEdit("Stale", for: note))
+        let edited = try XCTUnwrap(store.load().first)
+        XCTAssertEqual(edited.text, "Same")
+        XCTAssertEqual(edited.displayedText, "Corrected")
+        XCTAssertEqual(edited.translations, note.translations)
+        let new = TranslationRequest(edited, target: .japanese)
+        try session.saveTranslation("日本語", for: new, intermediateEnglish: "New English")
+        session.selectModel(nil, for: note.id)
+        try session.saveEdit("Different", for: XCTUnwrap(session.entries.first))
+        try session.saveTranslation("Late", for: original)
+        let final = try XCTUnwrap(store.load().first)
+        XCTAssertEqual(final.displayedText, "Different")
+        XCTAssertEqual(final.created, note.created)
+        XCTAssertEqual(final.translations, [new.englishKey: "New English", new.cacheKey: "日本語"])
+    }
+
+    func testBundledVoiceAndOptionalCatalog() throws {
+        XCTAssertEqual(VoicePack.catalog.map(\.id), Array(ReadingVoice.allCases.dropFirst()))
+        for voice in ReadingVoice.allCases {
+            XCTAssertNotNil(Bundle.main.url(forResource: voice.id, withExtension: "m4a", subdirectory: "voices"))
+        }
+        let files = ["voice.json", "encoder.bin", "encoder.onnx", "decoder.bin", "decoder.onnx"]
+        for file in files + ["rules.json", "english.js", "ort-wasm-simd-threaded.wasm"] {
+            XCTAssertNotNil(Bundle.main.url(forResource: file, withExtension: nil, subdirectory: "nara/pack"))
+        }
+        for pack in VoicePack.catalog { XCTAssertEqual(Set(pack.files.map(\.name)), Set(files)) }
+    }
+
+    func testReaderCountsWrittenUnitsAndRejectsOversizedBytes() {
+        XCTAssertEqual(TranslationDraft.writtenCount("ကျောင်း"), 1)
+        XCTAssertEqual(TranslationDraft.writtenCount(String(repeating: "က", count: 2000)), 2000)
+        XCTAssertNil(TranslationDraft.writtenCount(String(repeating: "ကျောင်း", count: 2000)))
+        XCTAssertNil(TranslationDraft.writtenCount(String(repeating: "a", count: 2001)))
+    }
+
     @MainActor func testSharedEnglishMigrationAndReuse() throws {
         let fm = FileManager.default
         let base = fm.temporaryDirectory.appendingPathComponent(UUID().uuidString)
@@ -80,41 +125,6 @@ final class SpeechTests: XCTestCase {
         XCTAssertNil(first.installedFiles)
         first.refreshSharedModel()
         XCTAssertEqual(first.state, .absent)
-    }
-
-    func testKeyboardDraftLimitsAndLegacyRequests() throws {
-        let draft = String(repeating: "ကက်", count: TranslationBridge.draftLimit)
-        XCTAssertGreaterThan(draft.count, TranslationBridge.draftLimit)
-        XCTAssertEqual(TranslationBridge.reply(for: draft), .tooLong)
-        XCTAssertEqual(TranslationBridge.reply(for: draft, longDraft: true), .selected(draft))
-        XCTAssertEqual(TranslationBridge.reply(for: draft + "!", longDraft: true), .tooLong)
-        let bytes = String(repeating: "👨‍👩‍👧‍👦", count: 1_400)
-        XCTAssertLessThan(bytes.count, TranslationBridge.draftLimit)
-        XCTAssertEqual(TranslationBridge.reply(for: bytes, longDraft: true), .tooLong)
-        let lines = String(repeating: "a\n", count: 128)
-        XCTAssertEqual(try TranslationDraft.parts(lines, fits: { _ in true }).count, 128)
-        XCTAssertThrowsError(try TranslationDraft.parts(lines + "a", fits: { _ in true })) { error in
-            XCTAssertEqual(error as? TranslationDraft.Failure, .tooLong)
-            XCTAssertTrue(error.localizedDescription.contains("fewer lines"))
-        }
-        XCTAssertThrowsError(try TranslationDraft.parts("a\0b", fits: { _ in true })) { error in
-            XCTAssertEqual(error as? TranslationDraft.Failure, .invalidInput)
-        }
-    }
-
-    @MainActor func testKeyboardDraftPreservesLineBreaksAcrossBothPasses() async throws {
-        let draft = " \t\r\n  one\r\n\r\n\ttwo\n\n"
-        let parts = try TranslationDraft.parts(draft, fits: { _ in true })
-        XCTAssertEqual(parts.map(\.text), ["one", "two"])
-        let english = try parts.map { try $0.rendered(" \($0.text)\nword ") }.joined()
-        XCTAssertEqual(english, " \t\r\n  one word\r\n\r\n\ttwo word\n\n")
-        var inputs: [String] = []
-        let translated = try await TranslationDraft.translateLines(english) { text in
-            inputs.append(text)
-            return text.uppercased()
-        }
-        XCTAssertEqual(inputs, ["one word", "two word"])
-        XCTAssertEqual(translated, english.uppercased())
     }
 
     func testTranslationFailureMessages() {
@@ -237,20 +247,11 @@ final class SpeechTests: XCTestCase {
             XCTAssertNotEqual(status, .unsupported, target.name)
             // Only use installed system languages. Never request downloads from a test.
             if #available(iOS 26, *), status == .installed {
-                let activeSession = try await TranslateWithMBoard.installedTranslator(for: target)
-                let translator = try XCTUnwrap(activeSession)
+                let translator = TranslationSession(installedSource: english, target: language)
                 let sample = "We will meet tomorrow at 9 am."
                 let response = try await translator.translate(sample)
                 XCTAssertFalse(response.targetText.isEmpty)
                 XCTAssertNotEqual(response.targetText, sample)
-            } else if #available(iOS 26, *), status == .supported {
-                do {
-                    _ = try await TranslateWithMBoard.installedTranslator(for: target)
-                    XCTFail("A missing language should offer download guidance.")
-                } catch let error as TranslationBridge.SetupIssue {
-                    XCTAssertEqual(error, .missingLanguage(target.name))
-                    XCTAssertTrue(error.localizedDescription.contains(target.name))
-                }
             }
         }
     }
@@ -380,21 +381,6 @@ final class SpeechTests: XCTestCase {
         XCTAssertFalse(ModelAssets.speech.contains { $0.pack.model == .english })
     }
 
-    @available(iOS 18, *)
-    @MainActor func testMissingTranslationModelReportsSetupBeforeRequestingText() async throws {
-        let bridge = TranslationBridge(directory: FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString))
-        defer { try? FileManager.default.removeItem(at: bridge.directory) }
-        let invoked = Date()
-        do {
-            _ = try await TranslateWithMBoard.prepareTranslation(files: nil, target: .japanese, bridge: bridge, invoked: invoked)
-            XCTFail("Missing English model should stop translation.")
-        } catch let issue as TranslationBridge.SetupIssue {
-            XCTAssertEqual(issue, .missingModel)
-            XCTAssertEqual(bridge.notice()?.issue, .missingModel)
-            XCTAssertNil(bridge.pending())
-        }
-    }
-
     func testDefaultLanguageMigratesLastSuccessfulChoiceAndKeepsAnExplicitPin() throws {
         let domain = UUID().uuidString
         let defaults = try XCTUnwrap(UserDefaults(suiteName: domain))
@@ -410,106 +396,6 @@ final class SpeechTests: XCTestCase {
     }
 
     #if targetEnvironment(simulator)
-    @available(iOS 18, *)
-    @MainActor func testTranslateWithMBoardUsesInstalledModel() async throws {
-        guard ProcessInfo.processInfo.environment["MSPEECH_TEST_ENGLISH_INSTALLED"] == "1" else {
-            throw XCTSkip("Requires the installed English pack on the simulator.")
-        }
-        let previous = UserDefaults.standard.string(forKey: TranslationTarget.pinnedKey)
-        UserDefaults.standard.set("en", forKey: TranslationTarget.pinnedKey)
-        defer { UserDefaults.standard.set(previous, forKey: TranslationTarget.pinnedKey) }
-        let bridge = try XCTUnwrap(TranslationBridge.shared)
-        let invoked = Date()
-        let shortcut = Task { try await TranslateWithMBoard().perform() }
-        defer { shortcut.cancel() }
-        var request: TranslationBridge.Request?
-        for _ in 0..<35 {
-            if let active = bridge.pending(), active.invoked >= invoked { request = active; break }
-            try await Task.sleep(for: .milliseconds(100))
-        }
-        let active = try XCTUnwrap(request)
-        XCTAssertEqual(active.includesWholeField, true)
-        XCTAssertTrue(active.allowsLongDrafts)
-        let source = "မင်္ဂလာပါ။ နေကောင်းလား။\nဒီနေ့ ရုံးမသွားဘူး။\n\nကိုအောင်ကို ဖုန်းဆက်ပေးပါလား။"
-        XCTAssertTrue(bridge.respond(to: active, selection: source))
-        var result: String?
-        for _ in 0..<100 {
-            if let english = bridge.translation(active) { result = english; break }
-            try await Task.sleep(for: .milliseconds(100))
-        }
-        XCTAssertEqual(result, "Hello. How are you doing?\nI won't go to work today.\n\nPlease call Ko Aung.")
-        try bridge.acknowledge(active)
-        _ = try await shortcut.value
-        XCTAssertFalse(bridge.exists(active))
-        let files = try XCTUnwrap(ModelAssets.english.installedFiles)
-        let translator = try EnglishTranslator(directory: files.directory.path)
-        XCTAssertThrowsError(try translator.translate("မင်္ဂလာပါ\0စာ", cancelled: { false }))
-        XCTAssertThrowsError(try translator.translate(source, cancelled: { true })) { error in
-            XCTAssertEqual(TranslationFailure(error), .cancelled)
-        }
-    }
-
-    @available(iOS 18, *)
-    @MainActor func testLongTranslateWithMBoardUsesInstalledModel() async throws {
-        guard ProcessInfo.processInfo.environment["MSPEECH_TEST_ENGLISH_INSTALLED"] == "1" else {
-            throw XCTSkip("Requires the installed English pack on the simulator.")
-        }
-        let previous = UserDefaults.standard.string(forKey: TranslationTarget.pinnedKey)
-        UserDefaults.standard.set("en", forKey: TranslationTarget.pinnedKey)
-        defer { UserDefaults.standard.set(previous, forKey: TranslationTarget.pinnedKey) }
-        let bridge = try XCTUnwrap(TranslationBridge.shared)
-        let invoked = Date()
-        let shortcut = Task { try await TranslateWithMBoard().perform() }
-        defer { shortcut.cancel() }
-        var request: TranslationBridge.Request?
-        for _ in 0..<35 {
-            if let active = bridge.pending(), active.invoked >= invoked { request = active; break }
-            try await Task.sleep(for: .milliseconds(100))
-        }
-        let active = try XCTUnwrap(request)
-        XCTAssertTrue(bridge.startReading(active))
-        let examples = [
-            ("မနက်ဖြန် မနက်ကိုးနာရီမှာ တွေ့ကြမယ်။", "We will meet tomorrow at 9 am."),
-            ("ဒီနေ့ ရုံးမသွားဘူး။", "I won't go to work today."),
-            ("ရန်ကုန်ကနေ မန္တလေးကို သွားချင်ပါတယ်။", "I want to go from Yangon to Mandalay."),
-            ("ကိုအောင်ကို ဖုန်းဆက်ပေးပါလား။", "Please call Ko Aung."),
-            ("Zoom meeting ကို Friday မှာ လုပ်မယ်။", "Zoom meeting will be held on Friday."),
-            ("ဒီဇင်ဘာလ ဆယ်ရက်နေ့မှာ ပြန်လာမယ်။", "He will return on December 10th.")
-        ]
-        let indices = (0..<83).map { $0 % examples.count } + [0, 1, 0, 4, 1, 4]
-        var source = "", expected = ""
-        for (i, index) in indices.enumerated() {
-            let separator = i == 0 ? "" : (i.isMultiple(of: 7) ? "\n" : " ")
-            source += separator + examples[index].0
-            expected += separator + examples[index].1
-        }
-        XCTAssertEqual(source.count, 2_000)
-        // Go beyond 2,000 Swift characters with a complete Burmese sentence.
-        source += " " + examples[0].0
-        expected += " " + examples[0].1
-        XCTAssertGreaterThan(source.utf8.count, 4096)
-        try await Task.sleep(for: .milliseconds(4200))
-        XCTAssertNil(bridge.pending())
-        XCTAssertTrue(bridge.respond(to: active, selection: source))
-        var result: String?
-        for _ in 0..<900 {
-            if let english = bridge.translation(active) { result = english; break }
-            try await Task.sleep(for: .milliseconds(100))
-        }
-        XCTAssertEqual(result, expected)
-        try bridge.acknowledge(active)
-        _ = try await shortcut.value
-        XCTAssertFalse(bridge.exists(active))
-    }
-
-    @MainActor func testAbandonedTranslationStopsBeforeOpeningModel() async throws {
-        let files = ModelFiles(model: .english, directory: FileManager.default.temporaryDirectory)
-        do {
-            _ = try await OptionalTranscriber.shared.translateToEnglish("မင်္ဂလာပါ", files: files) { true }
-            XCTFail("An abandoned request must never open the model.")
-        } catch is CancellationError {}
-    }
-
     @MainActor func testEnglishReferenceTranslations() async throws {
         guard let path = ProcessInfo.processInfo.environment["MSPEECH_TEST_TRANSLATION_DIRECTORY"] else {
             throw XCTSkip("Set MSPEECH_TEST_TRANSLATION_DIRECTORY to the verified Freococo fixture directory")
@@ -595,152 +481,6 @@ final class SpeechTests: XCTestCase {
     }
 
     #if targetEnvironment(simulator)
-    @MainActor func testKeyboardSessionAllowsHapticsAndRestoresRecordingPreference() async throws {
-        let audio = AVAudioSession.sharedInstance()
-        try XCTSkipUnless(AVAudioApplication.shared.recordPermission == .granted, "Grant simulator microphone access to MSpeech.")
-        let original = audio.allowHapticsAndSystemSoundsDuringRecording
-        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
-        let keyboard = KeyboardDictation(bridge: DictationBridge(directory: directory))
-        defer {
-            keyboard.end()
-            try? audio.setAllowHapticsAndSystemSoundsDuringRecording(original)
-            try? FileManager.default.removeItem(at: directory)
-        }
-        try audio.setAllowHapticsAndSystemSoundsDuringRecording(false)
-        await keyboard.start()
-        XCTAssertTrue(keyboard.active)
-        XCTAssertTrue(audio.allowHapticsAndSystemSoundsDuringRecording)
-        keyboard.end()
-        XCTAssertFalse(audio.allowHapticsAndSystemSoundsDuringRecording)
-    }
-
-    @MainActor func testShortcutRequiresKeyboardAtInvocation() async throws {
-        guard #available(iOS 18, *) else { throw XCTSkip("Requires the recording shortcut") }
-        let bridge = DictationBridge(directory: FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString))
-        let keyboard = KeyboardDictation(bridge: bridge)
-        defer { bridge.clear() }
-        let invoked = Date()
-        var readySince = invoked.addingTimeInterval(-1)
-        var token: Int32 = 0
-        XCTAssertEqual(notify_register_dispatch(DictationBridge.shortcutChecks, &token, .main) { _ in
-            bridge.confirmShortcut(readySince: readySince)
-        }, UInt32(NOTIFY_STATUS_OK))
-        let confirmed = try await bridge.keyboardWasReady(at: invoked)
-        XCTAssertTrue(confirmed)
-        // The cursor appears after the press. Neither this reply nor the previous one can start audio.
-        readySince = invoked.addingTimeInterval(1)
-        let late = try await keyboard.startFromShortcut(invoked: invoked)
-        XCTAssertFalse(late)
-        notify_cancel(token)
-        let hidden = try await keyboard.startFromShortcut()
-        XCTAssertFalse(hidden)
-        XCTAssertFalse(keyboard.active)
-        XCTAssertNil(bridge.state())
-    }
-
-    @MainActor func testInstalledShortcutStartsAndReleasesTheMicrophone() async throws {
-        guard #available(iOS 18, *) else { throw XCTSkip("Requires the recording shortcut") }
-        try XCTSkipUnless(ProcessInfo.processInfo.environment["MSPEECH_TEST_SHORTCUT"] == "1",
-                          "Requires MBoard, Live Activities and microphone permission on a test simulator")
-        let keyboard = KeyboardDictation.shared
-        let bridge = try XCTUnwrap(DictationBridge.shared)
-        let inactivePress = Task { try await DictateWithMBoard().perform() }
-        let hintDeadline = ContinuousClock.now.advanced(by: .seconds(4))
-        while !Activity<VoiceAttributes>.activities.contains(where: { $0.content.state.switchToMBoard == true }),
-              ContinuousClock.now < hintDeadline {
-            try await Task.sleep(nanoseconds: 25_000_000)
-        }
-        let hint = try XCTUnwrap(Activity<VoiceAttributes>.activities.first { $0.content.state.switchToMBoard == true })
-        XCTAssertFalse(keyboard.active)
-        _ = try await inactivePress.value
-        XCTAssertTrue(hint.activityState == .dismissed || hint.activityState == .ended)
-        // The test host occupies the screen, so stand in for the visible keyboard's reply.
-        var token: Int32 = 0
-        XCTAssertEqual(notify_register_dispatch(DictationBridge.shortcutChecks, &token, .main) { _ in
-            bridge.confirmShortcut(readySince: .distantPast)
-        }, UInt32(NOTIFY_STATUS_OK))
-        defer { notify_cancel(token) }
-        XCTAssertFalse(keyboard.active)
-        defer { keyboard.end() }
-        do { _ = try await DictateWithMBoard().perform() }
-        catch { return XCTFail("Shortcut start failed: \(error.localizedDescription)") }
-        let listening = try XCTUnwrap(bridge.state())
-        XCTAssertEqual(listening.phase, .listening)
-        XCTAssertNotNil(listening.externalStart)
-        let activity = try XCTUnwrap(Activity<VoiceAttributes>.activities.first)
-        XCTAssertTrue(activity.content.state.listening)
-        XCTAssertNotEqual(activity.content.state.startingMicrophone, true)
-        _ = try await DictateWithMBoard().perform()
-        let deadline = ContinuousClock.now.advanced(by: .seconds(10))
-        while (keyboard.active || activity.activityState == .active) && ContinuousClock.now < deadline {
-            try await Task.sleep(nanoseconds: 50_000_000)
-        }
-        XCTAssertFalse(keyboard.active)
-        XCTAssertTrue(activity.activityState == .dismissed || activity.activityState == .ended)
-        _ = try await DictateWithMBoard().perform()
-        XCTAssertEqual(bridge.state()?.phase, .listening)
-        XCTAssertNotEqual(bridge.state()?.session, listening.session)
-    }
-
-    @MainActor func testShortcutReservationIsOptionalExpiresAndReleasesOnlyItsOwnRequest() async throws {
-        let bridge = DictationBridge(directory: FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString))
-        defer { bridge.clear() }
-        var reservesMicrophone = false
-        var observer: Int32 = 0
-        XCTAssertEqual(notify_register_dispatch(DictationBridge.shortcutChecks, &observer, .main) { _ in
-            bridge.confirmShortcut(readySince: .distantPast, reservingMicrophone: reservesMicrophone)
-        }, UInt32(NOTIFY_STATUS_OK))
-        defer { notify_cancel(observer) }
-
-        // A legacy keyboard can still acknowledge a new MSpeech request.
-        let legacy = try await bridge.keyboardWasReady(at: Date(), reservingMicrophone: true)
-        XCTAssertTrue(legacy)
-        XCTAssertNil(bridge.shortcutReservation())
-        reservesMicrophone = true
-        let ready = try await bridge.keyboardWasReady(at: Date(), reservingMicrophone: true)
-        XCTAssertTrue(ready)
-        let first = try XCTUnwrap(bridge.shortcutReservation())
-        XCTAssertNil(bridge.shortcutReservation(now: first.expires))
-        let next = try await bridge.keyboardWasReady(at: Date(), reservingMicrophone: true)
-        XCTAssertTrue(next)
-        let second = try XCTUnwrap(bridge.shortcutReservation())
-        XCTAssertNotEqual(first.id, second.id)
-        bridge.releaseShortcutReservation(first)
-        XCTAssertEqual(bridge.shortcutReservation(), second)
-        bridge.releaseShortcutReservation(second)
-        XCTAssertNil(bridge.shortcutReservation())
-
-        // An updated keyboard also protects startup for legacy MSpeech requests.
-        let previousMSpeech = try await bridge.keyboardWasReady(at: Date())
-        XCTAssertTrue(previousMSpeech)
-        let legacyReservation = try XCTUnwrap(bridge.shortcutReservation())
-        bridge.releaseShortcutReservation(legacyReservation)
-        XCTAssertNil(bridge.shortcutReservation())
-    }
-
-    @MainActor func testCancelledShortcutReleasesReservationWithoutStartingAudio() async throws {
-        guard #available(iOS 18, *) else { throw XCTSkip("Requires the recording shortcut") }
-        let bridge = DictationBridge(directory: FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString))
-        let keyboard = KeyboardDictation(bridge: bridge)
-        defer { keyboard.end(); bridge.clear() }
-        var observer: Int32 = 0
-        var request: Task<Bool, Error>?
-        XCTAssertEqual(notify_register_dispatch(DictationBridge.shortcutChecks, &observer, .main) { _ in
-            bridge.confirmShortcut(readySince: .distantPast, reservingMicrophone: true)
-            request?.cancel()
-        }, UInt32(NOTIFY_STATUS_OK))
-        defer { notify_cancel(observer) }
-        let task = Task { try await keyboard.startFromShortcut() }
-        request = task
-        do {
-            _ = try await task.value
-            XCTFail("A cancelled shortcut must not start audio.")
-        } catch is CancellationError {
-            XCTAssertFalse(keyboard.active)
-            XCTAssertNil(bridge.shortcutReservation())
-        }
-    }
-
     @MainActor func testOptInRajDownloadAndRecognition() async throws {
         try await exerciseDownload(.raj)
     }
@@ -799,208 +539,6 @@ final class SpeechTests: XCTestCase {
         XCTAssertEqual(assets.state, .absent)
     }
     #endif
-
-    @MainActor func testNewSessionRemovesAnExpiredUnclaimedResult() throws {
-        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
-        defer { try? FileManager.default.removeItem(at: directory) }
-        let bridge = DictationBridge(directory: directory)
-        let id = UUID()
-        try bridge.prepare()
-        try bridge.save("မြန်မာစာ", for: id)
-        var retained = DictationBridge.State(session: UUID(), phrase: id, phase: .finished,
-                                             preview: "", expires: Date().addingTimeInterval(60),
-                                             microphoneReleased: true)
-        try bridge.publish(retained)
-        let keyboard = KeyboardDictation(bridge: bridge)
-        // Model a resume after expiry, before the scheduled cleanup has run.
-        retained.expires = .distantPast
-        try bridge.publish(retained)
-        keyboard.beginSession()
-        defer { keyboard.end() }
-        XCTAssertEqual(bridge.state()?.phase, .ready)
-        XCTAssertFalse(bridge.hasResult(id))
-    }
-
-    @MainActor func testKeyboardReportsShortSpeechSeparatelyFromSilence() async throws {
-        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
-        let bridge = DictationBridge(directory: directory)
-        let keyboard = KeyboardDictation(bridge: bridge)
-        try bridge.prepare()
-        keyboard.beginSession()
-        defer { keyboard.end() }
-        let capture = SpeechCapture(rate: 16_000)
-        keyboard.listen(capture, id: UUID())
-        let voice = [Float](repeating: 0.1, count: 3200)
-        XCTAssertFalse(capture.append(voice, count: voice.count))
-        keyboard.finishPhrase()
-        let deadline = ContinuousClock.now.advanced(by: .seconds(3))
-        while bridge.state()?.phase == .finishing && ContinuousClock.now < deadline {
-            try await Task.sleep(nanoseconds: 20_000_000)
-        }
-        XCTAssertEqual(bridge.state()?.phase, .failed)
-        XCTAssertEqual(bridge.state()?.preview, "စကားသံ တိုလွန်းပါတယ်။ နည်းနည်းကြာကြာ ပြောကြည့်ပါ။")
-    }
-
-    @MainActor func testKeyboardPhrasePublishesDraftAndOneFinalFromSampleAudio() async throws {
-        let bridge = DictationBridge(directory: FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString))
-        let keyboard = KeyboardDictation(bridge: bridge)
-        try bridge.prepare()
-        keyboard.beginSession()
-        defer { keyboard.end() }
-        let audio = try AVAudioFile(forReading: XCTUnwrap(Bundle(for: Self.self).url(forResource: "example", withExtension: "mp3")))
-        let buffer = try XCTUnwrap(AVAudioPCMBuffer(pcmFormat: audio.processingFormat, frameCapacity: UInt32(audio.length)))
-        try audio.read(into: buffer)
-        let samples = try XCTUnwrap(buffer.floatChannelData?[0])
-        let capture = SpeechCapture(rate: audio.processingFormat.sampleRate)
-        let id = UUID()
-        keyboard.listen(capture, id: id)
-        let first = Int(audio.processingFormat.sampleRate * 1.5)
-        XCTAssertFalse(capture.append(samples, count: first))
-        let meterDeadline = ContinuousClock.now.advanced(by: .seconds(3))
-        while bridge.state()?.level == 0 && ContinuousClock.now < meterDeadline {
-            try await Task.sleep(nanoseconds: 20_000_000)
-        }
-        XCTAssertGreaterThan(try XCTUnwrap(bridge.state()?.level), 0)
-        let deadline = ContinuousClock.now.advanced(by: .seconds(15))
-        while bridge.state()?.preview.isEmpty == true && ContinuousClock.now < deadline {
-            try await Task.sleep(nanoseconds: 50_000_000)
-        }
-        XCTAssertTrue(try XCTUnwrap(bridge.state()?.preview).hasPrefix("စစ်ကောင်စီ"))
-        XCTAssertFalse(bridge.hasResult(id))
-        _ = capture.append(samples.advanced(by: first), count: Int(buffer.frameLength) - first)
-        let session = try XCTUnwrap(bridge.state()?.session)
-        try bridge.send(.init(session: session, id: id, previousPhrase: id, action: .stop, issued: Date()))
-        keyboard.receive()
-        await keyboard.releaseForRecording()
-        XCTAssertFalse(keyboard.active)
-        XCTAssertEqual(bridge.state()?.microphoneReleased, true)
-        XCTAssertNil(bridge.state()?.level)
-        keyboard.beginSession()
-        XCTAssertEqual(bridge.state()?.phrase, id, "Re-enabling the keyboard retains the unclaimed phrase.")
-        XCTAssertTrue(try XCTUnwrap(bridge.take(id)).hasPrefix("စစ်ကောင်စီ"))
-        XCTAssertNil(bridge.take(id))
-        XCTAssertEqual(bridge.state()?.phase, .finished)
-    }
-
-    @MainActor func testSilentShortcutWaitsForSpeechUntilToggledOff() async throws {
-        guard #available(iOS 18, *) else { throw XCTSkip("Requires the recording shortcut") }
-        let bridge = DictationBridge(directory: FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString))
-        let keyboard = KeyboardDictation(bridge: bridge)
-        try bridge.prepare()
-        keyboard.beginSession()
-        defer { keyboard.end() }
-        let capture = SpeechCapture(rate: 16_000, waitsForSpeech: true)
-        keyboard.listen(capture, id: UUID(), externalStart: Date())
-        let silence = [Float](repeating: 0, count: 16_000)
-        for _ in 0..<25 { XCTAssertFalse(capture.append(silence, count: silence.count)) }
-        XCTAssertEqual(bridge.state()?.phase, .listening)
-        try await keyboard.startFromShortcut()
-        XCTAssertFalse(keyboard.active)
-        XCTAssertNil(bridge.state())
-    }
-
-    @MainActor func testShortcutStartPreservesAnUninsertedResult() async throws {
-        guard #available(iOS 18, *) else { throw XCTSkip("Requires the recording shortcut") }
-        let bridge = DictationBridge(directory: FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString))
-        let keyboard = KeyboardDictation(bridge: bridge)
-        try bridge.prepare()
-        defer { bridge.clear() }
-        let phrase = UUID()
-        try bridge.save("မြန်မာစာ", for: phrase)
-        try bridge.publish(.init(session: UUID(), phrase: phrase, phase: .finished, preview: "",
-                                 expires: Date().addingTimeInterval(60), microphoneReleased: true))
-        var observer: Int32 = 0
-        XCTAssertEqual(notify_register_dispatch(DictationBridge.shortcutChecks, &observer, .main) { _ in
-            bridge.confirmShortcut(readySince: .distantPast)
-        }, UInt32(NOTIFY_STATUS_OK))
-        defer { notify_cancel(observer) }
-        do {
-            try await keyboard.startFromShortcut()
-            XCTFail("Starting another session should wait for the pending phrase.")
-        } catch let problem as SpeechProblem {
-            XCTAssertTrue(problem.message.contains("စာထည့်ရန်"))
-        }
-        XCTAssertFalse(keyboard.active)
-        XCTAssertEqual(bridge.state()?.phrase, phrase)
-        XCTAssertEqual(bridge.take(phrase), "မြန်မာစာ")
-    }
-
-    @MainActor func testShortcutCompletionAndStandaloneTakeover() async throws {
-        guard #available(iOS 18, *) else { throw XCTSkip("Requires the recording shortcut") }
-        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
-        defer { try? FileManager.default.removeItem(at: directory) }
-        let bridge = DictationBridge(directory: directory)
-        let keyboard = KeyboardDictation(bridge: bridge)
-        let audio = try AVAudioFile(forReading: XCTUnwrap(Bundle(for: Self.self).url(forResource: "example", withExtension: "mp3")))
-        let pcm = try XCTUnwrap(AVAudioPCMBuffer(pcmFormat: audio.processingFormat, frameCapacity: UInt32(audio.length)))
-        try audio.read(into: pcm)
-        enum Finish { case shortcut, pause, takeover }
-        for finish in [Finish.shortcut, .pause, .takeover] {
-            try bridge.prepare()
-            keyboard.beginSession()
-            let id = UUID()
-            let start = Date()
-            let phrase = SpeechCapture(rate: audio.processingFormat.sampleRate)
-            keyboard.listen(phrase, id: id, externalStart: start)
-            _ = phrase.append(try XCTUnwrap(pcm.floatChannelData?[0]), count: Int(pcm.frameLength))
-            switch finish {
-            case .takeover:
-                await keyboard.releaseForRecording()
-            case .pause:
-                let silence = [Float](repeating: 0, count: Int(phrase.rate * 2))
-                XCTAssertTrue(phrase.append(silence, count: silence.count))
-                keyboard.finishPhrase()
-                let insertionDeadline = ContinuousClock.now.advanced(by: .seconds(15))
-                while bridge.state()?.phase != .finished && ContinuousClock.now < insertionDeadline {
-                    try await Task.sleep(nanoseconds: 20_000_000)
-                }
-                XCTAssertTrue(keyboard.active)
-                XCTAssertNil(bridge.state()?.microphoneReleased)
-                var token: Int32 = 0
-                XCTAssertEqual(notify_register_dispatch(DictationBridge.shortcutChecks, &token, .main) { _ in
-                    bridge.confirmShortcut(readySince: .distantPast)
-                }, UInt32(NOTIFY_STATUS_OK))
-                defer { notify_cancel(token) }
-                XCTAssertTrue(try XCTUnwrap(bridge.take(id)).hasPrefix("စစ်ကောင်စီ"))
-                let resumeDeadline = ContinuousClock.now.advanced(by: .seconds(4))
-                while keyboard.capture == nil && ContinuousClock.now < resumeDeadline {
-                    try await Task.sleep(nanoseconds: 20_000_000)
-                }
-                let next = try XCTUnwrap(keyboard.capture)
-                let nextID = try XCTUnwrap(bridge.state()?.phrase)
-                XCTAssertNotEqual(id, nextID)
-                XCTAssertTrue(next.waitsForSpeech)
-                _ = next.append(try XCTUnwrap(pcm.floatChannelData?[0]), count: Int(pcm.frameLength))
-                keyboard.finishPhrase()
-                // Stop during recognition of the second phrase and retain its text exactly once.
-                try await keyboard.startFromShortcut()
-                let stopDeadline = ContinuousClock.now.advanced(by: .seconds(15))
-                while keyboard.active && ContinuousClock.now < stopDeadline {
-                    try await Task.sleep(nanoseconds: 20_000_000)
-                }
-                XCTAssertFalse(keyboard.active)
-                XCTAssertEqual(bridge.state()?.shortcutCompleted, true)
-                XCTAssertTrue(try XCTUnwrap(bridge.take(nextID)).hasPrefix("စစ်ကောင်စီ"))
-                XCTAssertNil(bridge.take(nextID))
-                continue
-            case .shortcut:
-                try await keyboard.startFromShortcut()
-                XCTAssertFalse(keyboard.active, "The stop intent must finish saving the final words before returning.")
-            }
-            let deadline = ContinuousClock.now.advanced(by: .seconds(10))
-            while keyboard.active && ContinuousClock.now < deadline {
-                try await Task.sleep(nanoseconds: 20_000_000)
-            }
-            XCTAssertFalse(keyboard.active)
-            let result = try XCTUnwrap(bridge.state())
-            XCTAssertEqual(result.phase, .finished)
-            XCTAssertEqual(result.microphoneReleased, true)
-            XCTAssertEqual(result.shortcutCompleted == true, finish != .takeover)
-            XCTAssertEqual(result.externalStart, start)
-            XCTAssertTrue(try XCTUnwrap(bridge.take(id)).hasPrefix("စစ်ကောင်စီ"))
-            XCTAssertNil(bridge.state())
-        }
-    }
 
     @MainActor func testPhraseEndsOnPauseAndSavesOnlyTextAcrossLaunches() async throws {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)

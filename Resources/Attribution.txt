@@ -10,3 +10,5 @@ The MSpeech mark adapts the MBoard logo by MBoard contributors and adds a wavefo
 Standalone dictation also refines speech with Raj 0.6B by Aung Zay Thant, adapted from Qwen3-ASR-0.6B by Alibaba Cloud. See Raj-NOTICE.txt, Model-LICENSE.txt and RajRuntime-LICENSE.txt.
 
 Nara SAR by Nara contributors is adapted from Meta omniASR-CTC-300M. See Nara-NOTICE.txt for the native decoder port and full upstream notices.
+
+Read Aloud uses Nara Mini v1 by Nara contributors, MBoard’s mobile voice packs and playback code, CMUdict pronunciations and Microsoft ONNX Runtime Web. See NaraMini.txt, MBoard-LICENSE.txt, Runtime-LICENSE.txt and Runtime-Notices.txt.

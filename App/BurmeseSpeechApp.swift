@@ -1,26 +1,11 @@
 import SwiftUI
 import UIKit
 
-enum MBoardCompanion {
-    private static let dictationURL = URL(string: "com.eimg.mboard.dictation-v1://")!
-    @MainActor static var supportsDictation: Bool { UIApplication.shared.canOpenURL(dictationURL) }
-}
-
-struct GetMBoardLink: View {
-    var body: some View {
-        Link(destination: URL(string: "https://apps.apple.com/app/id6839504034")!) {
-            Label("MBoard ရယူရန်", systemImage: "arrow.down.app")
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(minHeight: 44)
-        }
-        .accessibilityIdentifier("getMBoard")
-    }
-}
-
 final class AppDelegate: NSObject, UIApplicationDelegate {
     func application(_ application: UIApplication, handleEventsForBackgroundURLSession identifier: String,
                      completionHandler: @escaping () -> Void) {
-        if let assets = ModelAssets.all.first(where: { $0.pack.sessionID == identifier }) { assets.handleBackgroundEvents(completionHandler) }
+        if identifier == VoiceDownloads.identifier { VoiceDownloads.shared.reconnect(completionHandler) }
+        else if let assets = ModelAssets.all.first(where: { $0.pack.sessionID == identifier }) { assets.handleBackgroundEvents(completionHandler) }
         else { completionHandler() }
     }
 }
@@ -45,7 +30,6 @@ private extension View {
 private struct DictationView: View {
     @ObservedObject private var raj = ModelAssets.raj
     @ObservedObject private var nara = ModelAssets.nara
-    @StateObject private var keyboard = KeyboardDictation.shared
     @ObservedObject var session: RecordingSession
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -53,7 +37,11 @@ private struct DictationView: View {
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.verticalSizeClass) private var verticalSizeClass
     @Environment(\.colorScheme) private var colorScheme
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @StateObject private var speech = NoteSpeech()
+    @State private var readingText = false
+    @State private var readerDraft = ReaderDraft()
+    @State private var managingVoices = false
+    @State private var transcriptToEdit: SavedTranscript?
     @State private var showingInformation = false
     @State private var showingModels = false
     @State private var expandedTranslations: [UUID: TranslationTarget] = [:]
@@ -72,8 +60,6 @@ private struct DictationView: View {
     @State private var visibleHistory = HistoryViewport()
     @ScaledMetric(relativeTo: .title3) private var transcriptLineSpacing: CGFloat = 12
     @ScaledMetric(relativeTo: .footnote) private var refinementSpacing: CGFloat = 10
-    @ScaledMetric(relativeTo: .subheadline) private var bannerTitleLeading: CGFloat = 8
-    @ScaledMetric(relativeTo: .footnote) private var bannerInstructionLeading: CGFloat = 7
     @State private var transcriptToDelete: SavedTranscript?
     @State private var copied: UUID?
     private let blue = Color(uiColor: .systemBlue)
@@ -91,30 +77,84 @@ private struct DictationView: View {
         }
         let hasCalendar = savedDates.count >= HistoryDatePicker.minimumSavedDays
         return NavigationStack {
-            recorder(days: days, savedDates: savedDates)
-                .recorderScrollEdge()
-                .navigationBarTitleDisplayMode(.inline)
-                .toolbar {
-                    if #available(iOS 26.0, *) {
-                        header.sharedBackgroundVisibility(.hidden)
-                    } else {
-                        header
-                    }
-                    ToolbarItemGroup(placement: .navigationBarTrailing) {
-                        if hasCalendar {
-                            Button {
-                                guard let newest = savedDates.max() else { return }
-                                let day = visibleHistory.topDay().flatMap { savedDates.contains($0) ? $0 : nil } ?? newest
-                                calendarStart = .init(day: day)
-                            } label: {
-                                Label("ရက်စွဲအလိုက် ရှာရန်", systemImage: "calendar")
-                            }
-                            .accessibilityIdentifier("historyCalendar")
-                            .disabled(session.phase != .ready)
-                        }
-                        settingsMenu
-                    }
+            VStack(spacing: 0) {
+                MSpeechModePicker(reading: $readingText)
+                    .disabled(session.phase != .ready)
+                    .padding(.horizontal, 16).padding(.top, 8).frame(maxWidth: 640)
+                if readingText {
+                    TextReader(draft: $readerDraft, voice: speech.voice, managingVoices: $managingVoices)
+                } else {
+                    recorder(days: days, savedDates: savedDates)
+                        .recorderScrollEdge()
                 }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background((readingText ? Color(uiColor: .systemGroupedBackground) : listBackground).ignoresSafeArea())
+            .background(NoteSpeechHost(speech: speech).frame(width: 1, height: 1).allowsHitTesting(false))
+            .environmentObject(speech)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                if #available(iOS 26.0, *) {
+                    header.sharedBackgroundVisibility(.hidden)
+                } else {
+                    header
+                }
+                if readingText { readerPasteItem }
+                ToolbarItemGroup(placement: .navigationBarTrailing) {
+                    if !readingText && hasCalendar {
+                        Button {
+                            speech.close()
+                            guard let newest = savedDates.max() else { return }
+                            let day = visibleHistory.topDay().flatMap { savedDates.contains($0) ? $0 : nil } ?? newest
+                            calendarStart = .init(day: day)
+                        } label: {
+                            Label("ရက်စွဲအလိုက် ရှာရန်", systemImage: "calendar")
+                        }
+                        .accessibilityIdentifier("historyCalendar")
+                        .disabled(session.phase != .ready)
+                    }
+                    settingsMenu
+                }
+            }
+        }
+        .onAppear { ModelAssets.english.refreshSharedModel() }
+        .onChange(of: scenePhase) { phase in
+            if phase == .active {
+                ModelAssets.english.refreshSharedModel()
+                VoiceDownloads.shared.refreshInstalled()
+                session.refreshPermission()
+            }
+            if phase == .background {
+                speech.close()
+                session.backgrounded()
+            }
+        }
+        .onChange(of: session.entries.first?.id) { _ in
+            if let text = session.entries.first?.text { UIAccessibility.post(notification: .announcement, argument: text) }
+        }
+        .onChange(of: readingText) { _ in speech.close() }
+        .onDisappear { speech.close() }
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.didReceiveMemoryWarningNotification)) { _ in
+            speech.close()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .willRecordSpeech)) { _ in
+            speech.close()
+            readingText = false
+        }
+        .sheet(item: $transcriptToEdit) { entry in
+            TranscriptEditor(text: entry.displayedText) { text in
+                try session.saveEdit(text, for: entry)
+                copied = nil
+                expandedTranslations[entry.id] = nil
+            }
+        }
+        .sheet(isPresented: $managingVoices) {
+            NavigationStack {
+                ReadingVoicesView()
+                    .toolbar {
+                        SheetCloseItem(identifier: "closeReaderVoices") { managingVoices = false }
+                    }
+            }
         }
         .sheet(isPresented: $showingDefaultLanguage) {
             if #available(iOS 18, *) { DefaultTranslationLanguage() }
@@ -162,20 +202,51 @@ private struct DictationView: View {
         }
     }
 
+    @ToolbarContentBuilder
+    private var readerPasteItem: some ToolbarContent {
+        let item = ToolbarItem(placement: .navigationBarTrailing) {
+            PasteButton(payloadType: String.self) { values in
+                guard readingText else { return }
+                speech.close()
+                guard values.count == 1, let value = values.first,
+                      !value.utf8.contains(0), !value.allSatisfy(\.isWhitespace) else {
+                    readerDraft.notice = "No readable text to paste."
+                    return
+                }
+                guard !TranslationDraft.oversized(value) else {
+                    readerDraft.notice = ReadAloud.limitMessage
+                    return
+                }
+                readerDraft = ReaderDraft(text: value)
+            }
+            .buttonBorderShape(.capsule).labelStyle(.titleAndIcon)
+            .accessibilityIdentifier("readerPaste")
+        }
+        if #available(iOS 26.0, *) {
+            item.sharedBackgroundVisibility(.hidden)
+        } else {
+            item
+        }
+    }
+
     private var settingsMenu: some View {
         Menu {
-            Button { showingModels = true } label: {
+            Button { speech.close(); managingVoices = true } label: {
+                Label("Manage Voices", systemImage: "speaker.wave.2")
+            }
+            .accessibilityIdentifier("manageReadingVoices")
+            Button { speech.close(); showingModels = true } label: {
                 Label("View Models", systemImage: "square.stack.3d.up")
             }.accessibilityIdentifier("models")
             if #available(iOS 18, *) {
-                Button { showingDefaultLanguage = true } label: {
+                Button { speech.close(); showingDefaultLanguage = true } label: {
                     Label("Default Translation Language", systemImage: "character.bubble")
                 }
             }
-            Button { showingInformation = true } label: {
+            Button { speech.close(); showingInformation = true } label: {
                 Label("App Information", systemImage: "info.circle")
             }.accessibilityIdentifier("appInformation")
-            Button(role: .destructive) { confirmingClear = true } label: {
+            Button(role: .destructive) { speech.close(); confirmingClear = true } label: {
                 Label("Clear History…", systemImage: "trash")
             }
             .disabled(session.entries.isEmpty)
@@ -189,13 +260,6 @@ private struct DictationView: View {
 
     private func recorder(days: [TranscriptDay], savedDates: Set<Date>) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            if keyboard.active {
-                ViewThatFits(in: .vertical) {
-                    keyboardSessionBanner
-                    ScrollView { keyboardSessionBanner }
-                }
-                .padding(.horizontal, 20).padding(.vertical, 8)
-            }
             Group {
                 if session.entries.isEmpty && session.unsaved == nil && !showingDictation {
                     GeometryReader { geometry in
@@ -235,86 +299,12 @@ private struct DictationView: View {
             Alert(title: Text("Delete transcript?"),
                   message: Text(entry.alternatives.isEmpty ? "This deletes the saved transcript." : "This deletes this transcript and all its saved versions."),
                   primaryButton: .destructive(Text("Delete")) {
+                      speech.stopNote(entry.id)
                       session.delete(entry)
                       expandedTranslations[entry.id] = nil
                   },
                   secondaryButton: .cancel())
         }
-        .onAppear { refreshMBoardAvailability(); ModelAssets.english.refreshSharedModel() }
-        .onChange(of: scenePhase) { phase in
-            if phase == .active {
-                refreshMBoardAvailability()
-                ModelAssets.english.refreshSharedModel()
-                session.refreshPermission()
-            }
-            if phase == .background {
-                session.backgrounded()
-                if keyboard.starting { keyboard.end() }
-            }
-        }
-        .onChange(of: session.entries.first?.id) { _ in
-            if let text = session.entries.first?.text { UIAccessibility.post(notification: .announcement, argument: text) }
-        }
-    }
-
-    private func refreshMBoardAvailability() {
-        if !MBoardCompanion.supportsDictation && (keyboard.active || keyboard.starting) { keyboard.end() }
-    }
-
-    private var keyboardSessionBanner: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            if dynamicTypeSize.isAccessibilitySize {
-                VStack(alignment: .leading, spacing: 8) {
-                    bannerIcon
-                    bannerCopy
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-            } else {
-                HStack(alignment: .top, spacing: 12) {
-                    bannerIcon
-                    bannerCopy
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-            }
-
-            Button { keyboard.end() } label: {
-                Label("မိုက်ပိတ်ရန်", systemImage: "mic.slash.fill")
-                    .font(.subheadline.weight(.semibold))
-                    .fixedSize(horizontal: false, vertical: true)
-                    .frame(maxWidth: .infinity)
-            }
-            .buttonStyle(.bordered)
-            .buttonBorderShape(.capsule)
-            .controlSize(.large)
-            .accessibilityHint("MBoard တွင် အသံဖြင့် စာရိုက်ခြင်းကို ရပ်ပါမည်။")
-            .accessibilityIdentifier("endKeyboardSession")
-        }
-        .padding(16)
-        .background(Color(uiColor: .secondarySystemBackground),
-                    in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-    }
-
-    private var bannerIcon: some View {
-        Image(systemName: "mic.circle.fill")
-            .symbolRenderingMode(.hierarchical)
-            .font(.title2)
-            .foregroundStyle(.tint)
-            .accessibilityHidden(true)
-    }
-
-    private var bannerCopy: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text("Back Tap ဖြင့် အသံရေးနေသည်")
-                .font(.subheadline.weight(.semibold))
-                .lineSpacing(bannerTitleLeading)
-                .padding(.vertical, bannerTitleLeading / 2)
-            Text("စာရေးနေရာသို့ ပြန်သွား၍ ဆက်ပြောပါ။ မိုက်ပိတ်ရန် Back Tap ထပ်လုပ်ပါ။")
-                .font(.footnote).foregroundStyle(.secondary)
-                .lineSpacing(bannerInstructionLeading)
-                .padding(.vertical, bannerInstructionLeading / 2)
-        }
-        .fixedSize(horizontal: false, vertical: true)
-        .accessibilityElement(children: .combine)
     }
 
     @ViewBuilder private func transcriptContent(days: [TranscriptDay], savedDates: Set<Date>) -> some View {
@@ -445,6 +435,7 @@ private struct DictationView: View {
                 .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 0)
                 if saved {
+                    NoteSpeaker(source: .note(entry.id), text: displayedText)
                     TranslationToggle(entry: entry, selection: selection, defaultTarget: defaultTarget)
                 }
                 TranscriptActionButton(symbol: copied == entry.id ? "checkmark" : "doc.on.doc",
@@ -463,6 +454,7 @@ private struct DictationView: View {
                     Menu {
                         if !entry.alternatives.isEmpty {
                             Picker("စာသား ရွေးရန်", selection: Binding(get: { alternate?.model }, set: { choice in
+                                speech.stopNote(entry.id)
                                 session.selectModel(choice, for: entry.id)
                                 copied = nil
                             })) {
@@ -480,6 +472,15 @@ private struct DictationView: View {
                                     }
                                 }
                             }
+                        }
+                        if saved {
+                            Button {
+                                speech.close()
+                                transcriptToEdit = entry
+                            } label: {
+                                Label("Edit", systemImage: "pencil")
+                            }
+                            .disabled(refining != nil)
                         }
                         ShareLink(item: displayedText)
                         if saved {
@@ -680,7 +681,10 @@ private struct TranslationToggle: View {
                                highlighted: visible) {
             if visible {
                 selection = nil
-            } else if ModelAssets.english.state == .absent,
+                return
+            }
+            ModelAssets.english.refreshSharedModel()
+            if ModelAssets.english.state == .absent,
                       TranslationRequest(entry, target: target).needsEnglishModel(in: entry) {
                 prompt = true
             } else {
@@ -740,6 +744,7 @@ struct NoteText: View {
 }
 
 private struct TranscriptBody: View {
+    @EnvironmentObject private var speech: NoteSpeech
     @ObservedObject var session: RecordingSession
     let entry: SavedTranscript
     let saved: Bool
@@ -768,6 +773,8 @@ private struct TranscriptBody: View {
                 .accessibilityIdentifier("expandTranscript")
             }
         }
+        .onChange(of: selection) { _ in speech.stopTranslation(entry.id) }
+        .onChange(of: entry.selectedModel) { _ in speech.stopNote(entry.id) }
         .onPreferenceChange(PreviewOverflow.self) { truncated = $0 }
         .sheet(isPresented: $reading, onDismiss: { copied = false }) {
             NavigationStack {
@@ -788,6 +795,7 @@ private struct TranscriptBody: View {
                     SheetCloseItem(identifier: "closeTranscript") { reading = false }
                     ToolbarItemGroup(placement: .navigationBarTrailing) {
                         if saved {
+                            NoteSpeaker(source: .note(entry.id), text: entry.displayedText)
                             TranslationToggle(entry: entry, selection: $selection, defaultTarget: defaultTarget, inReader: true)
                         }
                         TranscriptActionButton(symbol: copied ? "checkmark" : "doc.on.doc",
@@ -821,6 +829,7 @@ private struct TranscriptBody: View {
             .font(preview && latest ? .title2.weight(.medium) : .body)
             .lineSpacing(leading)
             .padding(.vertical, leading / 2)
+        if saved { NotePlayback(source: .note(entry.id)) }
         if saved, let selection {
             let request = TranslationRequest(entry, target: selection)
             Divider().padding(.top, 8).id("translationStart")
@@ -862,6 +871,7 @@ struct TranscriptActionButton: UIViewRepresentable {
 
     func updateUIView(_ button: UIButton, context: Context) {
         context.coordinator.perform = action
+        button.isEnabled = context.environment.isEnabled
         button.tintColor = highlighted ? .systemBlue : .secondaryLabel
         button.setImage(UIImage(systemName: symbol), for: .normal)
         button.accessibilityLabel = label

@@ -8,11 +8,15 @@ struct ModelTranscript: Codable, Equatable {
 struct SavedTranscript: Identifiable, Codable, Equatable {
     let id: UUID
     let created: Date
-    let text: String
+    var text: String
     var alternatives: [ModelTranscript] = []
     var selectedModel: SpeechModel?
     var translations: [String: String] = [:]
     var displayedText: String { selectedAlternative?.text ?? text }
+    func containsVersion(_ source: String) -> Bool {
+        text.utf8.elementsEqual(source.utf8) || alternatives.contains { $0.text.utf8.elementsEqual(source.utf8) }
+    }
+
     var selectedAlternative: ModelTranscript? {
         alternatives.first { $0.model == selectedModel }
     }

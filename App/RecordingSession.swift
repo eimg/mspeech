@@ -1,6 +1,10 @@
 import AVFoundation
 import SwiftUI
 
+extension Notification.Name {
+    static let willRecordSpeech = Notification.Name("MSpeech.willRecord")
+}
+
 @MainActor
 final class RecordingSession: ObservableObject {
     static let shared: RecordingSession = {
@@ -96,6 +100,7 @@ final class RecordingSession: ObservableObject {
 
     func record() async {
         guard phase == .ready, unsaved == nil else { return }
+        NotificationCenter.default.post(name: .willRecordSpeech, object: nil)
         notice = nil
         #if DEBUG && targetEnvironment(simulator)
         if ProcessInfo.processInfo.environment["MSPEECH_UI_TEST_TRANSCRIPTS"] != nil {
@@ -113,8 +118,6 @@ final class RecordingSession: ObservableObject {
         let id = UUID()
         requestID = id
         phase = .requesting
-        await KeyboardDictation.shared.releaseForRecording()
-        guard requestID == id else { return }
         #if DEBUG && targetEnvironment(simulator)
         if let text = ProcessInfo.processInfo.environment["MSPEECH_UI_TEST_LIVE_DRAFT"] {
             requestID = nil
@@ -271,14 +274,41 @@ final class RecordingSession: ObservableObject {
         return true
     }
 
-    func saveTranslation(_ result: String, for request: TranslationRequest) throws {
+    func saveTranslation(_ result: String, for request: TranslationRequest, intermediateEnglish: String? = nil) throws {
         try Task.checkCancellation()
         guard let entry = entries.first(where: { $0.id == request.id }),
               request.matches(entry) else { return }
         try updateEntry(request.id) { current in
             guard request.matches(current) else { return }
+            if let intermediateEnglish { current.translations[request.englishKey] = intermediateEnglish }
             current.translations[request.cacheKey] = result
         }
+    }
+
+    struct TranscriptChanged: Error {}
+
+    func saveEdit(_ text: String, for original: SavedTranscript) throws {
+        guard !text.allSatisfy(\.isWhitespace), !text.utf8.contains(0), !isRefining(original.id) else {
+            throw TranscriptChanged()
+        }
+        var saved = try store.load()
+        let previous = TranslationRequest(original)
+        guard let index = saved.firstIndex(where: previous.matches),
+              saved[index].selectedModel == original.selectedModel else {
+            throw TranscriptChanged()
+        }
+        if let model = saved[index].selectedModel,
+           let version = saved[index].alternatives.firstIndex(where: { $0.model == model }) {
+            saved[index].alternatives[version] = ModelTranscript(model: model, text: text)
+        } else {
+            saved[index].text = text
+        }
+        // Older versions with identical text share a translation cache.
+        if !saved[index].containsVersion(previous.source) {
+            saved[index].translations = saved[index].translations.filter { previous.cachedLanguage(for: $0.key) == nil }
+        }
+        try store.save(saved)
+        entries = saved
     }
 
     func selectModel(_ model: SpeechModel?, for id: UUID) {

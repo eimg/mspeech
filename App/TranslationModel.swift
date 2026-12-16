@@ -1,5 +1,9 @@
 import Foundation
 
+enum SharedModelStorage {
+    static let group = "group.com.eimg.mboard.dictation"
+}
+
 /// The two apps publish complete, verified packs. The keyboard only reads them.
 struct TranslationModel {
     static let revision = "a54829110fb5e663fadd427c13270fde8636060c"
@@ -13,7 +17,7 @@ struct TranslationModel {
 
     #if os(iOS)
     static var shared: Self? {
-        FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: DictationBridge.group).map {
+        FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: SharedModelStorage.group).map {
             Self(root: $0.appendingPathComponent("Library/Application Support/Translation/English", isDirectory: true))
         }
     }

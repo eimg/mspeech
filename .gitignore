@@ -13,3 +13,5 @@ DerivedData/
 /Vendor/RajHeaders/
 /Vendor/RajRuntime.xcframework/
 /Vendor/SentencePiece.xcframework/
+
+/Resources/nara/pack/

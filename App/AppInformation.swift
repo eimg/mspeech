@@ -26,22 +26,10 @@ struct AppInformation: View {
     private let email = "eimg@fairwayweb.com"
     private let issues = URL(string: "https://github.com/eimg/mspeech/issues")!
     @State private var copiedEmail = false
-    @ScaledMetric(relativeTo: .body) private var instructionLineSpacing: CGFloat = 10
 
     var body: some View {
         NavigationStack {
             List {
-                Section {
-                    if #available(iOS 18, *), UIDevice.current.userInterfaceIdiom == .phone {
-                        guideLink("Back Tap အသုံးပြု၍ အသံဖြင့်စာရေးနည်း", systemImage: "mic", topic: .dictate)
-                            .accessibilityIdentifier("backTapGuide")
-                        guideLink("Back Tap နှင့် ဘာသာပြန်စနစ်အသုံးပြုနည်း", systemImage: "translate", topic: .translate)
-                            .accessibilityIdentifier("backTapTranslationGuide")
-                    } else {
-                        guideLink(MBoardGuide.Topic.keyboard.rawValue, systemImage: "keyboard", topic: .keyboard)
-                            .accessibilityIdentifier("mboardGuide")
-                    }
-                }
                 Section {
                     HStack(spacing: 8) {
                         Link(destination: URL(string: "mailto:" + email)!) {
@@ -111,17 +99,6 @@ struct AppInformation: View {
         }
     }
 
-    private func guideLink(_ title: String, systemImage: String, topic: MBoardGuide.Topic) -> some View {
-        NavigationLink {
-            MBoardGuide(topic: topic)
-        } label: {
-            Label(title, systemImage: systemImage)
-                .lineSpacing(instructionLineSpacing / 2)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.vertical, instructionLineSpacing / 2)
-        }
-    }
-
     private var version: String {
         let info = Bundle.main.infoDictionary
         return "\(info?["CFBundleShortVersionString"] as? String ?? "–") (\(info?["CFBundleVersion"] as? String ?? "–"))"
@@ -171,81 +148,6 @@ struct ModelsView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { SheetCloseItem(identifier: "closeModels") { dismiss() } }
         }
-    }
-}
-
-private struct MBoardGuide: View {
-    enum Topic: String {
-        case keyboard = "MBoard တွင် အသုံးပြုရန်"
-        case dictate = "Dictate with MBoard"
-        case translate = "Translate with MBoard"
-    }
-
-    let topic: Topic
-    @ScaledMetric(relativeTo: .body) private var lineSpacing: CGFloat = 10
-
-    var body: some View {
-        List {
-            Section {
-                GetMBoardLink()
-            }
-            if topic == .dictate || topic == .keyboard {
-                Section {
-                    step("အသံဖြင့်စာအမြန်ရေးရန်", Text("MBoard ကီးဘုတ်၏ မိုက်ခရိုဖုန်းကို နှိပ်၍ ပြောပါ။"))
-                }
-            }
-            if topic == .dictate {
-                Section("Back Tap") {
-                    step("MBoard နှင့် ပူးတွဲအသုံးပြုရန်",
-                         Text("MSpeech တွင် တစ်ကြိမ် အသံဖြင့် စာရေးကြည့်ပါ။ မိုက်ခရိုဖုန်းနှင့် Live Activities ကို ခွင့်ပြုပါ။ MBoard 0.2.2 နှင့်အထက်တွင် Allow Full Access ကို ဖွင့်ပါ။"))
-                    shortcutSteps(gesture: "Double Tap")
-                    step("အသုံးပြုနိုင်ပါပြီ",
-                         Text("MBoard ကီးဘုတ် ဖွင့်ထားချိန်တွင် iPhone ၏ ကျောဘက်ကို နှစ်ချက်တို့ပါ။ “နားထောင်နေသည်…” ပေါ်လာလျှင် စပြောပါ။ ပိတ်ရန် နှစ်ချက် ထပ်တို့ပါ။"))
-                }
-            } else if #available(iOS 18, *) {
-                Section(topic == .translate ? "Back Tap" : "Translate with MBoard") {
-                    step("ဘာသာပြန်ရန် ပြင်ဆင်ပါ",
-                         Text("Menu → View Models တွင် English မော်ဒယ် မရှိသေးလျှင် ဒေါင်းလုဒ်လုပ်ပါ။ ဤ Shortcut အတွက် MBoard 0.4.0 နှင့်အထက်တွင် Allow Full Access ကို ဖွင့်ပါ။ မိုက်ခရိုဖုန်း မလိုပါ။"))
-                    step("ဘာသာစကား ရွေးပါ",
-                         Text("Menu → Default Translation Language တွင် ဘာသာစကား ရွေးပါ။ English မှလွဲ၍ အခြားဘာသာစကားများအတွက် iOS 26 နှင့် သက်ဆိုင်ရာ Apple ဘာသာစကားများ လိုအပ်သည်။"))
-                    if topic == .translate {
-                        shortcutSteps(gesture: "Triple Tap")
-                    }
-                    step("စာကို ဘာသာပြန်ရန်",
-                         Text("အသံဖြင့် စာရေးနေပါက အရင်ပိတ်ပါ။ MBoard ကီးဘုတ် ဖွင့်ထားချိန်တွင် စာမရွေးဘဲ မြန်မာစာအဆုံးတွင် တစ်ချက်တို့ပါ။ App နှစ်ခုလုံးကို အပ်ဒိတ်လုပ်ထားလျှင် စာလုံးရေ ၂၀၀၀ အထိ ဘာသာပြန်နိုင်သည်။"))
-                    step("ဘာသာပြန်ချက်ကို စစ်ဆေးပါ",
-                         Text("\(translationTrigger) \(reviewInstructions)"))
-                }
-            }
-        }
-        .navigationTitle(topic.rawValue)
-        .navigationBarTitleDisplayMode(.inline)
-    }
-
-    private var reviewInstructions: String {
-        "မူရင်းစာအောက်တွင် တစ်ကြောင်းခြား၍ ဘာသာပြန်ချက်ကို ထည့်ရန် “အောက်မှာထည့်ပါ” ကို နှိပ်ပါ။ မူရင်းစာတစ်ခုလုံးကို တစ်ကြိမ်တည်း ဖတ်နိုင်မှသာ “အစားထိုးပါ” ကို နှိပ်နိုင်သည်။ အစားထိုးပြီးနောက် Undo ပေါ်လာလျှင် ချက်ချင်းနှိပ်၍ မူရင်းစာကို ပြန်ယူနိုင်သည်။ မူရင်းစာကို မပြောင်းဘဲ ဘာသာပြန်ချက်ကို ကူးယူရန် ညာဘက်အပေါ်ထောင့်ရှိ စာရွက်နှစ်ရွက်ပုံကို နှိပ်ပါ။ ပိတ်ရန် ဘယ်ဘက်အပေါ်ထောင့်ရှိ × ကို နှိပ်ပါ။"
-    }
-
-    private var translationTrigger: String {
-        topic == .translate ? "iPhone ၏ ကျောဘက်ကို သုံးချက်တို့ပါ။" : "Translate with MBoard ကို သုံးပါ။"
-    }
-
-    @ViewBuilder private func shortcutSteps(gesture: String) -> some View {
-        let plus = Text("+").font(.title2.bold()).foregroundColor(.blue)
-        step("Shortcut ထည့်ပါ",
-             Text("Shortcuts App → \(plus) → MSpeech → \(topic.rawValue) ကို ရွေး၍ သိမ်းပါ။"))
-        step("Back Tap Setting ထည့်ပါ",
-             Text("Settings → Accessibility → Touch → Back Tap → \(gesture) တွင် \(topic.rawValue) ကို ရွေးပါ။"))
-    }
-
-    private func step(_ heading: String, _ detail: Text) -> some View {
-        VStack(alignment: .leading, spacing: lineSpacing) {
-            Text(heading).font(.headline).accessibilityAddTraits(.isHeader)
-            detail.font(.body).foregroundStyle(.secondary)
-        }
-        .lineSpacing(lineSpacing)
-        .fixedSize(horizontal: false, vertical: true)
-        .padding(.vertical, lineSpacing)
     }
 }
 
@@ -403,7 +305,7 @@ struct ModelDownloadStatus: View {
     }
 }
 
-private struct CreditsView: View {
+struct CreditsView: View {
     var body: some View {
         List {
             Section("Burmese Speech Recognition") {
@@ -425,6 +327,11 @@ private struct CreditsView: View {
                 Link("Microsoft · ONNX Runtime 1.24.2", destination: URL(string: "https://www.nuget.org/packages/Microsoft.ML.OnnxRuntime/1.24.2")!)
                 license("Microsoft · MIT License", "Runtime-LICENSE")
                 license("Third-Party Runtime Notices", "Runtime-Notices")
+            }
+            Section("Read Aloud") {
+                Link("Nara Mini v1 · Nara contributors", destination: ReadingVoicesView.source)
+                license("Nara Mini and CMUdict · Notices and licenses", "NaraMini")
+                license("MBoard · MIT License", "MBoard-LICENSE")
             }
             Section("Nara SAR") {
                 Link("Nara · Nara SAR", destination: URL(string: "https://huggingface.co/YeeNyunn/nara-sar")!)

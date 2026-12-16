@@ -1,6 +1,6 @@
 # MSpeech ကိုယ်ရေးအချက်အလက် မူဝါဒ
 
-၂၀၂၆ ဒီဇင်ဘာ ၁၁ ရက်
+၂၀၂၆ ဒီဇင်ဘာ ၁၆ ရက်
 
 ## အသံနှင့် စာသား
 
@@ -12,25 +12,17 @@ Nara SAR သို့မဟုတ် Raj ကို ရွေးချယ်၍ �
 
 ပြောင်းပြီးသော စာသား၊ ရက်စွဲ၊ အချိန်နှင့် စာတစ်ခုချင်းစီ၏ အမှတ်အသားကို အက်ပ်ထဲတွင် သိမ်းထားပါသည်။ ထပ်ဆောင်းမော်ဒယ်ဖြင့် စာပြန်ပြောင်းလျှင် ရလာသည့် စာသားနှင့် သင်ရွေးထားသော စာမူကိုလည်း မှတ်သားထားပါသည်။ စာတစ်ခုချင်းစီကို ၎င်း၏ မီနူးမှ ဖျက်နိုင်ပါသည်။ သင့်စက်၏ အရန်သိမ်းဆည်းမှု ဆက်တင်အလိုက် စာများကို စက်အရန်မိတ္တူတွင် ထည့်သွင်းနိုင်ပါသည်။
 
+## အသံထွက်ဖတ်ခြင်း
+
+ရိုက်ထည့်သောစာ၊ ကူးထည့်သောစာ၊ သိမ်းထားသော မှတ်စုနှင့် အင်္ဂလိပ်ဘာသာပြန်စာကို စက်ပေါ်တွင်သာ အသံထွက်ဖတ်ပါသည်။ Paste လုပ်သည့်အခါမှသာ ကလစ်ဘုတ်မှ စာကို ယူပါသည်။ ဖတ်ရန် ထည့်ထားသောစာနှင့် ဖတ်ပြသည့်အသံကို ယာယီမှတ်ဉာဏ်တွင်သာ ထားပါသည်။ မိုက်ခရိုဖုန်းကို မသုံးပါ။
+
+အပိုအသံကို ဒေါင်းလုဒ်လုပ်လျှင် GitHub နှင့် ၎င်း၏ ဖိုင်ပို့ဆောင်ရေးဝန်ဆောင်မှုထံ ဖိုင်အမည်နှင့် သင့် IP လိပ်စာ ပါဝင်သော တောင်းဆိုချက် ရောက်ရှိပါသည်။ MSpeech နှင့် MBoard သည် ဒေါင်းလုဒ်လုပ်ထားသော အသံမော်ဒယ်ဖိုင်များကို အတူသုံးပါသည်။ အသံကို ဖယ်ရှားလျှင် အက်ပ်နှစ်ခုစလုံးမှ ဖယ်ရှားပါမည်။ အသံရွေးချယ်မှုနှင့် မှတ်စုများကို သီးခြားထားပါသည်။
+
 ## ဘာသာပြန်ဆိုခြင်း
 
 အင်္ဂလိပ်ဘာသာပြန် မော်ဒယ်ကို ရွေးချယ်၍ ဒေါင်းလုဒ်လုပ်လျှင် Hugging Face နှင့် ၎င်း၏ ဖိုင်ပို့ဆောင်ရေးဝန်ဆောင်မှုထံ သင့် IP လိပ်စာပါဝင်သော ဖိုင်တောင်းဆိုချက် ရောက်ရှိပါသည်။ လက်ရှိပြထားသည့် စာသားကိုသာ စက်ပေါ်တွင် ဘာသာပြန်ပါသည်။ အသံကို မသုံးပါ။ ဘာသာပြန်ရန် စာသားကို ဆာဗာသို့ မပို့ပါ။ ဘာသာပြန်ထားသော စာကို မူရင်းစာနှင့်အတူ သိမ်းထားပါသည်။ မော်ဒယ်ကို ဖယ်ရှားသော်လည်း ဘာသာပြန်ထားသော စာများ ကျန်ရှိပါမည်။ မူရင်းစာကို ဖျက်လျှင် ၎င်း၏ ဘာသာပြန်စာများပါ ပျက်သွားပါမည်။
 
 အခြား ပံ့ပိုးထားသော ဘာသာစကားများသို့ ပြန်ဆိုရန် အင်္ဂလိပ်ဘာသာပြန်စာကို စက်ပေါ်ရှိ Apple Translation ဖြင့် ထပ်မံဘာသာပြန်ပါသည်။ အင်္ဂလိပ်စာနှင့် ဘာသာပြန်ရလဒ်ကို မူရင်းစာနှင့်အတူ သိမ်းပါသည်။ လိုအပ်သော ဘာသာစကားဖိုင်များကို iOS က ဒေါင်းလုဒ်လုပ်ပေးပါသည်။ Apple က အက်ပ်အမှတ်အသား၊ အသုံးပြုသည့် ဘာသာစကားများနှင့် စွမ်းဆောင်ရည် အချက်အလက်များကို စုဆောင်းနိုင်ပါသည်။ မူရင်းစာနှင့် ဘာသာပြန်စာများ မပါဝင်ပါ။
-
-## Translate with MBoard
-
-ဤ shortcut ကို သုံးသောအခါ စာမရွေးထားဘဲ MBoard က စာတစ်ခုလုံးကို စစ်ဆေးအတည်ပြုနိုင်မှသာ စက်အတွင်းရှိ ကာကွယ်ထားသော ယာယီဖိုင်ဖြင့် MSpeech သို့ ပို့ပါသည်။ စက်ပေါ်တွင် ဘာသာပြန်ပြီး ရလဒ်ကို ကီးဘုတ်သို့ ပြန်ပို့ပါသည်။ ပြီးဆုံးလျှင် သို့မဟုတ် ပယ်ဖျက်လျှင် ယာယီဖိုင်ကို ဖျက်ပါသည်။ ကြားဖြတ်ရပ်သွားလျှင် နောက်တစ်ကြိမ် အသုံးပြုသည့်အခါ ဖျက်ပါသည်။ ဘာသာပြန်ရန် မိုက်ခရိုဖုန်း၊ ကလစ်ဘုတ်နှင့် စာမှတ်တမ်းကို မသုံးပါ။ MBoard ၏ ဘာသာပြန်ချက်ကို ကြည့်နေစဉ် Copy ကို နှိပ်မှသာ ဘာသာပြန်ချက်အပြည့်အစုံကို စနစ်၏ ကလစ်ဘုတ်သို့ ကူးပေးပါသည်။ MBoard က ကလစ်ဘုတ်ထဲရှိ စာကို မဖတ်ပါ။
-
-## MBoard ဖြင့် အသံသုံးခြင်း
-
-MBoard ကီးဘုတ်၏ ကိုယ်ပိုင်အသံရေးစနစ်ကို သုံးလျှင် MBoard ၏ မိုက်ခရိုဖုန်း အသုံးပြုခွင့်နှင့် ထည့်သွင်းထားသော မော်ဒယ်ကို အသုံးပြုပါသည်။ ထိုအသံနှင့် စာသားကို MSpeech ထံ မပို့ပါ။ ဤအပိုင်းရှိ မျှဝေမှုများသည် MSpeech ဖြင့် ပူးတွဲအသုံးပြုသော shortcut အတွက်သာ ဖြစ်ပါသည်။
-
-MSpeech 0.2.2 တွင် Dictate with MBoard shortcut ကို နှိပ်ချိန်၌ စာရိုက်ရန် အသင့်ရှိကြောင်း MBoard က စက်ပေါ်တွင် အတည်ပြုပေးမှသာ မိုက်ခရိုဖုန်းကို ဖွင့်ပါသည်။ ခဏနားလျှင် စကားစုကို စာပြောင်းပေးပြီး စာဝင်လာသည့်အခါ ဆက်ပြောနိုင်ပါသည်။ shortcut ကို ထပ်နှိပ်လျှင် သို့မဟုတ် စကားမပြောဘဲ နှစ်မိနစ်ကြာလျှင် မိုက်ခရိုဖုန်းကို ပိတ်ပါသည်။ မထည့်သွင်းရသေးသော စာကို နှစ်မိနစ်အထိ ခေတ္တသိမ်းပါသည်။
-
-Back Tap shortcut စကားစုများ၏ စာကြမ်းနှင့် နောက်ဆုံးစာကို စက်ပေါ်ရှိ MBoard နှင့်သာ မျှဝေပြီး မှတ်တမ်းတွင် မသိမ်းပါ။ အသံရေးမှုများကြားတွင် အသံကို ဖယ်ရှားပါသည်။ MSpeech ပင်မစာမျက်နှာတွင် shortcut session ကို ပိတ်နိုင်ပါသည်။
-
-MBoard ၏ အသံလှိုင်းပြပုံအတွက် အသံအတိုးအကျယ် အဆင့်ကိုသာ ပို့ပါသည်။ MSpeech တွင် အသံသွင်းရန် ပြောင်းသည့်အခါ လက်ရှိ MBoard စကားစုကို အပြီးသတ်ပြီး ရလာသည့်စာကို ကီးဘုတ်မှ ထည့်သွင်းနိုင်ရန် နှစ်မိနစ်အထိ ခေတ္တသိမ်းပါသည်။
 
 ## ကူးယူခြင်းနှင့် ခွင့်ပြုချက်
 
@@ -44,27 +36,23 @@ MBoard ၏ အသံလှိုင်းပြပုံအတွက် အသ�
 
 # MSpeech Privacy Policy
 
-Effective December 11, 2026
+Effective December 16, 2026
 
 ## Dictation and saved text
 
 MSpeech transcribes speech entirely on your device. Tapping the microphone starts capture after you grant permission. Audio is held in memory. With an optional speech model installed, the latest standalone phrase remains available for a manual second pass until a new recording begins, you delete the entry, remove all optional speech models, or exit the app. In standalone mode, the app saves each successful transcript with its date, time and a local identifier. If you run another model, the app also saves its text and remembers which version you select. MSpeech does not transmit audio or transcripts to the developer or a speech provider.
+
+## Read Aloud
+
+MSpeech reads typed or pasted text, saved notes and English translations on your device. It reads clipboard text when you paste. Reader drafts, Undo text and generated audio stay in memory. Playback does not use the microphone.
+
+Htet Myat and four voice previews are included. When you download another voice, GitHub and its delivery service receive the requested file name, your IP address and ordinary download information. MSpeech and MBoard share verified voice files on this device. Removing a shared voice affects both apps. Each app keeps its own voice selection, notes and drafts.
 
 ## Optional translation
 
 MSpeech translates the displayed version of a saved note on this device. Translation uses no audio and sends no text to a server. For other supported languages, Apple Translation translates the English result on your device. Both the intermediate English text and the requested translation are saved with the note and may be included in device backups. Removing the model keeps these results. Deleting a note or clearing history removes its local translations.
 
 iOS manages downloads for Apple Translation. Apple may collect usage and performance metrics, including the app identifier and language pair. These metrics exclude the original and translated text.
-
-## Optional MBoard keyboard session
-
-MBoard’s built-in keyboard recognizer uses MBoard’s own microphone permission and bundled model. Its audio and transcripts do not pass through MSpeech. The sharing below applies to companion sessions using the MSpeech shortcut.
-
-In MSpeech 0.2.2, Dictate with MBoard opens the microphone after the keyboard confirms locally that it was ready for typing when you triggered the shortcut. A pause ends the phrase. The microphone stays active so you can continue when the text appears. Trigger the shortcut again to release it. The session also ends after two idle minutes. While a finished phrase awaits insertion, MSpeech pauses phrase capture. If you stop with a result pending, MBoard can claim it for up to two minutes after the microphone closes. An interruption or the Stop control in MSpeech also ends the shortcut session. Between phrases MSpeech discards the input. Only a requested phrase is recognized. MSpeech shares its draft, final text and a coarse microphone level for the waveform with MBoard in a device-local protected cache excluded from backups. MBoard sends phrase commands without the surrounding text. Keyboard phrases stay out of transcript history. Insertion consumes the result. A new phrase replaces the old result. Switching to standalone recording finishes the current keyboard phrase and leaves any unclaimed result available for insertion for up to two minutes. Ending the keyboard session with its Stop control clears the session cache.
-
-## Translate with MBoard
-
-When you invoke this shortcut, the updated MBoard keyboard sends the verified draft to MSpeech through a protected cache on your device. It only sends text when nothing is selected and it can verify the whole field. MSpeech uses the installed Burmese-to-English model and, for another target, installed Apple language packs on the device. It returns the translation to the keyboard for review. Completion or cancellation clears the handoff, with cleanup on the next invocation after an interruption. The shortcut does not access the microphone, clipboard or transcript history. If you tap Copy in either MBoard translation preview, MBoard writes only the complete translation to the system clipboard. It does not read the clipboard contents.
 
 ## Your controls
 
