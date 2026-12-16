@@ -26,9 +26,9 @@ The public [mspeech repository](https://github.com/eimg/mspeech) hosts the app s
 
 ## Description for 0.5.0
 
-Turn spoken Burmese into text on your iPhone or iPad. Recognition works offline from the first launch. Tap the microphone for a quick note and pause to finish. For a longer conversation, tap ∞ to keep listening through pauses, screen lock and app switches. Pause and resume when you need to, then tap Stop to save one text note.
+Turn spoken Burmese into text on your iPhone or iPad. Recognition works offline from the first launch. Tap the microphone for a quick note and pause to finish. For a longer conversation, tap ∞ to keep listening through pauses, screen lock and app switches. Pause and resume when you need to, then tap Stop to save the note in history.
 
-Browse notes by date, search within a long note and edit a paragraph or the whole transcript. Copy or share the version you choose. With an optional speech model installed, you can compare another transcription of your latest short dictation.
+Browse notes by date, search within a long note and edit a paragraph or the whole transcript. Copy or share the version you choose. Tap the waveform to replay your recording. With an optional speech model installed, you can compare another transcription of a saved recording.
 
 Read a note or its English translation aloud. You can also type or paste Burmese and English into Read Aloud. One voice is included and three more are available to download.
 
@@ -39,16 +39,17 @@ MSpeech works without an account or keyboard. If you also use MBoard, the two ap
 ## What’s New in 0.5.0
 
 - Tap ∞ for continuous notes. Pause, resume and scroll back while you record. Quick dictation can also continue beyond 20 seconds.
-- Search, edit, translate and listen to long notes. Use Continuous Notes Only in the menu to filter history.
+- Stop to save a continuous note in history. Search, edit, translate or switch transcription models from Details.
+- Original recordings stay on your device until you delete them. Choose Off or a shorter retention period in Menu → Original Recordings.
 - Read Burmese and English aloud offline with adjustable playback speed.
 - Correct a saved transcript without changing its date or other versions.
 - Dictate with MBoard and Translate with MBoard have moved to MBoard. Update MBoard and open Help & Info to replace the old actions in your shortcuts.
 
 ## App Review notes for 0.5.0
 
-Tap the microphone, allow access and say “မင်္ဂလာပါ” (mingalaba, “hello”). Pause for about two seconds. The note appears in history. Tap the speaker to listen or Translate to download the optional English model.
+Tap the microphone, allow access and say “မင်္ဂလာပါ” (mingalaba, “hello”). Pause for about two seconds. The note appears in history. Tap the waveform to listen or the translation icon to download the optional English model.
 
-To test background audio, tap ∞, speak, lock the screen or switch apps, then continue speaking. Return to MSpeech and tap the red Stop button. The app opens one text note. Background microphone access supports this user-started continuous recording. Quick dictation ends on backgrounding. Read Aloud stops when the app goes into the background.
+To test background audio, tap ∞, speak, lock the screen or switch apps, then continue speaking. Return to MSpeech and tap the red Stop button. The saved note appears at the top of history. Tap Details to open it. Background microphone access supports this user-started continuous recording. Quick dictation ends on backgrounding. Read Aloud stops when the app goes into the background.
 
 No account, keyboard or shortcut setup is required. The app has no Live Activity extension. Speech recognition and reading work offline without extra downloads.
 
@@ -65,7 +66,7 @@ To capture the images, set `TEST_RUNNER_MSPEECH_STORE_APPEARANCE=light` or `dark
 
 ## App privacy
 
-Speech recognition, reading and translation run on the device. MSpeech temporarily stores pending audio and text in protected app storage excluded from backups. It deletes processed audio and clears the recovery files after saving. Saved text and translations may be backed up. Optional models come from Hugging Face and optional voices from GitHub. iOS manages Apple language downloads.
+Speech recognition, reading and translation run on the device. MSpeech temporarily stores pending audio and text in protected app storage excluded from backups. It deletes processed queue files after transcription. By default, MSpeech keeps a separate original recording on the device, outside backups, until deleted. Menu → Original Recordings offers Off and automatic removal after 7 or 30 days. Saved text and translations may be backed up. Optional models come from Hugging Face and optional voices from GitHub. iOS manages Apple language downloads.
 
 Recheck the previous **Data Not Collected** answer against the [privacy policy](PRIVACY.md) and the distribution build. The app declares no non-exempt encryption.
 

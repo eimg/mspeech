@@ -18,13 +18,15 @@ To run the Nara SAR and Raj download and recognition tests, set `TEST_RUNNER_MSP
 
 ## Continuous recording and recovery
 
-Quick dictation ends after about 1.7 seconds of silence or on backgrounding. Continuous recording starts with ∞, stays active in the background and skips paused time. Both modes use the bundled Freococo recognizer. At a forced 16-second cut, adjacent windows overlap by 0.8 seconds and each retains half of the overlap for decoding. The optional second pass is available only for the latest short, single-section quick dictation.
+Quick dictation ends after about 1.7 seconds of silence or on backgrounding. Continuous recording starts with ∞, stays active in the background and skips paused time. Both modes use the bundled Freococo recognizer. At a forced 16-second cut, adjacent windows overlap by 0.8 seconds and each retains half of the overlap for decoding. The optional second pass uses the latest short, single-section quick dictation in memory or a retained original recording.
 
 The audio callback sends completed sections to a bounded stream. A separate writer stores queued sections in the app’s private, backup-excluded `PendingSpeech` directory. Commit the note and section number to `progress.json` before removing a processed section. Save to `transcripts.json` before clearing the journal. Keep the journal out of the shared App Group.
 
+Original audio is kept until deleted unless the user chooses Off or timed retention. When enabled, an independent bounded stream writes mono AAC to the private, backup-excluded `Recordings` directory. Preserve the active microphone timeline before silence trimming. Map each recognition section back to it using elapsed frames minus overlapping context. A crash can recover text without the original recording.
+
 - Run `SpeechTests` for boundary samples, long silence, pause and resume, interruption, replay, damaged checkpoints and cleanup. A relaunch after history was written must never duplicate the note.
 - Run `testContinuousRecorderAndUnifiedHistory` and `testFocusedRecorderScrollBackAndReturnToLive` for the recorder, **Continuous Notes Only** filter and live scroll position. Run `testLongNoteEditingAndPlayback` and `testLongNoteLanguageSwitchAndSearch` for the reader.
-- On a phone, test screen lock and app switching, incoming calls, changes of input device and recovery after an unexpected exit. Verify that stopping saves one note, paused speech is excluded, completed audio is removed and quick dictation still ends in the background.
+- On a phone, test screen lock and app switching, incoming calls, changes of input device and recovery after an unexpected exit. Verify that stopping saves one note, paused speech is excluded, processed queue files are removed, original audio plays by default and is absent for new notes after choosing Off and quick dictation still ends in the background.
 
 ## Read Aloud
 

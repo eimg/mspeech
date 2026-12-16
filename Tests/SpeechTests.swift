@@ -529,13 +529,13 @@ final class SpeechTests: XCTestCase {
         let pcm = try XCTUnwrap(AVAudioPCMBuffer(pcmFormat: audio.processingFormat, frameCapacity: UInt32(audio.length)))
         try audio.read(into: pcm)
         let mono = Array(UnsafeBufferPointer(start: pcm.floatChannelData![0], count: Int(pcm.frameLength)))
-        let text = try await OptionalTranscriber.shared.text(in: Utterance(mono: mono, sampleRate: audio.processingFormat.sampleRate), files: files)
+        let text = try await OptionalTranscriber.shared.text(in: .phrase(Utterance(mono: mono, sampleRate: audio.processingFormat.sampleRate)), files: files)
         if pack.model == .nara {
             // Upstream INT8 runner, two threads, using the same Apple-decoded Float32 PCM.
             XCTAssertEqual(text, "စိတ်ကောင်စီအတွက် လေယာဉ်ဆီ ရောင်းချဖြန့်ဖြူးပေးနေတဲ့")
             let longer = Utterance(mono: Array(repeating: mono, count: 4).flatMap { $0 },
                                    sampleRate: audio.processingFormat.sampleRate)
-            let chunked = try await OptionalTranscriber.transcribe(longer, files)
+            let chunked = try await OptionalTranscriber.transcribe(.phrase(longer), files)
             XCTAssertEqual(chunked, "စစ်ကောင်စီအတွက် လေယာဉ် ရောင်းချဖြန့်ဖြူးပေးနေတယ် စစ်ကောင်စီအတွက် လော်ဆီ ရောင်းချဖြန့်ဖြူးပေးနေတယ် စစ်ကောင်စအတွက် လေယာဉ်စောင်းချဖြန့်ဖြူးပေးနေတယ် စိတ်ကောင်စီအတွက် လေယာဉ်ဆီ ရောင်းချဖြန့်ဖြူးပေးနေတဲ့")
         } else { XCTAssertTrue(text.hasPrefix("စစ်ကောင်စီ"), text) }
         assets.remove()
@@ -563,7 +563,7 @@ final class SpeechTests: XCTestCase {
         let recorded = UnsafeBufferPointer(start: buffer.floatChannelData![0], count: Int(buffer.frameLength))
         var hardwareSamples = recorded.flatMap { [$0, $0, $0] }
         hardwareSamples.append(contentsOf: repeatElement(0, count: 48_000 * 2))
-        let capture = SpeechCapture(rate: 48_000)
+        let capture = SpeechCapture(rate: 48_000, retention: .off)
         var endpoints = 0
         session.listen(to: capture)
         func feed(_ range: Range<Int>) {
@@ -910,11 +910,16 @@ extension SpeechTests {
         XCTAssertTrue(capture.append(silence, count: silence.count))
         capture.closeStream()
         var recovered = [Float]()
+        var end: TimeInterval = 0
         for await section in capture.sections {
+            let range = OriginalRecording.Section(section, paragraph: false)
+            XCTAssertEqual(range.start, end, accuracy: 1 / capture.rate)
+            end = range.end
             let u = section.audio
             XCTAssertLessThanOrEqual(u.mono.count, 16_000 * 16)
             recovered += u.mono.dropFirst(u.skipStart).dropLast(u.skipEnd)
         }
+        XCTAssertEqual(end, capture.elapsed, accuracy: 1 / capture.rate)
         XCTAssertTrue(recovered == samples + silence)
         XCTAssertGreaterThan(capture.completed, 2)
     }
@@ -960,7 +965,7 @@ extension SpeechTests {
         return try XCTUnwrap(session.entries.first)
     }
 
-    @MainActor func testContinuousPauseBackgroundAndSingleSavedReader() async throws {
+    @MainActor func testContinuousPauseBackgroundAndReturnToHistory() async throws {
         let store = TranscriptStore(directory: FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString))
         defer { try? FileManager.default.removeItem(at: store.file.deletingLastPathComponent()) }
         let sample = try exampleSpeech()
@@ -992,7 +997,8 @@ extension SpeechTests {
         XCTAssertEqual(note.text.components(separatedBy: "\n\n").count, 5)
         XCTAssertEqual(liveParagraphs.joined(separator: "\n\n"), note.text)
         XCTAssertTrue(session.confirmed.isEmpty)
-        XCTAssertEqual(session.openNote, note)
+        XCTAssertNil(session.openNote)
+        XCTAssertEqual(session.lastSavedID, note.id)
         XCTAssertEqual(try store.load(), [note])
         XCTAssertNil(try RecordingJournal(store: store).restore())
         try session.saveEdit("အမှန်ပြင်ပြီး", for: note)
@@ -1077,7 +1083,7 @@ extension SpeechTests {
         let store = TranscriptStore(directory: directory)
         let session = RecordingSession(store: store, modelFiles: { [] })
         let sample = try exampleSpeech()
-        let capture = SpeechCapture(rate: sample.sampleRate)
+        let capture = SpeechCapture(rate: sample.sampleRate, retention: .forever)
         session.listen(to: capture)
         while capture.elapsed < 62 {
             XCTAssertFalse(capture.append(sample.mono, count: sample.mono.count))
@@ -1092,6 +1098,14 @@ extension SpeechTests {
         XCTAssertTrue(saved.isLongNote)
         XCTAssertNil(session.openNote)
         XCTAssertGreaterThan(saved.duration ?? 0, 60)
+        let recording = try XCTUnwrap(try store.load().first?.recording)
+        XCTAssertGreaterThan(recording.sections.count, 3)
+        var frames = 0
+        _ = try recording.transcribe(url: store.recordingURL(saved.id)) { window in
+            frames += window.mono.count
+            return "section"
+        }
+        XCTAssertEqual(Double(frames) / sample.sampleRate, capture.elapsed, accuracy: 1 / sample.sampleRate)
         XCTAssertGreaterThan(saved.text.components(separatedBy: "စစ်ကောင်စီ").count, 5)
         XCTAssertEqual(try store.load(), [saved])
         XCTAssertNil(try RecordingJournal(store: store).restore())
@@ -1112,5 +1126,206 @@ extension SpeechTests {
         XCTAssertTrue(result.text.hasPrefix("စစ်ကောင်စီ"))
         XCTAssertTrue(result.continuous)
         XCTAssertEqual(session.notice?.kind, .history)
+    }
+}
+
+extension SpeechTests {
+    func testRecordingRetentionDefaultsToKeepingAudioAndHonorsOptOut() throws {
+        let suite = UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let initial = RecordingRetention.selected(in: defaults)
+        XCTAssertEqual(initial, .forever)
+        XCTAssertNil(initial.expiration(from: Date()))
+        for choice in RecordingRetention.allCases {
+            defaults.set(choice.rawValue, forKey: RecordingRetention.key)
+            let selected = RecordingRetention.selected(in: defaults)
+            XCTAssertEqual(selected, choice)
+            for continuous in [true, false] {
+                let capture = SpeechCapture(rate: 16_000, continuous: continuous, retention: selected)
+                XCTAssertEqual(capture.original == nil, choice == .off)
+                capture.closeStream()
+            }
+        }
+    }
+
+    @MainActor func testOriginalRecordingReplaysPausesAndRefinesAfterRelaunch() async throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = TranscriptStore(directory: directory)
+        let sample = try exampleSpeech()
+        let capture = SpeechCapture(rate: sample.sampleRate, continuous: true, retention: .week)
+        let session = RecordingSession(store: store, modelFiles: { [] })
+        session.listen(to: capture)
+        XCTAssertFalse(capture.append(sample.mono, count: sample.mono.count))
+        session.togglePause()
+        XCTAssertFalse(capture.append(sample.mono, count: sample.mono.count))
+        session.togglePause()
+        let quiet = [Float](repeating: 0, count: Int(sample.sampleRate * 4))
+        XCTAssertFalse(capture.append(quiet, count: quiet.count))
+        XCTAssertFalse(capture.append(sample.mono, count: sample.mono.count))
+        session.stop()
+        let result = try await waitForNote(session)
+        let recording = try XCTUnwrap(result.recording, session.notice?.text ?? "")
+        let duration = Double(sample.mono.count) / sample.sampleRate
+        XCTAssertEqual(recording.paragraphs.count, 2)
+        XCTAssertEqual(recording.paragraphs.last ?? -1, duration + 4, accuracy: 0.4)
+        XCTAssertEqual(try XCTUnwrap(recording.expires).timeIntervalSinceNow, 7 * 86400, accuracy: 10)
+        let url = store.recordingURL(result.id)
+        let player = try AVAudioPlayer(contentsOf: url)
+        XCTAssertEqual(player.duration, duration * 2 + 4, accuracy: 0.15)
+        XCTAssertTrue(try store.recordings.resourceValues(forKeys: [.isExcludedFromBackupKey]).isExcludedFromBackup == true)
+        var passes = 0
+        let restored = RecordingSession(store: store, modelFiles: { [ModelFiles(model: .nara, directory: directory)] },
+            secondPass: { input, _ in
+                try input.transcribe { audio in
+                    XCTAssertGreaterThan(audio.mono.map(abs).max() ?? 0, 0.01)
+                    XCTAssertEqual(Double(audio.mono.count) / audio.sampleRate, duration, accuracy: 0.4)
+                    passes += 1
+                    return "pass \(passes)"
+                }
+            })
+        let entry = try XCTUnwrap(restored.entries.first)
+        XCTAssertEqual(restored.availableModels(for: entry), [.nara])
+        restored.refine(entry.id, with: .nara)
+        let deadline = ContinuousClock.now.advanced(by: .seconds(10))
+        while restored.isRefining(entry.id) && ContinuousClock.now < deadline { try await Task.sleep(for: .milliseconds(20)) }
+        let refined = try XCTUnwrap(restored.entries.first)
+        XCTAssertEqual(refined.displayedText, "pass 1\n\npass 2")
+        try restored.saveEdit("edited", for: refined)
+        XCTAssertEqual(try store.load().first?.recording, recording)
+        restored.deleteRecordings([refined])
+        XCTAssertFalse(FileManager.default.fileExists(atPath: url.path))
+        XCTAssertNil(try store.load().first?.recording)
+        XCTAssertEqual(try store.load().first?.displayedText, "edited")
+    }
+
+    @MainActor func testQuickOriginalAtHardwareRateAndCleanup() async throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = TranscriptStore(directory: directory)
+        let session = RecordingSession(store: store, modelFiles: { [] })
+        let samples = try exampleSpeech().mono.flatMap { [$0, $0, $0] }
+        let capture = SpeechCapture(rate: 48_000, retention: .forever)
+        session.listen(to: capture)
+        for start in stride(from: 0, to: samples.count, by: 1024) {
+            let chunk = Array(samples[start..<min(samples.count, start + 1024)])
+            _ = capture.append(chunk, count: chunk.count)
+        }
+        session.stop()
+        let entry = try await waitForNote(session)
+        let recording = try XCTUnwrap(entry.recording, session.notice?.text ?? "")
+        XCTAssertNil(recording.expires)
+        let url = store.recordingURL(entry.id)
+        XCTAssertEqual(try AVAudioPlayer(contentsOf: url).duration, capture.elapsed, accuracy: 0.1)
+        let missing = SavedTranscript(id: UUID(), created: Date(), text: "missing", recording: recording)
+        let expired = SavedTranscript(id: UUID(), created: Date(), text: "expired",
+                                      recording: .init(expires: .distantPast, sections: []))
+        let other = SavedTranscript(id: UUID(), created: Date(), text: "other", recording: recording)
+        let orphan = UUID()
+        for id in [expired.id, other.id, orphan] { try FileManager.default.copyItem(at: url, to: store.recordingURL(id)) }
+        try store.save([entry, expired, missing, other])
+        let restored = RecordingSession(store: store)
+        XCTAssertEqual(restored.entries.count, 4)
+        XCTAssertNil(restored.entries[1].recording)
+        XCTAssertNil(restored.entries[2].recording)
+        for id in [expired.id, orphan] { XCTAssertFalse(FileManager.default.fileExists(atPath: store.recordingURL(id).path)) }
+        restored.delete(entry)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: url.path))
+        XCTAssertTrue(FileManager.default.fileExists(atPath: store.recordingURL(other.id).path))
+        try restored.clearHistory()
+        XCTAssertTrue(try FileManager.default.contentsOfDirectory(atPath: store.recordings.path).isEmpty)
+    }
+}
+
+extension SpeechTests {
+    @MainActor func testUnavailableRecordingDirectoryStillSavesAndRestoresText() async throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = TranscriptStore(directory: directory)
+        try store.save([])
+        try Data().write(to: store.recordings)
+        let session = RecordingSession(store: store, modelFiles: { [] })
+        let sample = try exampleSpeech()
+        let capture = SpeechCapture(rate: sample.sampleRate, retention: .month)
+        session.listen(to: capture)
+        _ = capture.append(sample.mono, count: sample.mono.count)
+        session.stop()
+        let note = try await waitForNote(session)
+        XCTAssertNil(note.recording)
+        XCTAssertFalse(note.text.isEmpty)
+        XCTAssertEqual(session.notice?.kind, .history)
+        XCTAssertEqual(RecordingSession(store: store).entries, [note])
+    }
+
+    @MainActor func testOriginalPlaybackPausesSeeksAndStopsOnHeadphoneRemoval() async throws {
+        let url = try XCTUnwrap(Bundle.main.url(forResource: "htet-myat", withExtension: "m4a", subdirectory: "voices"))
+        let note = SavedTranscript(id: UUID(), created: Date(), text: "test", recording: .init(expires: nil, sections: []))
+        let speech = NoteSpeech()
+        defer { speech.close() }
+        speech.replay(note, url: url)
+        let playback = try XCTUnwrap(speech.original, speech.playbackError ?? "")
+        playback.togglePause()
+        XCTAssertTrue(playback.paused)
+        playback.seek(2)
+        XCTAssertEqual(playback.position, 2, accuracy: 0.1)
+        speech.replay(note, url: url, at: 1)
+        XCTAssertFalse(playback.paused)
+        XCTAssertEqual(playback.position, 1, accuracy: 0.1)
+        NotificationCenter.default.post(name: AVAudioSession.routeChangeNotification, object: AVAudioSession.sharedInstance(),
+            userInfo: [AVAudioSessionRouteChangeReasonKey: AVAudioSession.RouteChangeReason.oldDeviceUnavailable.rawValue])
+        await Task.yield()
+        XCTAssertNil(speech.source)
+        XCTAssertNil(speech.original)
+        speech.replay(note, url: url.appendingPathExtension("missing"))
+        XCTAssertNil(speech.original)
+        XCTAssertNotNil(speech.playbackError)
+    }
+}
+
+extension SpeechTests {
+    @MainActor func testDamagedSectionTimingDoesNotHideHistoryOrDiscardAudio() throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = TranscriptStore(directory: directory)
+        try FileManager.default.createDirectory(at: store.recordings, withIntermediateDirectories: true)
+        let sample = try XCTUnwrap(Bundle.main.url(forResource: "htet-myat", withExtension: "m4a", subdirectory: "voices"))
+        let id = UUID()
+        let other = UUID()
+        let expiry = Date().addingTimeInterval(86_400)
+        try FileManager.default.copyItem(at: sample, to: store.recordingURL(id))
+        for invalid in [#"{"start":0,"paragraph":true}"#, #"{"start":2,"end":1,"paragraph":true}"#] {
+            let json = """
+            [{"id":"\(id)","created":2,"text":"First","recording":{"expires":\(expiry.timeIntervalSinceReferenceDate),
+              "sections":[{"start":0,"end":1,"paragraph":true},\(invalid)]}},
+             {"id":"\(other)","created":1,"text":"Second"}]
+            """
+            try Data(json.utf8).write(to: store.file)
+            let session = RecordingSession(store: store)
+            XCTAssertEqual(session.entries.map(\.text), ["First", "Second"])
+            let entry = try XCTUnwrap(session.entries.first)
+            let recording = try XCTUnwrap(entry.recording)
+            XCTAssertEqual(recording.expires, expiry)
+            XCTAssertTrue(recording.sections.isEmpty)
+            XCTAssertFalse(session.hasAudioForRefinement(entry))
+            XCTAssertTrue(FileManager.default.fileExists(atPath: store.recordingURL(id).path))
+            try session.saveEdit("Updated", for: entry)
+            XCTAssertEqual(try store.load().first?.recording, recording)
+        }
+    }
+
+    func testRefinementRejectsTruncatedAudioInsteadOfSavingPartialText() throws {
+        let url = try XCTUnwrap(Bundle.main.url(forResource: "htet-myat", withExtension: "m4a", subdirectory: "voices"))
+        let file = try AVAudioFile(forReading: url)
+        let duration = Double(file.length) / file.processingFormat.sampleRate
+        let metadata = """
+        {"sections":[{"start":0,"end":\(duration + 1),"paragraph":true}]}
+        """
+        let recording = try JSONDecoder().decode(OriginalRecording.self, from: Data(metadata.utf8))
+        XCTAssertEqual(recording.sections.count, 1)
+        XCTAssertThrowsError(try recording.transcribe(url: url) { _ in
+            XCTFail("The recognition window extends beyond the available audio")
+            return "partial"
+        })
     }
 }

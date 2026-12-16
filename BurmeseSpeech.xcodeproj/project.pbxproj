@@ -31,6 +31,7 @@
 		ACB000000000000000000003 /* ReadingVoicesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = ACB000000000000000000002 /* ReadingVoicesView.swift */; };
 		ACB000000000000000000005 /* ReadAloud.swift in Sources */ = {isa = PBXBuildFile; fileRef = ACB000000000000000000004 /* ReadAloud.swift */; };
 		ACB000000000000000000007 /* NoteSpeech.swift in Sources */ = {isa = PBXBuildFile; fileRef = ACB000000000000000000006 /* NoteSpeech.swift */; };
+		ACB100000000000000000007 /* OriginalRecording.swift in Sources */ = {isa = PBXBuildFile; fileRef = ACB100000000000000000006 /* OriginalRecording.swift */; };
 		ACB000000000000000000009 /* SpeechMemory.swift in Sources */ = {isa = PBXBuildFile; fileRef = ACB000000000000000000008 /* SpeechMemory.swift */; };
 		ACB00000000000000000000B /* VoiceDownloads.swift in Sources */ = {isa = PBXBuildFile; fileRef = ACB00000000000000000000A /* VoiceDownloads.swift */; };
 		ACB00000000000000000000D /* VoiceInstallation.swift in Sources */ = {isa = PBXBuildFile; fileRef = ACB00000000000000000000C /* VoiceInstallation.swift */; };
@@ -116,6 +117,7 @@
 		ACB000000000000000000002 /* ReadingVoicesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReadingVoicesView.swift; sourceTree = "<group>"; };
 		ACB000000000000000000004 /* ReadAloud.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReadAloud.swift; sourceTree = "<group>"; };
 		ACB000000000000000000006 /* NoteSpeech.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoteSpeech.swift; sourceTree = "<group>"; };
+		ACB100000000000000000006 /* OriginalRecording.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OriginalRecording.swift; sourceTree = "<group>"; };
 		ACB000000000000000000008 /* SpeechMemory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpeechMemory.swift; sourceTree = "<group>"; };
 		ACB00000000000000000000A /* VoiceDownloads.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoiceDownloads.swift; sourceTree = "<group>"; };
 		ACB00000000000000000000C /* VoiceInstallation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoiceInstallation.swift; sourceTree = "<group>"; };
@@ -277,6 +279,7 @@
 				ACB000000000000000000002 /* ReadingVoicesView.swift */,
 				ACB000000000000000000004 /* ReadAloud.swift */,
 				ACB000000000000000000006 /* NoteSpeech.swift */,
+				ACB100000000000000000006 /* OriginalRecording.swift */,
 				ACB000000000000000000008 /* SpeechMemory.swift */,
 				ACB00000000000000000000A /* VoiceDownloads.swift */,
 				ACB00000000000000000000C /* VoiceInstallation.swift */,
@@ -475,6 +478,7 @@
 				ACB000000000000000000003 /* ReadingVoicesView.swift in Sources */,
 				ACB000000000000000000005 /* ReadAloud.swift in Sources */,
 				ACB000000000000000000007 /* NoteSpeech.swift in Sources */,
+				ACB100000000000000000007 /* OriginalRecording.swift in Sources */,
 				ACB000000000000000000009 /* SpeechMemory.swift in Sources */,
 				ACB00000000000000000000B /* VoiceDownloads.swift in Sources */,
 				ACB00000000000000000000D /* VoiceInstallation.swift in Sources */,
@@ -623,7 +627,7 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = App/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = MSpeech;
-				INFOPLIST_KEY_NSMicrophoneUsageDescription = "သင်ပြောသော မြန်မာစကားကို ဤ Device ပေါ်တွင် စာအဖြစ် ပြောင်းပေးရန် မိုက်ခရိုဖုန်း အသုံးပြုခွင့် လိုအပ်ပါသည်။";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "သင်ပြောသော မြန်မာစကားကို စာအဖြစ် ပြောင်းရန် မိုက်ခရိုဖုန်း အသုံးပြုခွင့် လိုအပ်ပါသည်။ ပုံမှန်အားဖြင့် မူရင်းအသံကို ဤစက်ပေါ်တွင် သိမ်းထားပါသည်။ မသိမ်းလိုပါက Menu → Original Recordings တွင် Off ကို ရွေးပါ။";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
@@ -686,7 +690,7 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = App/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = MSpeech;
-				INFOPLIST_KEY_NSMicrophoneUsageDescription = "သင်ပြောသော မြန်မာစကားကို ဤ Device ပေါ်တွင် စာအဖြစ် ပြောင်းပေးရန် မိုက်ခရိုဖုန်း အသုံးပြုခွင့် လိုအပ်ပါသည်။";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "သင်ပြောသော မြန်မာစကားကို စာအဖြစ် ပြောင်းရန် မိုက်ခရိုဖုန်း အသုံးပြုခွင့် လိုအပ်ပါသည်။ ပုံမှန်အားဖြင့် မူရင်းအသံကို ဤစက်ပေါ်တွင် သိမ်းထားပါသည်။ မသိမ်းလိုပါက Menu → Original Recordings တွင် Off ကို ရွေးပါ။";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";

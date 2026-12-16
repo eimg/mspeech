@@ -282,7 +282,7 @@ struct TranslationDownloadSheet: View {
 
     private var content: some View {
         VStack(spacing: 16) {
-            Image(systemName: "character.bubble")
+            Image(systemName: TranslationToggle.symbol)
                 .font(.largeTitle).foregroundStyle(.tint).accessibilityHidden(true)
             Text("Translate to \(target.name)").font(.title2.bold())
             if target == .english {
@@ -377,7 +377,8 @@ struct TranslationResult: View {
     let preview: Bool
     let active: Bool
     @Binding var transient: TranslationState
-    var showOriginal: (() -> Void)? = nil
+    var closeInline: (() -> Void)? = nil
+    var duration: TimeInterval? = nil
     let select: (TranslationTarget) -> Void
     @ObservedObject private var assets = ModelAssets.english
     @State private var copied = false
@@ -390,13 +391,15 @@ struct TranslationResult: View {
         HStack {
             if #available(iOS 18, *) {
                 languageMenu.task { languages = await TranslationLanguages.catalog.value }
-            } else if showOriginal != nil {
-                languageMenu
             } else {
                 Text("English").font(.subheadline.weight(.medium)).foregroundStyle(.secondary)
             }
-            Spacer()
-            if let result, showOriginal == nil {
+            Spacer(minLength: 0)
+            if let duration {
+                Text(verbatim: SavedTranscript.elapsed(duration))
+                    .font(.footnote).monospacedDigit().foregroundStyle(.secondary)
+            }
+            if let result, closeInline != nil {
                 if request.target == .english {
                     NoteSpeaker(source: .translation(request.id, request.cacheKey), text: result)
                 }
@@ -413,9 +416,17 @@ struct TranslationResult: View {
                     if !Task.isCancelled { copied = false }
                 }
             }
+            if let closeInline {
+                Button(action: closeInline) {
+                    Label("Close translation", systemImage: "xmark")
+                        .labelStyle(.iconOnly).frame(width: 44, height: 44).contentShape(Rectangle())
+                }
+                .buttonStyle(.borderless).foregroundStyle(.secondary)
+                .accessibilityIdentifier(preview ? "closeTranslation" : "closeFullTranslation")
+            }
         }
         if let result {
-            if showOriginal == nil {
+            if closeInline != nil {
                 NoteText(text: result, preview: preview).font(.body)
                     .accessibilityIdentifier(preview ? "translationResult" : "fullTranslation")
                 if request.target == .english {
@@ -447,16 +458,12 @@ struct TranslationResult: View {
 
     private var languageMenu: some View {
         Menu {
-            if let showOriginal {
-                Button("မြန်မာ (Original)", action: showOriginal)
-                Divider()
-            }
             if #available(iOS 18, *) {
                 let saved = Set(translations.keys.compactMap(request.cachedLanguage)
                                 + transient.unsaved.keys.compactMap(request.cachedLanguage))
                 let choices = TranslationLanguages(supported: Set(languages.primary + languages.more).union(saved))
                     .choices(for: request.target)
-                let cached = showOriginal == nil ? [] : saved.filter { !$0.staysInMoreLanguages }.sorted { $0.name < $1.name }
+                let cached = closeInline != nil ? [] : saved.filter { !$0.staysInMoreLanguages }.sorted { $0.name < $1.name }
                 let quick = choices.quick.filter { !cached.contains($0) }
                 let more = choices.more.filter { !cached.contains($0) }
                 if !cached.isEmpty {
@@ -477,7 +484,7 @@ struct TranslationResult: View {
                 Text(verbatim: request.target.name)
                 Image(systemName: "chevron.down").font(.caption2.weight(.semibold))
             }
-            .font(.subheadline.weight(.medium))
+            .font(.footnote.weight(.medium))
             .frame(minHeight: 44).contentShape(Rectangle())
         }
         .buttonStyle(.borderless)
