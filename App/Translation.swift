@@ -241,16 +241,27 @@ struct TranslationRequest: Equatable {
 
 // Serialize large models with optional speech refinement, independently of live ASR.
 extension OptionalTranscriber {
-    func translateToEnglish(_ source: String, files: ModelFiles) throws -> String {
+    // Do not suspend while the model is mapped. Actor reentrancy would let a
+    // second translation or speech pass load another model between sections.
+    func translateToEnglish(_ source: String, files: ModelFiles,
+                            progress: @Sendable (Int, Int) -> Void = { _, _ in }) throws -> String {
         try Task.checkCancellation()
         guard files.model == .english else { throw URLError(.fileDoesNotExist) }
         let model = try EnglishTranslator(directory: files.directory.path)
-        let output = try model.translate(source, cancelled: { Task.isCancelled })
-        try Task.checkCancellation()
-        guard !output.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
-            throw SpeechProblem("No English translation was returned.")
+        let parts = try TranslationDraft.sections(source, limit: 100)
+        var results: [String] = []
+        for part in parts {
+            try Task.checkCancellation()
+            if parts.count > 1 { progress(results.count + 1, parts.count) }
+            let output = try model.translate(part, cancelled: { Task.isCancelled })
+            try Task.checkCancellation()
+            guard !output.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+                throw SpeechProblem("No English translation was returned.")
+            }
+            results.append(output)
         }
-        return output
+        guard !results.isEmpty else { throw SpeechProblem("No English translation was returned.") }
+        return results.joined(separator: "\n\n")
     }
 }
 
@@ -366,44 +377,26 @@ struct TranslationResult: View {
     let preview: Bool
     let active: Bool
     @Binding var transient: TranslationState
+    var showOriginal: (() -> Void)? = nil
     let select: (TranslationTarget) -> Void
     @ObservedObject private var assets = ModelAssets.english
     @State private var copied = false
     @State private var languages = TranslationLanguages(supported: Set(TranslationTarget.primary))
+    @State private var section: String?
 
     private var result: String? { translations[request.cacheKey] ?? transient.unsaved[request.cacheKey] }
 
     var body: some View {
         HStack {
             if #available(iOS 18, *) {
-                Menu {
-                    let saved = translations.keys.compactMap(request.cachedLanguage)
-                        + transient.unsaved.keys.compactMap(request.cachedLanguage)
-                    let choices = TranslationLanguages(supported: Set(languages.primary + languages.more + saved))
-                        .choices(for: request.target)
-                    languageButtons(choices.quick)
-                    if !choices.more.isEmpty {
-                        Divider()
-                        Menu("More Languages") { languageButtons(choices.more) }
-                            .menuOrder(.fixed)
-                    }
-                } label: {
-                    HStack(spacing: 5) {
-                        Text(verbatim: request.target.name)
-                        Image(systemName: "chevron.down").font(.caption2.weight(.semibold))
-                    }
-                    .font(.subheadline.weight(.medium))
-                    .frame(minHeight: 44).contentShape(Rectangle())
-                }
-                .buttonStyle(.borderless)
-                .menuOrder(.fixed)
-                .task { languages = await TranslationLanguages.catalog.value }
-                .accessibilityIdentifier(preview ? "translationLanguage" : "fullTranslationLanguage")
+                languageMenu.task { languages = await TranslationLanguages.catalog.value }
+            } else if showOriginal != nil {
+                languageMenu
             } else {
                 Text("English").font(.subheadline.weight(.medium)).foregroundStyle(.secondary)
             }
             Spacer()
-            if let result {
+            if let result, showOriginal == nil {
                 if request.target == .english {
                     NoteSpeaker(source: .translation(request.id, request.cacheKey), text: result)
                 }
@@ -422,10 +415,12 @@ struct TranslationResult: View {
             }
         }
         if let result {
-            NoteText(text: result, preview: preview).font(.body)
-                .accessibilityIdentifier(preview ? "translationResult" : "fullTranslation")
-            if request.target == .english {
-                NotePlayback(source: .translation(request.id, request.cacheKey))
+            if showOriginal == nil {
+                NoteText(text: result, preview: preview).font(.body)
+                    .accessibilityIdentifier(preview ? "translationResult" : "fullTranslation")
+                if request.target == .english {
+                    NotePlayback(source: .translation(request.id, request.cacheKey))
+                }
             }
             if transient.unsaved[request.cacheKey] != nil {
                 Text("This translation couldn’t be saved.").font(.footnote).foregroundStyle(.secondary)
@@ -450,6 +445,46 @@ struct TranslationResult: View {
         }
     }
 
+    private var languageMenu: some View {
+        Menu {
+            if let showOriginal {
+                Button("မြန်မာ (Original)", action: showOriginal)
+                Divider()
+            }
+            if #available(iOS 18, *) {
+                let saved = Set(translations.keys.compactMap(request.cachedLanguage)
+                                + transient.unsaved.keys.compactMap(request.cachedLanguage))
+                let choices = TranslationLanguages(supported: Set(languages.primary + languages.more).union(saved))
+                    .choices(for: request.target)
+                let cached = showOriginal == nil ? [] : saved.filter { !$0.staysInMoreLanguages }.sorted { $0.name < $1.name }
+                let quick = choices.quick.filter { !cached.contains($0) }
+                let more = choices.more.filter { !cached.contains($0) }
+                if !cached.isEmpty {
+                    languageButtons(cached)
+                    if !quick.isEmpty { Divider() }
+                }
+                languageButtons(quick)
+                if !more.isEmpty {
+                    Divider()
+                    Menu("More Languages") { languageButtons(more) }
+                        .menuOrder(.fixed)
+                }
+            } else {
+                languageButtons([.english])
+            }
+        } label: {
+            HStack(spacing: 5) {
+                Text(verbatim: request.target.name)
+                Image(systemName: "chevron.down").font(.caption2.weight(.semibold))
+            }
+            .font(.subheadline.weight(.medium))
+            .frame(minHeight: 44).contentShape(Rectangle())
+        }
+        .buttonStyle(.borderless)
+        .menuOrder(.fixed)
+        .accessibilityIdentifier(preview ? "translationLanguage" : "fullTranslationLanguage")
+    }
+
     private func languageButtons(_ choices: [TranslationTarget]) -> some View {
         ForEach(choices, id: \.self) { language in
             Toggle(isOn: Binding(
@@ -464,12 +499,15 @@ struct TranslationResult: View {
     }
 
     private var progress: some View {
-        ProgressView("Translating…").controlSize(.small)
+        ProgressView(section ?? "Translating…").controlSize(.small)
     }
 
     @MainActor private func translateEnglish(_ files: ModelFiles) async {
+        defer { section = nil }
         do {
-            let english = try await OptionalTranscriber.shared.translateToEnglish(request.source, files: files)
+            let english = try await OptionalTranscriber.shared.translateToEnglish(request.source, files: files) { index, count in
+                Task { @MainActor in section = "Translating… \(index) / \(count)" }
+            }
             try Task.checkCancellation()
             guard assets.state == .ready else { return }
             if request.target == .english {
@@ -490,6 +528,7 @@ struct TranslationResult: View {
         let source = Locale.Language(identifier: "en")
         let target = Locale.Language(identifier: request.target.rawValue)
         return progress.translationTask(source: source, target: target) { translator in
+            defer { section = nil }
             do {
                 try Task.checkCancellation()
                 guard transient.failures[request.cacheKey] == nil else { return }
@@ -513,13 +552,20 @@ struct TranslationResult: View {
                 // translate asks for missing packs itself. A separate preparation
                 // request can present the download sheet again after dismissal.
                 guard transient.failures[request.cacheKey] == nil else { return }
-                let response = try await translator.translate(english)
-                try Task.checkCancellation()
-                guard !response.targetText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
-                    transient.failures[request.cacheKey] = .unavailable
-                    return
+                let parts = try TranslationDraft.sections(english, limit: 1200)
+                var output: [String] = []
+                for part in parts {
+                    try Task.checkCancellation()
+                    if parts.count > 1 { section = "Translating… \(output.count + 1) / \(parts.count)" }
+                    let response = try await translator.translate(part)
+                    try Task.checkCancellation()
+                    guard !response.targetText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+                        transient.failures[request.cacheKey] = .unavailable
+                        return
+                    }
+                    output.append(response.targetText)
                 }
-                save(response.targetText)
+                save(output.joined(separator: "\n\n"))
             } catch {
                 guard !Task.isCancelled else { return }
                 transient.failures[request.cacheKey] = TranslationFailure(error)

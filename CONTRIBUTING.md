@@ -4,9 +4,9 @@
 
 Run the MSpeech UI tests with and without MBoard installed. Confirm that App Information contains support, privacy and credits, with no keyboard setup guides. Check that the built app registers no keyboard shortcuts and embeds no Live Activity extension.
 
-Run the four `DictationTests/testRecorder…` cases to check the top notification, its four-second timeout, microphone permission and Settings at larger text sizes, and retrying an unsaved note.
+Run the `DictationTests/testRecorder…` cases to check the four-second notification, microphone permissions at larger text sizes, retrying an unsaved note and confirming the discard of a damaged recording.
 
-Keep the build number fixed during local development. Assign a new build number when preparing the next upload to App Store Connect.
+The 0.5.0 candidate uses build 11. Keep the build number fixed during local development. Update the app and UI test target together in Debug and Release when preparing a new build.
 
 Building SentencePiece and the Raj runtime requires CMake and Ninja. The asset script builds the pinned llama.cpp libraries for arm64 iOS devices and arm64 simulators. Run simulator tests on an Apple silicon Mac. The app bundles Freococo for recognition and Htet Myat for reading. Optional recognition and translation downloads use the URLs and checksums in App/ModelAssets.swift. Nara SAR runs with the existing ONNX Runtime and its native CTC beam decoder.
 
@@ -15,6 +15,16 @@ On a fresh checkout, [prepare the Read Aloud assets](#read-aloud), then run `./S
 For the test target, run `./Scripts/prepare-assets.sh --tests` to fetch the upstream test clip. Choose **Product → Test** on an iPhone simulator running iOS 17 or later. Calendar UI tests seed local history in Debug. For a Release simulator test run, pass `-configuration Release ENABLE_TESTABILITY=YES` to `xcodebuild test` so the test bundle can import the app. The test bundle contains the upstream sample clip for verifying pause detection, inference, and text persistence. On a phone, test a normal pause, manual stop, microphone permission and dictation in airplane mode.
 
 To run the Nara SAR and Raj download and recognition tests, set `TEST_RUNNER_MSPEECH_TEST_MODEL_DOWNLOAD=1` for the simulator test run. Together the two model packs download about 1.3 GB.
+
+## Continuous recording and recovery
+
+Quick dictation ends after about 1.7 seconds of silence or on backgrounding. Continuous recording starts with ∞, stays active in the background and skips paused time. Both modes use the bundled Freococo recognizer. At a forced 16-second cut, adjacent windows overlap by 0.8 seconds and each retains half of the overlap for decoding. The optional second pass is available only for the latest short, single-section quick dictation.
+
+The audio callback sends completed sections to a bounded stream. A separate writer stores queued sections in the app’s private, backup-excluded `PendingSpeech` directory. Commit the note and section number to `progress.json` before removing a processed section. Save to `transcripts.json` before clearing the journal. Keep the journal out of the shared App Group.
+
+- Run `SpeechTests` for boundary samples, long silence, pause and resume, interruption, replay, damaged checkpoints and cleanup. A relaunch after history was written must never duplicate the note.
+- Run `testContinuousRecorderAndUnifiedHistory` and `testFocusedRecorderScrollBackAndReturnToLive` for the recorder, **Continuous Notes Only** filter and live scroll position. Run `testLongNoteEditingAndPlayback` and `testLongNoteLanguageSwitchAndSearch` for the reader.
+- On a phone, test screen lock and app switching, incoming calls, changes of input device and recovery after an unexpected exit. Verify that stopping saves one note, paused speech is excluded, completed audio is removed and quick dictation still ends in the background.
 
 ## Read Aloud
 
@@ -26,7 +36,7 @@ On a disposable simulator, install Shoon in MBoard, open the updated MBoard app 
 
 ## English translation checks
 
-The English pack uses the original BF16 files directly. The native decoder reads mapped weights in tiles, uses SentencePiece, and keeps decoder attention state only for the current request. It runs on the optional inference actor. The main recorder does not load translation files. MBoard’s direct keyboard workflow reads the same verified pack independently. Keep the shared directory, revision and checksums aligned with MBoard’s `Core/TranslationModel.swift`. Run `testSharedEnglishMigrationAndReuse` to check migration, reuse and removal. Results are keyed by target, model revision and a digest of the exact displayed text inside each saved note.
+The English pack uses the original BF16 files directly. The native decoder reads mapped weights in tiles, uses SentencePiece, and keeps decoder attention state only for the current request. It runs on the optional inference actor. Long sources are translated in sections of up to 100 written units. Keep the actor occupied for the entire model lifetime to prevent overlapping model loads. The main recorder does not load translation files. MBoard’s direct keyboard workflow reads the same verified pack independently. Keep the shared directory, revision and checksums aligned with MBoard’s `Core/TranslationModel.swift`. Run `testSharedEnglishMigrationAndReuse` to check migration, reuse and removal. Results are keyed by target, model revision and a digest of the exact displayed text inside each saved note.
 
 For a local comparison use Python 3.12 with torch 2.9.1, transformers 4.57.6, safetensors, sentencepiece, numpy, soundfile and onnxruntime. Run `./Scripts/prepare-assets.sh --tests` first. Keep all evaluation weights and outputs outside the checkout.
 
@@ -34,7 +44,7 @@ For a local comparison use Python 3.12 with torch 2.9.1, transformers 4.57.6, sa
 - From [SMaLL-100 ONNX](https://huggingface.co/casawolice/small100-onnx/tree/5c2c73ac70bee9c58f5a7ac5e84a36bee25db8ee) put `vocab.json`, `sentencepiece.bpe.model`, `onnx/encoder_model.onnx` and `onnx/decoder_model_merged.onnx` together in `$SMALL` without subdirectories. Run `python Scripts/evaluate-translation.py small100 "$SMALL"`. This is an evaluation candidate only.
 - Set `TEST_RUNNER_MSPEECH_TEST_TRANSLATION_DIRECTORY="$PRO"` when running `SpeechTests/SpeechTests/testEnglishReferenceTranslations` on a simulator. It verifies pending files, reopens the model offline and compares the native output with every line of the reference results. On a simulator with the English pack already installed, set `TEST_RUNNER_MSPEECH_TEST_ENGLISH_INSTALLED=1` to verify that the **Translate** button expands and collapses the result inline for the selected note. The regular UI suite also covers an older saved alternative without a pack.
 
-Run `testPausedDownloadRestoresWithoutStartingAndRechecksPendingFile` for paused recovery and validation. To test a real background transfer, serve the two pinned English assets from a local HTTP server and set `TEST_RUNNER_MSPEECH_TEST_ENGLISH_MIRROR` to its base URL for `testPauseAndResumeEnglishBackgroundTransfer`. Throttle the transfer so the test can pause it after 5 MB. It uses a temporary directory and leaves the shared pack intact. With Raj absent, `testCancelRajDownloadRestoresDownloadButton` checks progress, pause across relaunch, resume and cancel.
+Run `testPausedDownloadRestoresWithoutStartingAndRechecksPendingFile` for paused download recovery and validation. To test a real background transfer, serve the two pinned English assets from a local HTTP server and set `TEST_RUNNER_MSPEECH_TEST_ENGLISH_MIRROR` to its base URL for `testPauseAndResumeEnglishBackgroundTransfer`. Throttle the transfer so the test can pause it after 5 MB. It uses a temporary directory and leaves the shared pack intact. With Raj absent, `testCancelRajDownloadRestoresDownloadButton` checks progress, pause across relaunch, resume and cancel.
 
 ### Apple Translation checks
 
@@ -53,4 +63,4 @@ The model and tokenizer total 424,023,615 bytes. On the iPhone 17 simulator the 
 
 ## Prepare release screenshots
 
-[App Store preparation](APP_STORE.md) lists the current version, reviewer notes and screenshot sizes. Run the opt-in `BurmeseSpeechUITests/DictationTests/testCaptureAppStoreScreenshots` with `TEST_RUNNER_MSPEECH_STORE_APPEARANCE=light` or `dark`, matching the simulator appearance and overriding the status bar to 9:41. It uses the existing Debug simulator history fixture and never seeds physical-device history. Export the named PNG attachments, inspect them and replace the matching assets under `AppStore/Screenshots`. Keep the app and Live Activity extension version/build numbers identical.
+[App Store preparation](APP_STORE.md) lists the current version, reviewer notes and screenshot sizes. Run the opt-in `BurmeseSpeechUITests/DictationTests/testCaptureAppStoreScreenshots` with `TEST_RUNNER_MSPEECH_STORE_APPEARANCE=light` or `dark`, matching the simulator appearance and overriding the status bar to 9:41. It uses the existing Debug simulator history fixture and never seeds physical-device history. Export the named PNG attachments, inspect them and replace the matching assets under `AppStore/Screenshots`. Check that the images show the speaker, microphone and continuous recording buttons. Keep any notes used for the screenshots fictional.

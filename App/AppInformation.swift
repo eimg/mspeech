@@ -128,7 +128,7 @@ struct ModelsView: View {
                 } header: {
                     Text("Speech Recognition")
                 } footer: {
-                    Text("With a speech model downloaded, MSpeech keeps your latest recording in memory so you can try another model.")
+                    Text("With a speech model downloaded, MSpeech keeps your latest short, single-section dictation in memory so you can try another model. Continuous notes use Freococo only.")
                 }
                 Section {
                     ModelDownloadRow(speechSession: nil, assets: .english)

@@ -1,17 +1,27 @@
 # MSpeech support
 
-MSpeech turns short Burmese speech into text on your iPhone or iPad, including in airplane mode. Tap the microphone, speak, and pause for about 1.7 seconds. To delete a transcript, open its ellipsis menu, tap Delete, and confirm. To remove all saved transcripts in the current source, open **Menu → Clear History** and confirm. Optional models are under **Menu → View Models**; support and the MBoard guide are under **Menu → App Information**.
+## Recording and recovery
 
-Keyboard shortcuts have moved to MBoard. See [MBoard Help & Info](https://github.com/eimg/mboard#update-an-existing-shortcut) to update existing shortcuts. MSpeech continues to work independently for recording, reading and translating notes.
+Tap the microphone, speak in Burmese and pause for about two seconds to save a phrase. For a continuous note, tap **∞**. Recording continues through pauses, screen lock and app switching. Tap Pause to leave something out, Resume to continue and the red Stop button to save one text note. Recognition works in airplane mode.
 
-For a paused MSpeech model download, open **Menu → View Models** and tap **Resume Download**. **Cancel Download** discards the partial download. If an Apple language download was cancelled, retry the translation in a saved note and follow the system prompt.
+- **Microphone unavailable** — Enable MSpeech in Settings → Privacy & Security → Microphone.
+- **Missing note** — Turn off **Menu → Continuous Notes Only** or tap the × above the list. If recording was interrupted, reopen MSpeech and let it finish processing. Check the text for gaps. The most recent speech may be missing.
+- **Save failed** — Copy the text before leaving the app, free up space and retry the save. MSpeech keeps no playable audio archive.
+- **Damaged unfinished recording** — If MSpeech cannot read its recovery record, **Menu → Discard Unfinished Recording** lets you delete the temporary audio and text after confirmation. This cannot be undone. Your saved notes stay in history.
 
-When reporting a translation problem, include the method, host app, language, selection or cursor position and error message. Use sample text.
+Open a transcript’s **•••** menu to edit or delete it. **Menu → Clear History** permanently deletes all saved transcripts and translations, including notes hidden by the filter.
 
-**Private support** — [eimg@fairwayweb.com](mailto:eimg@fairwayweb.com)
+## Downloads and shortcuts
 
-**Public bug reports and feature requests** — [Open an MSpeech issue](https://github.com/eimg/mspeech/issues/new) or [browse existing issues](https://github.com/eimg/mspeech/issues).
+Open **Menu → View Models** to manage optional speech and translation models. Tap **Resume Download** to continue or **Cancel Download** to discard a partial download. If you dismissed an Apple language download, retry the translation in the saved note. Open **Menu → Manage Voices** for Read Aloud voices.
 
-For a bug report, include the MSpeech version and build from the in-app information screen, your device model, iOS or iPadOS version, and the steps to reproduce it. Use invented Burmese phrases for examples. Anyone can read a public issue.
+Keyboard shortcuts have moved to MBoard. See [MBoard Help & Info](https://github.com/eimg/mboard#update-an-existing-shortcut) to update existing shortcuts. MSpeech works independently for recording, reading and translating notes.
 
-For microphone access, open Settings → Privacy & Security → Microphone and enable MSpeech. For questions about recordings or saved text, see the [privacy policy](PRIVACY.md).
+## Contact
+
+- **Private support** — [eimg@fairwayweb.com](mailto:eimg@fairwayweb.com)
+- **Public bug reports and feature requests** — [Open an MSpeech issue](https://github.com/eimg/mspeech/issues/new) or [browse existing issues](https://github.com/eimg/mspeech/issues).
+
+Include the version and build from **Menu → App Information**, device model, iOS or iPadOS version and steps to reproduce the problem. For translation issues, include the target language and error message. Use fictional examples. Anyone can read a public issue.
+
+For questions about recordings or saved text, see the [privacy policy](PRIVACY.md).

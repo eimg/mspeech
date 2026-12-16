@@ -114,7 +114,7 @@ private struct NotePlaybackControls: View {
                 .background(Color.accentColor.opacity(0.10), in: Capsule())
                 .accessibilityIdentifier("noteSpeechStatus")
         } else if !voice.status.isEmpty {
-            Text(voice.status).font(.footnote).foregroundStyle(.secondary)
+            Text([voice.status, voice.sectionProgress].compactMap { $0 }.joined(separator: " · ")).font(.footnote).foregroundStyle(.secondary)
                 .padding(.vertical, 6)
                 .frame(minHeight: 40)
                 .accessibilityIdentifier("noteSpeechStatus")
@@ -132,32 +132,6 @@ private struct NotePlaybackControls: View {
                 }.accessibilityIdentifier("stopNote")
             }.buttonStyle(.borderless)
         }
-    }
-}
-
-/// The default segmented picker is too short for stacked Myanmar marks.
-struct MSpeechModePicker: UIViewRepresentable {
-    @Binding var reading: Bool
-    @ScaledMetric(relativeTo: .subheadline) private var titleSize: CGFloat = 15
-
-    func makeUIView(context: Context) -> UISegmentedControl {
-        let control = UISegmentedControl(items: ["အသံမှတ်စုများ", "အသံထွက်ဖတ်ရန်"])
-        control.addAction(UIAction { [weak control] _ in
-            reading = control?.selectedSegmentIndex == 1
-        }, for: .valueChanged)
-        return control
-    }
-
-    func updateUIView(_ control: UISegmentedControl, context: Context) {
-        control.selectedSegmentIndex = reading ? 1 : 0
-        control.isEnabled = context.environment.isEnabled
-        let font = UIFont.systemFont(ofSize: min(titleSize, 18), weight: .medium)
-        control.setTitleTextAttributes([.font: font], for: .normal)
-    }
-
-    func sizeThatFits(_ proposal: ProposedViewSize, uiView: UISegmentedControl, context: Context) -> CGSize? {
-        guard let width = proposal.width, width.isFinite else { return nil }
-        return CGSize(width: width, height: max(44, ceil(min(titleSize, 18) * 1.7) + 16))
     }
 }
 

@@ -54,3 +54,32 @@ enum TranslationDraft {
 
     static func oversized(_ text: String) -> Bool { writtenCount(text) == nil }
 }
+
+extension TranslationDraft {
+    /// Prefer sentence/word boundaries. Never split a stacked Burmese spelling unit.
+    static func sections(_ text: String, limit: Int) throws -> [String] {
+        var result: [String] = []
+        for line in text.split(whereSeparator: \.isNewline) {
+            var rest = line
+            while !rest.isEmpty {
+                var end = rest.startIndex
+                var preferred: String.Index?
+                var bytes = 0
+                for (index, unit) in Units(rest).enumerated() {
+                    bytes += unit.utf8.count
+                    if index == limit || bytes > 32 * 1024 { break }
+                    end = unit.endIndex
+                    if index >= limit / 2, let last = unit.last, last.isWhitespace || "။၊.!?".contains(last) {
+                        preferred = end
+                    }
+                }
+                guard end > rest.startIndex else { throw CocoaError(.fileReadTooLarge) }
+                if end < rest.endIndex, let preferred { end = preferred }
+                let part = rest[..<end].trimmingCharacters(in: .whitespacesAndNewlines)
+                if !part.isEmpty { result.append(part) }
+                rest = rest[end...]
+            }
+        }
+        return result
+    }
+}

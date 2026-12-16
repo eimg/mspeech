@@ -59,6 +59,8 @@
 		D0A002000000000000000000 /* OptionalTranscriber.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0A002000000000000000001 /* OptionalTranscriber.swift */; };
 		D0A008000000000000000000 /* ModelAssets.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0A008000000000000000001 /* ModelAssets.swift */; };
 		F13AB34567B82B2FA1D1CDC4 /* SpeechCapture.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3B9256B83F97740A395941EF /* SpeechCapture.swift */; };
+		536A7CBF64AA4D6FA3728ABD /* LongNoteReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = 536A7CBF64AA4D6FA3728ABC /* LongNoteReader.swift */; };
+		536A7CBF64AA4D6FA3728ABF /* RecordingJournal.swift in Sources */ = {isa = PBXBuildFile; fileRef = 536A7CBF64AA4D6FA3728ABE /* RecordingJournal.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -95,6 +97,8 @@
 		D0A008000000000000000001 /* ModelAssets.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ModelAssets.swift; sourceTree = "<group>"; };
 		3A4638C7AABDACD0498BBDEB /* Runtime-Notices.txt */ = {isa = PBXFileReference; includeInIndex = 1; path = "Runtime-Notices.txt"; sourceTree = "<group>"; };
 		3B9256B83F97740A395941EF /* SpeechCapture.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SpeechCapture.swift; sourceTree = "<group>"; };
+		536A7CBF64AA4D6FA3728ABC /* LongNoteReader.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LongNoteReader.swift; sourceTree = "<group>"; };
+		536A7CBF64AA4D6FA3728ABE /* RecordingJournal.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = RecordingJournal.swift; sourceTree = "<group>"; };
 		3E22B8D885F45971A9470FD6 /* Attribution.txt */ = {isa = PBXFileReference; includeInIndex = 1; path = Attribution.txt; sourceTree = "<group>"; };
 		444597C3AFD414D77AC7B412 /* DictationTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = DictationTests.swift; sourceTree = "<group>"; };
 		4D0C06346DE354AFCC507016 /* RecordingSession.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = RecordingSession.swift; sourceTree = "<group>"; };
@@ -283,6 +287,8 @@
 				D0A002000000000000000001 /* OptionalTranscriber.swift */,
 				D0A008000000000000000001 /* ModelAssets.swift */,
 				3B9256B83F97740A395941EF /* SpeechCapture.swift */,
+				536A7CBF64AA4D6FA3728ABC /* LongNoteReader.swift */,
+				536A7CBF64AA4D6FA3728ABE /* RecordingJournal.swift */,
 				9314F6B413F650B154FB04CC /* TranscriptStore.swift */,
 				ED1005000000000000000001 /* Translation.swift */,
 				B563D71D615E48F5AAAA610B /* HistoryDatePicker.swift */,
@@ -479,6 +485,8 @@
 				D0A002000000000000000000 /* OptionalTranscriber.swift in Sources */,
 				D0A008000000000000000000 /* ModelAssets.swift in Sources */,
 				F13AB34567B82B2FA1D1CDC4 /* SpeechCapture.swift in Sources */,
+				536A7CBF64AA4D6FA3728ABD /* LongNoteReader.swift in Sources */,
+				536A7CBF64AA4D6FA3728ABF /* RecordingJournal.swift in Sources */,
 				1298573029A08C4C5A473B4B /* TranscriptStore.swift in Sources */,
 				ED1005000000000000000000 /* Translation.swift in Sources */,
 				08357C09EB9846128D71DC5A /* HistoryDatePicker.swift in Sources */,
@@ -610,19 +618,19 @@
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_ENTITLEMENTS = App/MSpeech.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 10;
+				CURRENT_PROJECT_VERSION = 11;
 				DEVELOPMENT_TEAM = 4Q27NQ2UAF;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = App/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = MSpeech;
-				INFOPLIST_KEY_NSMicrophoneUsageDescription = "သင်ပြောသော မြန်မာစကားကို ဤစက်ပေါ်တွင် စာအဖြစ် ပြောင်းပေးရန် မိုက်ခရိုဖုန်း အသုံးပြုခွင့် လိုအပ်ပါသည်။";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "သင်ပြောသော မြန်မာစကားကို ဤ Device ပေါ်တွင် စာအဖြစ် ပြောင်းပေးရန် မိုက်ခရိုဖုန်း အသုံးပြုခွင့် လိုအပ်ပါသည်။";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
-				MARKETING_VERSION = 0.4.1;
+				MARKETING_VERSION = 0.5.0;
 				OTHER_LDFLAGS = (
 					"-framework",
 					Metal,
@@ -651,11 +659,11 @@
 			buildSettings = {
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 10;
+				CURRENT_PROJECT_VERSION = 11;
 				DEVELOPMENT_TEAM = 4Q27NQ2UAF;
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
-				MARKETING_VERSION = 0.4.1;
+				MARKETING_VERSION = 0.5.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.eimg.burmesespeech.uitests;
 				SDKROOT = iphoneos;
 				SWIFT_VERSION = 5.0;
@@ -673,19 +681,19 @@
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_ENTITLEMENTS = App/MSpeech.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 10;
+				CURRENT_PROJECT_VERSION = 11;
 				DEVELOPMENT_TEAM = 4Q27NQ2UAF;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = App/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = MSpeech;
-				INFOPLIST_KEY_NSMicrophoneUsageDescription = "သင်ပြောသော မြန်မာစကားကို ဤစက်ပေါ်တွင် စာအဖြစ် ပြောင်းပေးရန် မိုက်ခရိုဖုန်း အသုံးပြုခွင့် လိုအပ်ပါသည်။";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "သင်ပြောသော မြန်မာစကားကို ဤ Device ပေါ်တွင် စာအဖြစ် ပြောင်းပေးရန် မိုက်ခရိုဖုန်း အသုံးပြုခွင့် လိုအပ်ပါသည်။";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
-				MARKETING_VERSION = 0.4.1;
+				MARKETING_VERSION = 0.5.0;
 				OTHER_LDFLAGS = (
 					"-framework",
 					Metal,
@@ -715,11 +723,11 @@
 			buildSettings = {
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 10;
+				CURRENT_PROJECT_VERSION = 11;
 				DEVELOPMENT_TEAM = 4Q27NQ2UAF;
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
-				MARKETING_VERSION = 0.4.1;
+				MARKETING_VERSION = 0.5.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.eimg.burmesespeech.uitests;
 				SDKROOT = iphoneos;
 				SWIFT_VERSION = 5.0;

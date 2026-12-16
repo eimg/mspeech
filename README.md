@@ -2,11 +2,9 @@
 
 <img src="docs/images/mspeech.svg" alt="MSpeech app icon" width="80" height="80">
 
-MSpeech turns spoken Burmese (မြန်မာ) into text on your iPhone or iPad. Dictate a phrase, then copy it into a message or note. Recognition works offline from the first launch, and your transcript history stays on your device.
+MSpeech turns spoken Burmese (မြန်မာ) into text on your iPhone or iPad. Dictate a phrase or take a continuous note, then edit, read, translate or share the text. Recognition works offline from the first launch, and your transcript history stays on your device.
 
-Requires iOS or iPadOS 16 or later. MSpeech is a standalone app for voice notes, transcription with larger models and translation.
-
-This guide covers the current source, including Read Aloud and editing added after MSpeech 0.4.1 (build 10).
+**MSpeech 0.5.0 (build 11)** requires iOS or iPadOS 16 or later. No account or keyboard is required.
 
 <p>
   <a href="AppStore/Screenshots/iPhone/02-dark.png"><img src="AppStore/Screenshots/iPhone/02-dark.png" width="30%" alt="MSpeech recorder in dark mode on iPhone"></a>
@@ -28,29 +26,39 @@ This guide covers the current source, including Read Aloud and editing added aft
 
 1. Open MSpeech and tap the large microphone. Allow microphone access the first time.
 2. Speak in Burmese. Text appears as you talk. Pause for about two seconds or tap the waveform to finish.
-3. MSpeech saves the Freococo transcript in your history. Tap Copy to use it elsewhere. With history, the smaller circular microphone at the bottom starts your next phrase.
+3. MSpeech saves the Freococo transcript in your history. Tap Copy to use it elsewhere. After your first note, tap the microphone in the centered bottom row to start your next phrase.
 
-Open **Menu → View Models** to download **Nara SAR** (449.8 MB) or **Raj-0.6B** (847.4 MB). After a new standalone dictation, open the latest transcript’s **•••** menu and choose a downloaded model to run. Reopen the menu to run another model or switch between saved versions. MSpeech remembers your choice for each phrase. Copy uses the text on screen. **••• → Share** opens the system share sheet with just the displayed text, including for older notes. If an optional speech model is installed when you finish, MSpeech keeps that phrase’s audio in memory until you start another standalone recording, delete the phrase, remove all optional speech models, or exit the app.
+Open **Menu → View Models** to download **Nara SAR** (449.8 MB) or **Raj-0.6B** (847.4 MB). After a short, single-section microphone dictation, open the latest transcript’s **•••** menu and choose a downloaded model to run. Reopen the menu to run another model or switch between saved versions. MSpeech remembers your choice for each phrase. Copy uses the text on screen. **••• → Share** opens the system share sheet with just the displayed text, including for older notes. If an optional speech model is installed when you finish, MSpeech keeps that phrase’s audio in memory until you start another recording, delete the phrase, remove all optional speech models, or exit the app.
 
-You can record up to 20 seconds at a time. Your latest phrase appears first, with earlier phrases grouped by day. Once you have transcripts on seven different days, tap the calendar beside the menu and choose a dotted date to jump to its first transcript. Open a phrase’s menu to delete it. To delete everything, open **Menu → Clear History** and confirm.
+Quick dictation keeps listening past 20 seconds while you speak. Switching apps or locking the screen ends quick dictation. Your latest phrase appears first, with earlier phrases grouped by day. Once you have transcripts on seven different days, tap the calendar beside the menu and choose a dotted date to jump to its first transcript. Open a phrase’s menu to delete it. To delete all saved notes, including notes hidden by the filter, open **Menu → Clear History** and confirm.
 
 Choose **••• → Edit** to correct the displayed version. Save keeps the original date and other versions. Translations follow the exact text that was translated.
 
+## Take a continuous note
+
+Tap **∞** below the microphone on the empty screen or to its right in history. Silence leaves the microphone open. Recording continues while the screen is locked or another app is visible. Use Pause to leave a conversation out of the note, then Resume to continue. The timer counts active recording time. Scroll back through the live transcript to review earlier speech. New text continues to arrive without moving your place. Tap the down arrow to follow the latest words again. Tap the red stop button to finish.
+
+MSpeech saves one note and opens it in the reader. Tap the magnifying glass at the bottom to search the paragraphs. Tap the pencil to edit, or press and hold a paragraph to edit or copy it. Tap **Translate** to view the translation. Tap the language name to switch languages or choose **မြန်မာ (Original)**. Tapping **Translate** again also returns to the original. Copy and Share in the reader use the displayed language. The speaker reads the original text or English translation using your selected voice. Close to return to history.
+
+When you have a continuous note, **Menu → Continuous Notes Only** filters your history. Tap the × above the list to show all notes again.
+
+Continuous and longer dictation use Freococo in short sections. Recognition may need to catch up when you stop. MSpeech checkpoints completed text and temporarily stores queued audio on the device, then removes processed audio. There is no permanent audio recording. If the app closes unexpectedly, reopen it to recover checkpointed sections. Speech that has not yet reached a checkpoint or the audio queue may be lost. A call or a microphone route change can end recording. Check any incomplete passages before sharing. See [recording and recovery](SUPPORT.md#recording-and-recovery) if a note is missing or fails to save.
+
 ## Read Aloud
 
-Choose **အသံထွက်ဖတ်ရန်** to type or paste Burmese, English or both. Tap **အသံထွက်ဖတ်ပါ** to listen offline. Pause, resume, stop or choose 0.8×, 1× or 1.2×. Clear offers Undo. Switching back to **အသံမှတ်စုများ** stops playback and keeps your draft in memory, outside history.
+Tap the speaker button **အသံထွက်ဖတ်ရန်** to type or paste Burmese, English or both. It sits above the microphone on the empty screen and to its left in history. Tap **အသံထွက်ဖတ်ပါ** to listen offline. Pause, resume, stop or choose 0.8×, 1× or 1.2×. Clear offers Undo. Tap Back or swipe back to return to your notes. Playback stops and your draft stays in memory, outside history.
 
-Tap the speaker on a saved note to hear the entire selected version. English translations have their own speaker. Each reading can contain up to 2,000 written units and 32 KiB. Playback needs no microphone permission or translation download.
+Tap the speaker on a short note or open **Details** on a long note and tap the speaker to hear the entire selected version. English translations have their own speaker. Saved notes are read in sections automatically. The type-or-paste editor accepts up to 2,000 written units and 32 KiB. Playback needs no microphone permission or translation download.
 
 Htet Myat is included. Tap the voice name or **Menu → Manage Voices** to preview voices and select one. Shoon, Thazin and Ko Banyar are about 58 MB each. Updated MBoard and MSpeech automatically reuse installed voices and keep separate selections. Removing a shared voice affects both apps.
 
 ## Translate a saved note
 
-Tap **Translate** beside Copy on a saved note. If the shared English model is missing, confirm the 424 MB download. English appears beneath the Burmese text by default, with its own Copy button. Tap **Translate** again to hide it. MSpeech translates the selected version on your device, even for older notes without audio. The note’s **Copy** and **Share** actions still use the selected Burmese transcript.
+Tap **Translate** beside Copy on a short note or in **Details** on a long note. If the shared English model is missing, confirm the 424 MB download. On short notes, English appears beneath the Burmese text by default, with its own Copy button. Tap **Translate** again to hide it. MSpeech translates the selected version on your device, even for older notes without audio. In history, **Copy** and **Share** use the selected Burmese transcript. In the long-note reader, they use the displayed language.
 
-History shows up to five lines each of the transcript and translation. If either is longer, tap **Expand** to read both in one sheet. You can also translate directly in the sheet. Copy and Share always use the full text.
+History previews skip blank lines and show up to seven lines for long notes or five for short notes and translations. The original text keeps its formatting. For a short note that overflows, tap **Expand** to read both in one sheet. For any continuous note or a quick dictation longer than 20 seconds, tap **Details** to open the reader. You can also translate directly in the sheet. Copy and Share always use the full text.
 
-On iOS 18 or later, tap the language above the result to choose English, Japanese, Thai or Korean. **More Languages** lists other languages your device supports from English. Simplified Chinese and Traditional Chinese both stay under **More Languages**, even when selected. With **Default Translation Language → Last Used**, the last language you successfully translated into becomes the default for new translations. Each open card keeps its own selection. MSpeech reuses the English result and passes it to Apple Translation on the device. iOS may ask to download languages on first use. If you dismiss the prompt, tap **ပြန်လုပ်ကြည့်မည်** on the note to try again. Once installed, the languages work offline. Check names, numbers and dates carefully because errors in English can carry through.
+On iOS 18 or later, tap the language above the result to choose English, Japanese, Thai or Korean. **More Languages** lists other languages your device supports from English. The long-note reader groups saved translations near the top of the language menu. Simplified Chinese and Traditional Chinese both stay under **More Languages**, even when selected. With **Default Translation Language → Last Used**, the last language you successfully translated into becomes the default for new translations. Each open card keeps its own selection. MSpeech reuses the English result and passes it to Apple Translation on the device. iOS may ask to download languages on first use. If you dismiss the prompt, tap **ပြန်လုပ်ကြည့်မည်** on the note to try again. Once installed, the languages work offline. Check names, numbers and dates carefully because errors in English can carry through.
 
 Each note remembers its translations by language and source text. If a result fails to save, tap **Retry Save** to keep it without translating again. Switching between Freococo, Nara SAR and Raj leaves each version intact. Open **Menu → View Models** to download the English model. Tap a repository name to open its Hugging Face page. Use **••• → Remove Model** to free up storage. Saved translations remain available after model removal. Deleting the note also deletes its translations.
 
