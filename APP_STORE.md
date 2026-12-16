@@ -1,6 +1,8 @@
 # MSpeech App Store information
 
-**0.5.0 (11) · December 16, 2026** is the standalone MSpeech source candidate. Release the MBoard update first. Existing shortcut users need to replace their MSpeech actions in Shortcuts using MBoard → Help & Info. Check Back Tap after migration.
+**0.5.0 (11) · December 16, 2026** passed Apple’s IPA validation. Device testing and maintainer approval are pending. The candidate has not been uploaded or submitted.
+
+**Release MBoard 0.5.0 first.** On December 16, App Store Connect showed MBoard 0.4.2 (28) available. The replacement actions are in [MBoard 0.5.0](https://github.com/eimg/mboard/blob/main/CHANGELOG.md). Existing shortcut users need to replace their MSpeech actions in Shortcuts using MBoard → Help & Info. Check Back Tap after migration.
 
 | Field | Value |
 | --- | --- |
@@ -9,7 +11,7 @@
 | App Store Connect | [MSpeech in App Store Connect](https://appstoreconnect.apple.com/apps/6842864203/distribution/ios/version/inflight) |
 | Apple ID / SKU | 6842864203 / com.eimg.burmesespeech |
 | Release candidate | 0.5.0 (11), iPhone and iPad app only |
-| Last documented processed build | 0.4.1 (9), attached to the draft on December 10 |
+| Available on the App Store | 0.4.1 (10), verified December 16 |
 | Subtitle | Offline Burmese dictation |
 | Category | Utilities |
 | Price | Free |
@@ -39,7 +41,7 @@ MSpeech works without an account or keyboard. If you also use MBoard, the two ap
 - Tap ∞ for continuous notes. Pause, resume and scroll back while you record. Quick dictation can also continue beyond 20 seconds.
 - Search, edit, translate and listen to long notes. Use Continuous Notes Only in the menu to filter history.
 - Read Burmese and English aloud offline with adjustable playback speed.
-- Edit saved transcripts and pause or resume model downloads.
+- Correct a saved transcript without changing its date or other versions.
 - Dictate with MBoard and Translate with MBoard have moved to MBoard. Update MBoard and open Help & Info to replace the old actions in your shortcuts.
 
 ## App Review notes for 0.5.0
@@ -73,17 +75,26 @@ The unsigned iOS Release build passed. The bundle reports 0.5.0 (11), includes t
 
 Across iOS 27.2 simulator runs, 76 distinct tests passed. An initial run stalled waiting for a menu animation. Clear History and the remaining tests passed on rerun. Screenshot capture passed on iPhone 18 Pro Max and 13-inch iPad Pro. Six opt-in cases were skipped covering the English reference and background transfer fixtures, Raj and Nara downloads, the temporary Raj installation and shared Shoon playback. Physical microphone and installed Apple language checks remain open.
 
+## Signed candidate · December 16, 2026
+
+The local archive and distribution IPA were built from [cdada51](https://github.com/eimg/mspeech/commit/cdada5109b875c93fa7fbf77b3ec3e287cc0a209). Both signatures passed verification. The exported app has the shared App Group, debugging disabled, matching debug symbols, background audio, verified model and voice files, license notices and the bundled privacy policy. Apple’s `altool --validate-app` reported no errors.
+
+- Archive and debug symbols are in `releases/MSpeech-0.5.0-11.xcarchive`.
+- The distribution package is `releases/MSpeech-0.5.0-11.ipa` (148,933,342 bytes).
+- IPA SHA-256 is `f47396f93f44a72a37a12e8dd09bafd0a469ab61f075ce0e770f1259e16730a0`.
+
 ## Before submitting 0.5.0
 
 - Test the microphone, airplane mode, pauses, screen lock, app switches, call interruptions and audio route changes on a physical iPhone. Verify that paused speech is absent and that relaunch recovers completed sections without duplicating a note.
 - Check paragraph edits, translation language downloads, offline playback, headphone removal and microphone handoff. Pause a model download, relaunch, resume and cancel. Verify shared English and voice installations with the updated MBoard.
-- After device testing and maintainer approval, archive the tested source. Verify 0.5.0 (11), signatures, the shared App Group, background audio, Freococo, Htet Myat, notices and privacy policy. Confirm no keyboard actions or Live Activity extension are embedded. Validate the exported IPA before uploading and selecting the build in App Store Connect.
+- After device testing and maintainer approval, confirm the tested code and bundled files still match the signed candidate. Rebuild and revalidate if any changed. Otherwise compare the IPA checksum above before upload.
+- Confirm MBoard 0.5.0 is available. Upload the approved IPA, wait for processing and select build 11 for MSpeech 0.5.0. Use the description, release notes, reviewer instructions and six screenshots above. Confirm privacy answers and release settings before submission.
 
 ## Previous builds
 
 ### 0.4.1 (10) · December 11, 2026
 
-Build 10 added pause and resume for model downloads and protected shared installations during removal. The archive predates the saved-note download prompt fix and removal of MSpeech’s keyboard guides, actions and Live Activity. It is superseded by 0.5.0.
+Build 10 added pause and resume for model downloads and protected shared installations during removal. The archive predates the saved-note download prompt fix and removal of MSpeech’s keyboard guides, actions and Live Activity.
 
 The 74 distinct simulator tests that passed covered pause across relaunch, English background transfer, model verification and sharing, Raj and Nara recognition, the 11 English reference translations and the 90-sentence shortcut draft. English and Raj transfers used local mirrors. Nara used the pinned remote download. The two live microphone tests and screenshot capture were outside that run.
 
