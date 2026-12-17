@@ -6,7 +6,7 @@ Run the MSpeech UI tests with and without MBoard installed. Confirm that App Inf
 
 Run the `DictationTests/testRecorder…` cases to check the four-second notification, microphone permissions at larger text sizes, retrying an unsaved note and confirming the discard of a damaged recording.
 
-The 0.5.0 candidate uses build 11. Keep the build number fixed during local development. Update the app and UI test target together in Debug and Release when preparing a new build.
+The 0.5.1 candidate uses build 12. Keep the build number fixed during local development. Update the app and UI test target together in Debug and Release when preparing a new build.
 
 Building SentencePiece and the Raj runtime requires CMake and Ninja. The asset script builds the pinned llama.cpp libraries for arm64 iOS devices and arm64 simulators. Run simulator tests on an Apple silicon Mac. The app bundles Freococo for recognition and Htet Myat for reading. Optional recognition and translation downloads use the URLs and checksums in App/ModelAssets.swift. Nara SAR runs with the existing ONNX Runtime and its native CTC beam decoder.
 

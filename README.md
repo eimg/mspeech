@@ -4,7 +4,7 @@
 
 MSpeech turns spoken Burmese (မြန်မာ) into text on your iPhone or iPad. Dictate a phrase or take a continuous note, then edit, read, translate or share the text. Recognition works offline from the first launch, and your transcript history stays on your device.
 
-**MSpeech 0.5.0 (build 11)** requires iOS or iPadOS 16 or later. No account or keyboard is required.
+The **MSpeech 0.5.1 release candidate (build 12)** requires iOS or iPadOS 16 or later. No account or keyboard is required.
 
 <p>
   <a href="AppStore/Screenshots/iPhone/02-dark.png"><img src="AppStore/Screenshots/iPhone/02-dark.png" width="30%" alt="MSpeech recorder in dark mode on iPhone"></a>

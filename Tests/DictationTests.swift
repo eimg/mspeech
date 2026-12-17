@@ -1316,9 +1316,10 @@ extension DictationTests {
 #if DEBUG && targetEnvironment(simulator)
 extension DictationTests {
     private func recordedNote(continuous: Bool) throws -> XCUIApplication {
+        // Leave enough of the 4.65-second clip after seeking for XCTest to locate and tap Pause.
         let sections: [[String: Any]] = [
-            ["start": 0, "end": 2, "paragraph": true],
-            ["start": 2, "end": 4.65, "paragraph": true]
+            ["start": 0, "end": 0.5, "paragraph": true],
+            ["start": 0.5, "end": 4.65, "paragraph": true]
         ]
         return try noteApp(["id": UUID().uuidString, "created": 1, "text": "First paragraph\n\nSecond paragraph",
                             "duration": 4.65, "continuous": continuous, "recording": ["sections": sections]])
