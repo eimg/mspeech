@@ -1,3 +1,4 @@
+import WebKit
 import AVFoundation
 import XCTest
 import Translation
@@ -73,7 +74,7 @@ final class SpeechTests: XCTestCase {
         let key = UUID().uuidString
         let defaults = try XCTUnwrap(UserDefaults(suiteName: key))
         defer { defaults.removePersistentDomain(forName: key) }
-        for asset in ModelPack.english.assets {
+        for asset in ModelPack.legacyEnglish.assets {
             let path = local.appendingPathComponent(asset.name)
             try Data().write(to: path)
             let file = try FileHandle(forWritingTo: path)
@@ -351,6 +352,55 @@ final class SpeechTests: XCTestCase {
         XCTAssertEqual(assets.state, .ready)
         XCTAssertEqual(assets.progress, 1)
         XCTAssertEqual(assets.installedFiles?.directory, directory)
+        XCTAssertTrue(TranslationModel.complete(directory))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: directory.appendingPathComponent("model.q10").path))
+        let reopened = ModelAssets(pack: .english, directory: directory, defaults: defaults, sessionIdentifier: id)
+        XCTAssertEqual(reopened.state, .ready)
+        guard let baseline = ProcessInfo.processInfo.environment["MSPEECH_TEST_BF16"] else { return }
+        let inputs = [
+            "မင်္ဂလာပါ။ နေကောင်းလား။",
+            "မနက်ဖြန် မနက်ကိုးနာရီမှာ တွေ့ကြမယ်။",
+            "ဒီနေ့ ရုံးမသွားဘူး။",
+            "ဒီစာအုပ်က ကျပ်နှစ်သောင်းခွဲပါ။",
+            "ရန်ကုန်ကနေ မန္တလေးကို သွားချင်ပါတယ်။",
+            "ကိုအောင်ကို ဖုန်းဆက်ပေးပါလား။",
+            "Zoom meeting ကို Friday မှာ လုပ်မယ်။",
+            "ဒီဇင်ဘာလ ဆယ်ရက်နေ့မှာ ပြန်လာမယ်။",
+            "ထမင်းစားပြီးပြီလား",
+            "မနက်ဖြန်မနက်ကိုးနာရီမှာတွေ့ကြမယ်",
+            try await Transcriber.shared.syllables(in: exampleSpeech()).joined()
+        ]
+        func translations(_ path: String) throws -> [String] {
+            let model = try EnglishTranslator(directory: path)
+            return try inputs.map { try model.translate($0, cancelled: { false }) }
+        }
+        let original = try translations(baseline)
+        let expanded = try translations(directory.path)
+        for i in inputs.indices {
+            print("Translation comparison", i, original[i], "→", expanded[i])
+            XCTAssertFalse(expanded[i].isEmpty)
+        }
+    }
+
+    func testFreococoCandidateOnExample() async throws {
+        guard let path = ProcessInfo.processInfo.environment["MSPEECH_TEST_ASR_CANDIDATE"] else {
+            throw XCTSkip("Requires a local candidate graph")
+        }
+        let sample = try exampleSpeech()
+        let original = try await Transcriber.shared.syllables(in: sample).joined()
+        let model = try Recognizer(model: path)
+        let url = try XCTUnwrap(Bundle.main.url(forResource: "vocab", withExtension: "json"))
+        let tokens = try JSONDecoder().decode([String: Int].self, from: Data(contentsOf: url))
+        let vocabulary = Dictionary(uniqueKeysWithValues: tokens.map { ($1, $0) })
+        var result = ""
+        var previous = -1
+        for frame in try model.frameIDs(forSamples: sample.modelInput()) {
+            let id = frame.intValue
+            if id != 0 && id != previous { result += try XCTUnwrap(vocabulary[id]) }
+            previous = id
+        }
+        print("Freococo comparison", original, "→", result)
+        XCTAssertTrue(result.hasPrefix("စစ်ကောင်စီ"))
     }
     #endif
 
@@ -407,11 +457,11 @@ final class SpeechTests: XCTestCase {
         defer { defaults.removePersistentDomain(forName: key) }
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: directory) }
-        for asset in ModelPack.english.assets {
+        for asset in ModelPack.legacyEnglish.assets {
             try FileManager.default.copyItem(at: root.appendingPathComponent(asset.name),
                 to: directory.appendingPathComponent(asset.name + ".pending"))
         }
-        let assets = ModelAssets(pack: .english, directory: directory, defaults: defaults, sessionIdentifier: key)
+        let assets = ModelAssets(pack: .legacyEnglish, directory: directory, defaults: defaults, sessionIdentifier: key)
         assets.download()
         let deadline = ContinuousClock.now.advanced(by: .seconds(45))
         while assets.state == .checking && ContinuousClock.now < deadline {
@@ -1327,5 +1377,259 @@ extension SpeechTests {
             XCTFail("The recognition window extends beyond the available audio")
             return "partial"
         })
+    }
+}
+
+
+final class SavedAudioTests: XCTestCase {
+    func testIndependentSavesAndDeletion() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let store = SavedAudioStore(root: root)
+        XCTAssertEqual(try store.load(), [])
+        let first = SavedAudio(text: "  မင်္ဂလာပါ။\nHello!", voice: .shoon, speed: 1.2)
+        try store.save(first)
+        let second = SavedAudio(text: first.text, voice: .htetMyat, speed: 0.8)
+        try store.save(second)
+        XCTAssertThrowsError(try store.save(first))
+        let items = try store.load()
+        XCTAssertEqual(items.count, 2)
+        XCTAssertTrue(items.contains(first))
+        XCTAssertTrue(items.contains(second))
+        XCTAssertEqual(items.map(\.created), [first.created, second.created].sorted(by: >))
+        let audio = try store.folder(first.id).appendingPathComponent(SavedAudioStore.audioName)
+        try Data([1, 2]).write(to: audio)
+        try store.delete(first.id)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: audio.path))
+        XCTAssertEqual(try store.load(), [second])
+        let third = SavedAudio(text: "New", voice: .thazin, speed: 1)
+        try store.save(third)
+        let cached = Dictionary(uniqueKeysWithValues: items.map { ($0.id, $0) })
+        XCTAssertEqual(try store.load(reusing: cached), try store.load())
+    }
+
+    func testLongNoteSnapshotKeepsEverySection() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let store = SavedAudioStore(root: root)
+        let text = String(repeating: "မင်္ဂလာပါ။ Hello. ", count: 1000) + "Last line."
+        let item = SavedAudio(text: text, voice: .htetMyat, speed: 1, fromNote: true)
+        try store.save(item)
+        XCTAssertEqual(try store.load().first?.text, text)
+        XCTAssertTrue(try XCTUnwrap(TranslationDraft.sections(text, limit: 1500).last).hasSuffix("Last line."))
+    }
+
+    func testRejectInvalidAndIncompleteItems() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let store = SavedAudioStore(root: root)
+        for text in ["  \n", "broken\0text", String(repeating: "x", count: 2001)] {
+            XCTAssertThrowsError(try store.save(SavedAudio(text: text, voice: .shoon, speed: 1)))
+        }
+        XCTAssertThrowsError(try store.save(SavedAudio(text: "Hello", voice: .shoon, speed: 0)))
+        try FileManager.default.createDirectory(at: store.folder(UUID()), withIntermediateDirectories: true)
+        XCTAssertEqual(try store.load(), [])
+    }
+}
+
+#if targetEnvironment(simulator)
+final class SpeechPreviewTests: XCTestCase {
+    @MainActor func testSavedAudioRebuildsDamagedOutputAndDropsMissingFile() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        let store = SavedAudioStore(root: root)
+        let item = SavedAudio(text: "Hello world.", voice: .htetMyat, speed: 1)
+        try store.save(item)
+        let host = UIView()
+        let library = SavedAudioLibrary(store: store)
+        defer {
+            library.deactivate()
+            try? FileManager.default.removeItem(at: root)
+        }
+        let url = try store.folder(item.id).appendingPathComponent(SavedAudioStore.audioName)
+        try Data("incomplete".utf8).write(to: url)
+        library.setListening(true)
+        library.activate(in: host)
+        for _ in 0..<500 where library.items.isEmpty { try await Task.sleep(for: .milliseconds(20)) }
+        XCTAssertEqual(library.items, [item])
+        XCTAssertNil(library.files[item.id])
+        XCTAssertNil(library.rendering)
+        library.prepare(item.id)
+        library.setListening(false)
+        for _ in 0..<800 where library.files[item.id] == nil && library.failures.isEmpty {
+            try await Task.sleep(for: .milliseconds(50))
+        }
+        let file = try XCTUnwrap(library.files[item.id])
+        XCTAssertEqual(file.url, url)
+        XCTAssertGreaterThan(file.duration, 0)
+        XCTAssertGreaterThan(try AVAudioPlayer(contentsOf: url).duration, 0)
+        library.setListening(true)
+        try FileManager.default.removeItem(at: url)
+        library.refresh()
+        for _ in 0..<500 where library.files[item.id] != nil { try await Task.sleep(for: .milliseconds(20)) }
+        XCTAssertNil(library.files[item.id])
+        XCTAssertEqual(library.items, [item])
+        library.delete([item])
+        XCTAssertTrue(try store.load().isEmpty)
+    }
+
+    @MainActor func testInterruptedSavedAudioKeepsOnlyTheRequest() async throws {
+        let host = UIView()
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let store = SavedAudioStore(root: root)
+        let item = SavedAudio(text: "Hello world. Please save this reading.", voice: .htetMyat, speed: 1)
+        try store.save(item)
+        let folder = try store.folder(item.id)
+        let task = Task { try await SavedAudioRender.generate(item, folder: folder, voice: nil, host: host) }
+        for _ in 0..<100 where host.subviews.isEmpty { try await Task.sleep(for: .milliseconds(10)) }
+        XCTAssertFalse(host.subviews.isEmpty)
+        task.cancel()
+        do {
+            _ = try await task.value
+            XCTFail("An interrupted render should not publish audio.")
+        } catch is CancellationError {}
+        XCTAssertTrue(host.subviews.isEmpty)
+        XCTAssertEqual(try store.load(), [item])
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: folder.path), ["reading.json"])
+    }
+
+    @MainActor func testSavedAudioIsPlayableAtTheChosenSpeed() async throws {
+        let host = UIView()
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let store = SavedAudioStore(root: root)
+        var durations = [TimeInterval]()
+        for speed: Float in [0.8, 1.2] {
+            let item = SavedAudio(text: "မင်္ဂလာပါ။ Hello world.", voice: .htetMyat, speed: speed)
+            try store.save(item)
+            let folder = try store.folder(item.id)
+            let file = try await SavedAudioRender.generate(item, folder: folder, voice: nil, host: host)
+            let player = try AVAudioPlayer(contentsOf: file.url)
+            XCTAssertGreaterThan(player.duration, 0.5)
+            durations.append(player.duration)
+            XCTAssertTrue(host.subviews.isEmpty)
+            XCTAssertEqual(Set(try FileManager.default.contentsOfDirectory(atPath: folder.path)),
+                           ["reading.json", "Reading.m4a"])
+        }
+        XCTAssertEqual(durations[0] / durations[1], 1.5, accuracy: 0.08)
+    }
+
+    @MainActor private func waitForPreview(_ voice: ReadAloud) async throws {
+        for _ in 0..<700 where !voice.previewReady {
+            try await Task.sleep(for: .milliseconds(50))
+        }
+        XCTAssertTrue(voice.previewReady)
+        XCTAssertFalse(voice.active)
+        XCTAssertEqual(voice.status, "")
+    }
+
+    @MainActor private func waitForPlayback(_ voice: ReadAloud) async throws {
+        for _ in 0..<700 where voice.isPreparing {
+            try await Task.sleep(for: .milliseconds(50))
+        }
+        XCTAssertEqual(voice.status, ReadAloud.reading)
+    }
+
+    @MainActor func testSilentPreviewWaitsForPlayAndDiscardsReplacedAudio() async throws {
+        let host = UIView()
+        let voice = ReadAloud(host: host)
+        defer { voice.close() }
+        let original = "Hello world. This is the second sentence."
+        let replacement = "မင်္ဂလာပါရှင်။ နေကောင်းလား။"
+        voice.preview(original, current: { true }, prepare: {})
+        try await waitForPreview(voice)
+        voice.preview(replacement, current: { true }, prepare: {})
+        XCTAssertFalse(voice.previewReady)
+        try await waitForPreview(voice)
+        voice.rate = 1.2
+        voice.start(replacement, current: { true }, prepare: {})
+        XCTAssertTrue(voice.active)
+        XCTAssertFalse(voice.previewReady)
+        try await waitForPlayback(voice)
+        voice.stop()
+        voice.preview(original, current: { true }, prepare: {})
+        try await waitForPreview(voice)
+        voice.close()
+        XCTAssertFalse(voice.previewReady)
+        XCTAssertFalse(voice.active)
+        XCTAssertTrue(host.subviews.isEmpty)
+    }
+
+    @MainActor func testPlayRebuildsTerminatedPreview() async throws {
+        let host = UIView()
+        let voice = ReadAloud(host: host)
+        defer { voice.close() }
+        let text = "Hello world. This is the second sentence."
+        voice.preview(text, current: { true }, prepare: {})
+        try await waitForPreview(voice)
+        let page = try XCTUnwrap(host.subviews.first as? WKWebView)
+        page.navigationDelegate?.webViewWebContentProcessDidTerminate?(page)
+        voice.start(text, current: { true }, prepare: {})
+        XCTAssertNil(page.superview)
+        try await waitForPlayback(voice)
+    }
+
+    @MainActor func testIdleReleaseDuringSynthesisAndPlayBeforePreviewCompletes() async throws {
+        let host = UIView()
+        let voice = ReadAloud(host: host, idleTimeout: .milliseconds(250))
+        defer { voice.close() }
+        let text = "Hello world. Please read this message aloud."
+        voice.preview(text, current: { true }, prepare: {})
+        for _ in 0..<60 where host.subviews.isEmpty {
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        XCTAssertFalse(host.subviews.isEmpty)
+        for _ in 0..<60 where !host.subviews.isEmpty {
+            try await Task.sleep(for: .milliseconds(50))
+        }
+        XCTAssertTrue(host.subviews.isEmpty)
+        XCTAssertFalse(voice.active)
+        XCTAssertFalse(voice.previewReady)
+
+        var preparations = 0
+        voice.preview(text, current: { true }, prepare: { preparations += 1 })
+        voice.start(text, current: { true }, prepare: { XCTFail("Play restarted preview setup") })
+        try await waitForPlayback(voice)
+        XCTAssertEqual(preparations, 1)
+        XCTAssertEqual(host.subviews.count, 1)
+    }
+
+    @MainActor func testMemoryWarningDuringDraftScanPreventsAutomaticReload() async {
+        let host = UIView()
+        let voice = ReadAloud(host: host)
+        defer { voice.close() }
+        voice.prewarm { XCTFail("Cancelled setup ran") }
+        voice.close("Low memory. Try again.")
+        voice.preview("Hello", current: { true }, prepare: { XCTFail("Retried without Play") })
+        await Task.yield()
+        XCTAssertTrue(host.subviews.isEmpty)
+        XCTAssertFalse(voice.active)
+    }
+}
+#endif
+
+final class TranslationPackTests: XCTestCase {
+    private func scratch() throws -> URL {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        addTeardownBlock { try? FileManager.default.removeItem(at: dir) }
+        return dir
+    }
+
+    func testLiteralAndAllTenIndexBits() throws {
+        let dir = try scratch()
+        let source = dir.appendingPathComponent("model.q10")
+        let dest = dir.appendingPathComponent("model.safetensors")
+        var data = Data("MBQ1".utf8)
+        data.append(contentsOf: [255,255,255,254, 17,19, 0,0,0,8])
+        for i in 0..<1024 { data.append(contentsOf: [UInt8(i % 256), UInt8(i / 256)]) }
+        data.append(contentsOf: [0,1,2,3,4,5,6,255, 0xe4,0xe4])
+        try data.write(to: source)
+        try TranslationPack.expand(source, to: dest, bytes: 18)
+        XCTAssertEqual(try Data(contentsOf: dest), Data([17,19,0,0,1,1,2,2,3,3,4,0,5,1,6,2,255,3]))
+        for bad in [Data(data.dropLast()), data + Data([0]), Data("MBQ1".utf8) + Data([0,0,0,9])] {
+            try bad.write(to: source)
+            XCTAssertThrowsError(try TranslationPack.expand(source, to: dir.appendingPathComponent(UUID().uuidString), bytes: 18))
+        }
     }
 }

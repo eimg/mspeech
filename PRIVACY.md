@@ -1,6 +1,6 @@
 # MSpeech ကိုယ်ရေးအချက်အလက် မူဝါဒ
 
-၂၀၂၆ ဒီဇင်ဘာ ၁၆ ရက်
+၂၀၂၆ ဒီဇင်ဘာ ၁၇ ရက်
 
 ## အသံနှင့် စာသား
 
@@ -18,19 +18,23 @@ Nara SAR သို့မဟုတ် Raj ကို ရွေးချယ်၍ �
 
 ## အသံထွက်ဖတ်ခြင်း
 
-ရိုက်ထည့်သောစာ၊ ကူးထည့်သောစာ၊ သိမ်းထားသော မှတ်စုနှင့် အင်္ဂလိပ်ဘာသာပြန်စာကို ဤ Device ပေါ်တွင်သာ အသံထွက်ဖတ်ပါသည်။ Paste လုပ်သည့်အခါမှသာ ကလစ်ဘုတ်မှ စာကို ယူပါသည်။ ဖတ်ရန် ထည့်ထားသောစာနှင့် ဖတ်ပြသည့်အသံကို ယာယီမှတ်ဉာဏ်တွင်သာ ထားပါသည်။ မိုက်ခရိုဖုန်းကို မသုံးပါ။
+ရိုက်ထည့်သောစာ၊ ကူးထည့်သောစာ၊ သိမ်းထားသော မှတ်စုနှင့် အင်္ဂလိပ်ဘာသာပြန်စာကို ဤ Device ပေါ်တွင်သာ အသံထွက်ဖတ်ပါသည်။ Paste လုပ်သည့်အခါမှသာ ကလစ်ဘုတ်မှ စာကို ယူပါသည်။ Save Audio မနှိပ်လျှင် ဖတ်ရန် ထည့်ထားသောစာနှင့် ဖတ်ပြသည့်အသံကို ယာယီမှတ်ဉာဏ်တွင်သာ ထားပါသည်။ မိုက်ခရိုဖုန်းကို မသုံးပါ။
 
 အပိုအသံကို ဒေါင်းလုဒ်လုပ်လျှင် GitHub နှင့် ၎င်း၏ ဖိုင်ပို့ဆောင်ရေးဝန်ဆောင်မှုထံ ဖိုင်အမည်နှင့် သင့် IP လိပ်စာ ပါဝင်သော တောင်းဆိုချက် ရောက်ရှိပါသည်။ MSpeech နှင့် MBoard သည် ဒေါင်းလုဒ်လုပ်ထားသော အသံမော်ဒယ်ဖိုင်များကို အတူသုံးပါသည်။ အသံကို ဖယ်ရှားလျှင် အက်ပ်နှစ်ခုစလုံးမှ ဖယ်ရှားပါမည်။ အသံရွေးချယ်မှုနှင့် မှတ်စုများကို သီးခြားထားပါသည်။
 
+## သိမ်းထားသော ဖတ်သံများ
+
+Save Audio ကို နှိပ်လျှင် ဖတ်မည့်စာအပြည့်အစုံ၊ အသံအမည်၊ ဖတ်နှုန်းနှင့် ရက်စွဲကို သိမ်းပါသည်။ MSpeech ကို ဖွင့်ထားစဉ် ဖတ်သံဖိုင်ကို အင်တာနက်မလိုဘဲ ပြင်ဆင်ပါသည်။ ဤဖိုင်များကို Device ပေါ်တွင်သာ ကာကွယ်သိမ်းဆည်းပြီး Backup တွင် မထည့်ပါ။ MBoard နှင့်လည်း မျှဝေပါ။ မှတ်စုကို ဖျက်ခြင်း သို့မဟုတ် Clear History လုပ်ခြင်းဖြင့် မပျက်ပါ။ Menu → Saved Audio တွင် တစ်ခုချင်းဖြစ်စေ၊ အားလုံးကိုဖြစ်စေ ဖျက်နိုင်ပါသည်။
+
 ## ဘာသာပြန်ဆိုခြင်း
 
-အင်္ဂလိပ်ဘာသာပြန် မော်ဒယ်ကို ရွေးချယ်၍ ဒေါင်းလုဒ်လုပ်လျှင် Hugging Face နှင့် ၎င်း၏ ဖိုင်ပို့ဆောင်ရေးဝန်ဆောင်မှုထံ သင့် IP လိပ်စာပါဝင်သော ဖိုင်တောင်းဆိုချက် ရောက်ရှိပါသည်။ လက်ရှိပြထားသည့် စာသားကိုသာ ဤ Device ပေါ်တွင် ဘာသာပြန်ပါသည်။ အသံကို မသုံးပါ။ ဘာသာပြန်ရန် စာသားကို ဆာဗာသို့ မပို့ပါ။ ဘာသာပြန်ထားသော စာကို မူရင်းစာနှင့်အတူ သိမ်းထားပါသည်။ မော်ဒယ်ကို ဖယ်ရှားသော်လည်း ဘာသာပြန်ထားသော စာများ ကျန်ရှိပါမည်။ မူရင်းစာကို ဖျက်လျှင် ၎င်း၏ ဘာသာပြန်စာများပါ ပျက်သွားပါမည်။
+အင်္ဂလိပ်ဘာသာပြန် မော်ဒယ်ကို အသစ်ဒေါင်းလုဒ်လုပ်လျှင် GitHub နှင့် ၎င်း၏ ဖိုင်ပို့ဆောင်ရေးဝန်ဆောင်မှုထံ သင့် IP လိပ်စာပါဝင်သော ဖိုင်တောင်းဆိုချက် ရောက်ရှိပါသည်။ လက်ရှိပြထားသည့် စာသားကိုသာ ဤ Device ပေါ်တွင် ဘာသာပြန်ပါသည်။ အသံကို မသုံးပါ။ ဘာသာပြန်ရန် စာသားကို ဆာဗာသို့ မပို့ပါ။ ဘာသာပြန်ထားသော စာကို မူရင်းစာနှင့်အတူ သိမ်းထားပါသည်။ မော်ဒယ်ကို ဖယ်ရှားသော်လည်း ဘာသာပြန်ထားသော စာများ ကျန်ရှိပါမည်။ မူရင်းစာကို ဖျက်လျှင် ၎င်း၏ ဘာသာပြန်စာများပါ ပျက်သွားပါမည်။
 
 အခြား ပံ့ပိုးထားသော ဘာသာစကားများသို့ ပြန်ဆိုရန် အင်္ဂလိပ်ဘာသာပြန်စာကို ဤ Device ပေါ်ရှိ Apple Translation ဖြင့် ထပ်မံဘာသာပြန်ပါသည်။ အင်္ဂလိပ်စာနှင့် ဘာသာပြန်ရလဒ်ကို မူရင်းစာနှင့်အတူ သိမ်းပါသည်။ လိုအပ်သော ဘာသာစကားဖိုင်များကို iOS က ဒေါင်းလုဒ်လုပ်ပေးပါသည်။ Apple က အက်ပ်အမှတ်အသား၊ အသုံးပြုသည့် ဘာသာစကားများနှင့် စွမ်းဆောင်ရည် အချက်အလက်များကို စုဆောင်းနိုင်ပါသည်။ မူရင်းစာနှင့် ဘာသာပြန်စာများ မပါဝင်ပါ။
 
 ## ကူးယူခြင်းနှင့် ခွင့်ပြုချက်
 
-ကူးယူရန် ခလုတ်ကို နှိပ်လျှင် ထိုစာသားကို စနစ်၏ ကလစ်ဘုတ်သို့ ကူးယူပါသည်။ ကူးယူပြီးသော စာကို အခြားအက်ပ်တွင် ကူးထည့်နိုင်ပါသည်။ Share ကို နှိပ်လျှင် လက်ရှိပြထားသော စာသားကိုသာ သင်ရွေးချယ်သည့် အက်ပ်သို့ မျှဝေနိုင်ပါသည်။ အသံနှင့် အခြားစာမူများ မပါဝင်ပါ။ မိုက်ခရိုဖုန်း အသုံးပြုခွင့်ကို ဤ Device ၏ ဆက်တင်တွင် အချိန်မရွေး ပိတ်နိုင်ပါသည်။
+ကူးယူရန် ခလုတ်ကို နှိပ်လျှင် ထိုစာသားကို စနစ်၏ ကလစ်ဘုတ်သို့ ကူးယူပါသည်။ ကူးယူပြီးသော စာကို အခြားအက်ပ်တွင် ကူးထည့်နိုင်ပါသည်။ Share ကို နှိပ်လျှင် လက်ရှိပြထားသော စာသားကိုသာ သင်ရွေးချယ်သည့် အက်ပ်သို့ မျှဝေနိုင်ပါသည်။ Share Audio သို့မဟုတ် Share Original Recording ကို နှိပ်လျှင် ရွေးထားသော အသံဖိုင်ကို မျှဝေနိုင်ပါသည်။ ရွေးချယ်သော အက်ပ်က စာ သို့မဟုတ် အသံဖိုင်ကို ပို့နိုင်၊ သိမ်းနိုင်ပါသည်။ မိုက်ခရိုဖုန်း အသုံးပြုခွင့်ကို ဤ Device ၏ ဆက်တင်တွင် အချိန်မရွေး ပိတ်နိုင်ပါသည်။
 
 ## အကူအညီ တောင်းခံခြင်း
 
@@ -40,7 +44,7 @@ Nara SAR သို့မဟုတ် Raj ကို ရွေးချယ်၍ �
 
 # MSpeech Privacy Policy
 
-Effective December 16, 2026
+Effective December 17, 2026
 
 ## Dictation and saved text
 
@@ -56,9 +60,13 @@ With an optional speech model installed, a temporary copy of the latest short si
 
 ## Read Aloud
 
-MSpeech reads typed or pasted text, saved notes and English translations on your device. It reads clipboard text when you paste. Reader drafts, Undo text and generated audio stay in memory. Playback does not use the microphone.
+MSpeech reads typed or pasted text, saved notes and English translations on your device. It reads clipboard text when you paste. Reader drafts, Undo and silent previews stay in memory. Saving a reading is optional. Playback does not use the microphone.
 
 Htet Myat and four voice previews are included. When you download another voice, GitHub and its delivery service receive the requested file name, your IP address and ordinary download information. MSpeech and MBoard share verified voice files on this device. Removing a shared voice affects both apps. Each app keeps its own voice selection, notes and drafts.
+
+## Saved Audio
+
+Save Audio stores a separate copy of the full text, voice name, speed and date. MSpeech prepares a playable M4A offline while the app is open. The text, temporary audio and finished files stay in protected private app storage outside backups. MBoard cannot access these readings. Deleting or editing a note, clearing history and changing recording retention leave saved readings intact. Use Menu → Saved Audio to delete individual readings or clear the library.
 
 ## Optional translation
 
@@ -68,11 +76,11 @@ iOS manages downloads for Apple Translation. Apple may collect usage and perform
 
 ## Your controls
 
-Delete a saved transcript from its menu, or clear all saved transcripts from the home screen menu. Deleting the app removes its local history. Depending on your system settings, device backups may contain app data. Deleting a transcript does not remove copies you previously pasted, shared or backed up. Copy places the displayed transcript or the translation you explicitly copy on the system clipboard, which follows your device and Universal Clipboard settings. Share opens the system share sheet with only the displayed text. The app or service you choose may send or store that text. Audio and other versions are excluded. You can revoke microphone access in Settings.
+Delete a saved transcript from its menu, or clear all saved transcripts from the home screen menu. Deleting the app removes its local history. Depending on your system settings, device backups may contain app data. Deleting a transcript does not remove copies you previously pasted, shared or backed up. Copy places the displayed transcript or the translation you explicitly copy on the system clipboard, which follows your device and Universal Clipboard settings. Share and Share Text send only the displayed text to the share sheet. Share Audio sends the generated M4A. Share Original Recording includes the original microphone audio and any background sounds. The destination you choose may send or store a copy. Deleting files in MSpeech cannot recall shared copies. You can revoke microphone access in Settings.
 
 ## Support and external services
 
-Downloading an optional speech or translation model contacts Hugging Face and its file delivery service to retrieve the model. The host receives a normal file request, including your IP address. All recognizers process speech on your device.
+Optional speech models and translation downloads started in older versions use Hugging Face. New English translation downloads use GitHub and its delivery service. The host receives a normal file request, including your IP address. All recognizers process speech on your device.
 
 MSpeech requires no account and includes no advertising, tracking or analytics. Support is optional. Email sends your address and the information you choose to share to the maintainer, who uses it to respond and retains it only as needed to handle your request. GitHub issue reports are public and subject to GitHub’s privacy statement at https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement. Use fictional examples in public reports. Opening an external link uses your browser or mail app.
 

@@ -136,7 +136,7 @@ struct ModelsView: View {
                     Text("Translation")
                 } footer: {
                     VStack(alignment: .leading, spacing: 6) {
-                        Text("MSpeech and MBoard share this English model. Downloading or removing it affects both apps.")
+                        Text("New downloads use 266 MB from GitHub and expand to 424 MB. MSpeech and MBoard share this English model. Downloading or removing it affects both apps.")
                         if #available(iOS 18, *) {
                             Text("For other languages, Apple Translation uses the English result. iOS manages language downloads.")
                         }
@@ -315,6 +315,7 @@ struct CreditsView: View {
             }
             Section("Burmese to English Translation") {
                 Link("freococo · MyanmarTranslator 210M Pro", destination: URL(string: "https://huggingface.co/freococo/MyanmarTranslator-210M-Pro")!)
+                Link("MBoard · 10-bit translation download", destination: URL(string: "https://github.com/eimg/mboard/releases/tag/translation-v1")!)
                 license("Translation model · Apache 2.0", "Model-LICENSE")
                 license("SentencePiece · Licenses", "SentencePiece-LICENSE")
             }

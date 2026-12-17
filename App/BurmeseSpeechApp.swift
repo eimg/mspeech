@@ -45,6 +45,10 @@ private struct DictationView: View {
     @State private var transcriptToEdit: SavedTranscript?
     @State private var showingInformation = false
     @State private var showingModels = false
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @State private var selectedNoteID: UUID?
+    @State private var showingSavedAudio = false
+    @State private var audioExport: ReadingExport?
     @State private var showingRecordings = false
     @State private var recordingToDelete: SavedTranscript?
     @State private var expandedTranslations: [UUID: TranslationTarget] = [:]
@@ -82,7 +86,11 @@ private struct DictationView: View {
         }
         let hasCalendar = savedDates.count >= HistoryDatePicker.minimumSavedDays
         return NavigationStack {
-            recorder(days: days, savedDates: savedDates)
+            GeometryReader { area in
+                let split = UIDevice.current.userInterfaceIdiom == .pad && area.size.width >= 760
+                    && !typeSize.isAccessibilitySize && !days.isEmpty && session.unsaved == nil
+                recorder(days: days, savedDates: savedDates, split: split)
+            }
                 .recorderScrollEdge()
                 .toolbar(continuousRecording ? .hidden : .visible, for: .navigationBar)
                 .navigationBarTitleDisplayMode(.inline)
@@ -126,12 +134,18 @@ private struct DictationView: View {
         }
         .environmentObject(speech)
         .background(NoteSpeechHost(speech: speech).frame(width: 1, height: 1).allowsHitTesting(false))
-        .onAppear { ModelAssets.english.refreshSharedModel() }
+        .onAppear {
+            ModelAssets.english.refreshSharedModel()
+            if scenePhase == .active { SavedAudioLibrary.shared.activate(in: speech.host) }
+        }
         .onChange(of: scenePhase) { phase in
             if phase == .active {
                 ModelAssets.english.refreshSharedModel()
                 VoiceDownloads.shared.refreshInstalled()
                 session.refreshPermission()
+                SavedAudioLibrary.shared.activate(in: speech.host)
+            } else {
+                SavedAudioLibrary.shared.deactivate()
             }
             if phase == .background {
                 speech.close()
@@ -148,6 +162,7 @@ private struct DictationView: View {
         }
         .onChange(of: session.lastSavedID) { id in
             guard let latest = session.entries.first, latest.id == id else { return }
+            selectedNoteID = latest.id
             if !latest.continuous { continuousOnly = false }
             guard session.notice == nil else { return }
             if latest.continuous {
@@ -166,7 +181,7 @@ private struct DictationView: View {
             if !hasContinuousNotes { continuousOnly = false }
         }
         .onChange(of: readingText) { _ in speech.close() }
-        .onChange(of: continuousOnly) { _ in speech.close() }
+        .onChange(of: continuousOnly) { _ in speech.close(); selectedNoteID = nil }
         .onDisappear { speech.close() }
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.didReceiveMemoryWarningNotification)) { _ in
             speech.close()
@@ -188,6 +203,8 @@ private struct DictationView: View {
             }
             .environmentObject(speech)
         }
+        .sheet(isPresented: $showingSavedAudio) { SavedAudioView().environmentObject(speech) }
+        .sheet(item: $audioExport) { ReadingExportView(export: $0, rate: speech.voice.rate) }
         .sheet(isPresented: $showingRecordings) { RecordingPreferences(session: session) }
         .alert(item: $recordingToDelete) { entry in
             Alert(title: Text("Delete original recording?"),
@@ -227,7 +244,7 @@ private struct DictationView: View {
             }
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text("This permanently deletes every saved transcript, translation and original recording on this device.")
+            Text("This permanently deletes all voice notes, their translations and original recordings. Saved Audio will stay.")
         }
         .sheet(isPresented: $showingInformation) { AppInformation() }
         .sheet(isPresented: $showingModels) { ModelsView(session: session) }
@@ -285,6 +302,12 @@ private struct DictationView: View {
                     Label("Continuous Notes Only", systemImage: "infinity")
                 }.accessibilityIdentifier("filterContinuous")
             }
+            Button {
+                speech.close()
+                showingSavedAudio = true
+            } label: {
+                Label("Saved Audio", systemImage: "waveform.circle")
+            }.accessibilityIdentifier("openSavedAudio")
             Button { speech.close(); managingVoices = true } label: {
                 Label("Manage Voices", systemImage: "speaker.wave.2")
             }
@@ -324,7 +347,7 @@ private struct DictationView: View {
         .disabled(session.phase != .ready)
     }
 
-    private func recorder(days: [TranscriptDay], savedDates: Set<Date>) -> some View {
+    private func recorder(days: [TranscriptDay], savedDates: Set<Date>, split: Bool) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             Group {
                 if showingDictation {
@@ -342,7 +365,7 @@ private struct DictationView: View {
                                     .font(.subheadline).frame(minHeight: 44)
                             }.accessibilityIdentifier("showAllNotes")
                         }
-                        history(days: days, savedDates: savedDates)
+                        noteBrowser(days: days, savedDates: savedDates, split: split)
                             .accessibilityHidden(session.openNote != nil)
                             .safeAreaInset(edge: .bottom, spacing: 0) { historyControls }
                     }
@@ -360,7 +383,7 @@ private struct DictationView: View {
                 .padding(.horizontal, 16)
                 .padding(.top, 8)
             }
-        }.frame(maxWidth: 640, maxHeight: .infinity)
+        }.frame(maxWidth: split ? .infinity : 640, maxHeight: .infinity)
         .frame(maxWidth: .infinity).tint(blue)
         .background(listBackground.ignoresSafeArea())
         .alert(item: $transcriptToDelete) { entry in
@@ -550,19 +573,82 @@ private struct DictationView: View {
         session.phase == .recording || session.phase == .transcribing
     }
 
-    private func history(days: [TranscriptDay], savedDates: Set<Date>) -> some View {
+    @ViewBuilder private func noteBrowser(days: [TranscriptDay], savedDates: Set<Date>, split: Bool) -> some View {
         let latest = session.unsaved ?? session.entries.first(where: { !continuousOnly || $0.continuous })
+        if split, let latest {
+            // Resolve the selection from live records so edits, version changes and deletion
+            // never leave the actions operating on an old copy of the transcript.
+            let selected = session.entries.first { $0.id == selectedNoteID && (!continuousOnly || $0.continuous) } ?? latest
+            GeometryReader { area in
+                HStack(alignment: .top, spacing: 0) {
+                    history(days: days, savedDates: savedDates, latest: latest, selected: selected.id)
+                        .frame(width: area.size.width * 0.38)
+                    Divider()
+                    ScrollViewReader { scroll in
+                        ScrollView {
+                            row(selected, saved: true, latest: latest.id == selected.id, detail: true)
+                                .padding(16)
+                        }
+                        .onChange(of: expandedTranslations[selected.id] != nil) { visible in
+                            if visible { scroll.scrollTo("translationStart", anchor: .top) }
+                        }
+                    }
+                    .id(selected.id)
+                }
+            }
+        } else {
+            history(days: days, savedDates: savedDates, latest: latest, selected: nil)
+        }
+    }
+
+    @ViewBuilder private func historyItem(_ entry: SavedTranscript, latest: Bool, selected: UUID?) -> some View {
+        if let selected {
+            let active = entry.id == selected
+            Button {
+                guard !active else { return }
+                speech.close()
+                selectedNoteID = entry.id
+            } label: {
+                VStack(alignment: .leading, spacing: 6) {
+                    HStack {
+                        Text(entry.created, format: historyFormat(date: latest ? .abbreviated : .omitted, time: .shortened))
+                        Spacer()
+                        if entry.continuous { Image(systemName: "infinity") }
+                        if let duration = entry.duration { Text(SavedTranscript.elapsed(duration)).monospacedDigit() }
+                    }
+                    .font(.footnote).foregroundStyle(active ? blue : .secondary)
+                    Text(verbatim: String(entry.displayedText.prefix(240)))
+                        .lineLimit(3).lineSpacing(4)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .padding(14)
+                .background(active ? blue.opacity(0.13) : Color(uiColor: .secondarySystemGroupedBackground),
+                            in: RoundedRectangle(cornerRadius: 16))
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("noteSummary")
+            .accessibilityAddTraits(active ? .isSelected : [])
+            .listRowInsets(EdgeInsets(top: latest ? 16 : 5, leading: 16, bottom: 5, trailing: 16))
+            .listRowBackground(Color.clear)
+            .listRowSeparator(.hidden)
+        } else {
+            row(entry, saved: !latest || session.unsaved == nil, latest: latest)
+        }
+    }
+
+    private func history(days: [TranscriptDay], savedDates: Set<Date>, latest: SavedTranscript?, selected: UUID?) -> some View {
         return ScrollViewReader { proxy in
             List {
                 if let latest {
-                    row(latest, saved: session.unsaved == nil, latest: true)
+                    historyItem(latest, latest: true, selected: selected)
                         .background(dayTracker(historyCalendar.startOfDay(for: latest.created), enabled: savedDates.count >= HistoryDatePicker.minimumSavedDays))
                         .id(latest.id)
                 }
                 ForEach(days) { day in
                     Section {
                         ForEach(day.entries) { entry in
-                            row(entry, saved: true)
+                            historyItem(entry, latest: false, selected: selected)
                                 .background(dayTracker(day.date, enabled: savedDates.count >= HistoryDatePicker.minimumSavedDays))
                                 .id(entry.id)
                         }
@@ -586,6 +672,7 @@ private struct DictationView: View {
             .sheet(item: $calendarStart, onDismiss: {
                 if let target = pendingTranscript {
                     pendingTranscript = nil
+                    selectedNoteID = target
                     proxy.scrollTo(target, anchor: .top)
                 }
             }) { start in
@@ -619,7 +706,7 @@ private struct DictationView: View {
                          calendar: historyCalendar, timeZone: timeZone)
     }
 
-    private func row(_ entry: SavedTranscript, saved: Bool, latest: Bool = false) -> some View {
+    private func row(_ entry: SavedTranscript, saved: Bool, latest: Bool = false, detail: Bool = false) -> some View {
         let displayedText = entry.displayedText
         let available = !saved && (raj.state == .ready || nara.state == .ready) ? session.availableModels(for: entry) : []
         let refining = session.refiningModel(entry.id)
@@ -627,7 +714,7 @@ private struct DictationView: View {
         let justSaved = latest && saved && recentlySaved == entry.id
         return VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 2) {
-                let timestamp = Text(entry.created, format: historyFormat(date: latest ? .abbreviated : .omitted, time: .shortened))
+                let timestamp = Text(entry.created, format: historyFormat(date: latest || detail ? .abbreviated : .omitted, time: .shortened))
                     .font(.footnote)
                 Group {
                     if justSaved {
@@ -677,6 +764,17 @@ private struct DictationView: View {
                         }
                         ShareLink(item: displayedText)
                         if saved {
+                            Button {
+                                audioExport = ReadingExport(text: displayedText)
+                            } label: { Label("Save Audio", systemImage: "arrow.down.to.line") }
+                            .accessibilityIdentifier("saveNoteAudio")
+                            if entry.recording != nil {
+                                ShareLink(item: session.recordingURL(entry.id)) {
+                                    Label("Share Original Recording", systemImage: "waveform")
+                                }
+                            }
+                        }
+                        if saved {
                             Button(role: .destructive) { transcriptToDelete = entry } label: {
                                 Label("Delete", systemImage: "trash")
                             }
@@ -691,7 +789,7 @@ private struct DictationView: View {
                 }
             }
             RefinementProgress(session: session, id: entry.id)
-            TranscriptBody(session: session, entry: entry, saved: saved, latest: latest,
+            TranscriptBody(session: session, entry: entry, saved: saved, latest: latest, detail: detail,
                            selection: selection, preferredTarget: $preferredTarget, defaultTarget: defaultTarget)
             if !saved {
                 Divider().padding(.top, 8)
@@ -930,6 +1028,7 @@ private struct TranscriptBody: View {
     let entry: SavedTranscript
     let saved: Bool
     let latest: Bool
+    let detail: Bool
     @Binding var selection: TranslationTarget?
     @Binding var preferredTarget: TranslationTarget
     let defaultTarget: TranslationTarget
@@ -1065,7 +1164,7 @@ private struct TranscriptBody: View {
 
     @ViewBuilder private func content(preview: Bool) -> some View {
         let compact = preview && entry.isLongNote
-        NoteText(text: entry.displayedText, preview: preview, limit: compact ? 7 : 5)
+        NoteText(text: entry.displayedText, preview: preview && (!detail || compact), limit: compact ? 7 : 5)
             .accessibilityIdentifier(preview ? "transcript" : "fullTranscript")
             .font(compact ? .subheadline : (preview && latest ? .title2.weight(.medium) : .body))
             .lineSpacing(compact ? leading / 3 : leading)
@@ -1079,7 +1178,7 @@ private struct TranscriptBody: View {
             let request = TranslationRequest(entry, target: selection)
             Divider().padding(.top, 8).id("translationStart")
             TranslationResult(session: session, request: request, translations: entry.translations,
-                              preview: preview, active: session.openNote == nil && (!preview || !reading),
+                              preview: preview && !detail, active: session.openNote == nil && (!preview || !reading),
                               transient: $transient, closeInline: { self.selection = nil }) { language in
                 pendingPreference = language
                 self.selection = language

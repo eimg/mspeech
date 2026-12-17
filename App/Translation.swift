@@ -371,6 +371,8 @@ struct TranslationState {
 }
 
 struct TranslationResult: View {
+    @EnvironmentObject private var speech: NoteSpeech
+    @State private var audioExport: ReadingExport?
     @ObservedObject var session: RecordingSession
     let request: TranslationRequest
     let translations: [String: String]
@@ -431,6 +433,13 @@ struct TranslationResult: View {
                     .accessibilityIdentifier(preview ? "translationResult" : "fullTranslation")
                 if request.target == .english {
                     NotePlayback(source: .translation(request.id, request.cacheKey))
+                    Button {
+                        audioExport = ReadingExport(text: result)
+                    } label: {
+                        Label("Save English Audio", systemImage: "arrow.down.to.line")
+                            .font(.subheadline).frame(minHeight: 44)
+                    }.buttonStyle(.borderless).accessibilityIdentifier("saveEnglishAudio")
+                    .sheet(item: $audioExport) { ReadingExportView(export: $0, rate: speech.voice.rate) }
                 }
             }
             if transient.unsaved[request.cacheKey] != nil {

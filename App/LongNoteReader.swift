@@ -14,6 +14,7 @@ struct LongNoteReader: View {
     @State private var searching = false
     @FocusState private var searchFocused: Bool
     @State private var copied = false
+    @State private var audioExport: ReadingExport?
     @State private var editing: Editing?
     @State private var transient = TranslationState()
     @State private var pending: TranslationTarget?
@@ -51,6 +52,20 @@ struct LongNoteReader: View {
                                 .disabled(session.isRefining(id))
                                 .accessibilityIdentifier("editLongNote")
                             }
+                            Menu {
+                                if let text = displayed(entry), selection == nil || selection == .english {
+                                    Button { audioExport = ReadingExport(text: text) } label: {
+                                        Label("Save Audio", systemImage: "arrow.down.to.line")
+                                    }.accessibilityIdentifier("saveNoteAudio")
+                                }
+                                if entry.recording != nil {
+                                    ShareLink(item: session.recordingURL(id)) {
+                                        Label("Share Original Recording", systemImage: "waveform")
+                                    }
+                                }
+                            } label: { Label("Audio", systemImage: "waveform.circle") }
+                            .disabled(entry.recording == nil && (displayed(entry) == nil || (selection != nil && selection != .english)))
+                            .accessibilityIdentifier("noteAudioMenu")
                             ShareLink(item: displayed(entry) ?? entry.displayedText)
                                 .disabled(displayed(entry) == nil)
                         }
@@ -64,6 +79,7 @@ struct LongNoteReader: View {
             speech.stopNote(id)
         }
         .onDisappear { speech.stopNote(id) }
+        .sheet(item: $audioExport) { ReadingExportView(export: $0, rate: speech.voice.rate) }
         .sheet(item: $editing) { edit in
             let original = edit.original.displayedText
             TranscriptEditor(text: String(original[edit.range]), entry: edit.original, session: session, start: edit.start) { replacement in

@@ -1,5 +1,11 @@
 # MSpeech App Store information
 
+## Changes since the local candidate
+
+The development build adds **Saved Audio** for offline M4A export, explicit original recording sharing and a two-pane history on wide iPads. Saved readings contain text, voice, speed, date and generated audio in private, backup-excluded storage. Removing notes leaves saved readings intact. New English downloads come from GitHub and use 266 MB in transit and 424 MB installed. Check the new controls, screenshots, privacy disclosures and release metadata before preparing a new candidate.
+
+## Archived candidate
+
 **0.5.1 (12) · December 17, 2026** is the local release candidate. It replaces the 0.5.0 (11) package. The earlier Apple validation applies only to build 11. No upload, submission or release has been made for build 12.
 
 **Release MBoard 0.5.1 first.** On December 16, App Store Connect showed MBoard 0.4.2 (28) available. The replacement actions are in [MBoard 0.5.1](https://github.com/eimg/mboard/blob/main/CHANGELOG.md). Existing shortcut users need to replace their MSpeech actions in Shortcuts using MBoard → Help & Info. Check Back Tap after migration.

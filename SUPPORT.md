@@ -9,13 +9,19 @@ Tap the microphone, speak in Burmese and pause for about two seconds to save a p
 - **Save failed** — Copy the text before leaving the app, free up space and retry the save. If audio could not be saved, the text can still be saved.
 - **Damaged unfinished recording** — If MSpeech cannot read its recovery record, **Menu → Discard Unfinished Recording** lets you delete the temporary audio and text after confirmation. This cannot be undone. Your saved notes stay in history.
 
-Open a transcript’s **•••** menu to edit or delete it. **Menu → Clear History** permanently deletes all saved transcripts, translations and recordings, including notes hidden by the filter.
+Open a transcript’s **•••** menu to edit or delete it. **Menu → Clear History** permanently deletes all saved transcripts, translations and recordings, including notes hidden by the filter. Saved Audio stays separate.
 
 ## Original playback
 
 By default, MSpeech keeps audio until you delete it. In **Menu → Original Recordings**, choose **Off**, **7 days** or **30 days** to change this for future notes. Tap the waveform to listen or open a long note and tap a paragraph. Search results jump to the start of the matching paragraph. If you add or remove paragraphs, use the slider instead.
 
 If the recording is missing or playback fails, tap the speaker in place of the waveform to hear the transcript. Audio may have expired, been deleted, or been left out of a restored backup. An interrupted recording may recover as text only. Choose **••• → Delete Recording** to remove audio from a note without deleting the text. Turning retention off leaves existing recordings on their original schedules.
+
+## Saved Audio
+
+The checkmark means the passage, voice and speed were saved. Open **Menu → Saved Audio** to check progress, play or share an M4A. Keep MSpeech open, dismiss the keyboard and finish any recording or playback. Tap Play or Share Audio to prepare that reading first. After an interruption, reopen Saved Audio and tap the action again.
+
+If a voice is missing, reinstall it in **Manage Voices**. Finished files work without the voice pack. Reopen the library to rebuild missing or unreadable files. If preparation fails, check free space and tap Retry. To remove a reading and its saved text, use its menu or **Clear Saved Audio**. To share the original microphone audio, use **Share Original Recording** on the note.
 
 ## Transcripts and translations
 
@@ -25,7 +31,7 @@ Tap the translation icon on a quick note or in a long note’s **Details**. Tap 
 
 ## Downloads and shortcuts
 
-Open **Menu → View Models** to manage optional speech and translation models. Tap **Resume Download** to continue or **Cancel Download** to discard a partial download. If you dismissed an Apple language download, retry the translation in the saved note. Open **Menu → Manage Voices** for Read Aloud voices.
+Open **Menu → View Models** to manage optional speech and translation models. The English model downloads 266 MB and expands to 424 MB. Allow about 690 MB free during installation. Tap **Resume Download** to continue or **Cancel Download** to discard a partial download. If you dismissed an Apple language download, retry the translation in the saved note. Open **Menu → Manage Voices** for Read Aloud voices.
 
 Keyboard shortcuts have moved to MBoard. See [MBoard Help & Info](https://github.com/eimg/mboard#update-an-existing-shortcut) to update existing shortcuts. MSpeech works independently for recording, reading and translating notes.
 

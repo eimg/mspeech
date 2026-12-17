@@ -64,11 +64,11 @@ import WebKit
     }
 }
 
-@MainActor private final class SpeechRenderer: NSObject, WKNavigationDelegate {
+@MainActor final class SpeechRenderer: NSObject, WKNavigationDelegate {
     enum Failure: Error { case generation }
     private let page: WKWebView
     private var ready = false
-    private var failed = false
+    private(set) var failed = false
 
     init(in host: UIView, folder: URL?) {
         let configuration = WKWebViewConfiguration()
@@ -127,6 +127,8 @@ import WebKit
     }
 
     func close() {
+        guard page.navigationDelegate != nil else { return }
+        page.navigationDelegate = nil
         page.stopLoading()
         page.loadHTMLString("", baseURL: nil)
         page.removeFromSuperview()
@@ -143,7 +145,9 @@ private struct SpeechReserve {
     private var renderedSeconds = 0.0
     private var audioSeconds = 0.0
 
-    mutating func append(_ window: SpeechRenderer.Window, rate: Float, playing: Bool) -> Bool {
+    var hasSentence: Bool { readyBytes > 0 }
+
+    mutating func append(_ window: SpeechRenderer.Window) {
         pcm.append(window.pcm)
         let duration = Double(window.pcm.count) / 48_000
         audioSeconds += duration
@@ -154,7 +158,10 @@ private struct SpeechReserve {
         if window.sentenceEnd || (window.phraseEnd && pending >= 12 * 48_000) || pending >= 20 * 48_000 {
             readyBytes = pcm.count
         }
-        guard readyBytes > 0 else { return false }
+    }
+
+    func ready(rate: Float, playing: Bool) -> Bool {
+        guard hasSentence else { return false }
         if playing { return true }
 
         // Aim to cover two more decoder calls at the observed inference speed.
@@ -238,13 +245,20 @@ private struct SpeechReserve {
     private var output: SpeechOutput?
     private var setup: Task<Void, Never>?
     private var idle: Task<Void, Never>?
+    private let idleTimeout: Duration
     private var task: Task<Void, Never>?
+    private var previewText: String?
+    private var playGate: CheckedContinuation<Void, Never>?
+    var previewReady: Bool { playGate != nil }
     private var ownsSession = false
     private var interruption: NSObjectProtocol?
     private var route: NSObjectProtocol?
     private var initialOutputs = Set<String>()
 
-    init(host: UIView) { self.host = host }
+    init(host: UIView, idleTimeout: Duration = .seconds(45)) {
+        self.host = host
+        self.idleTimeout = idleTimeout
+    }
 
     static let limitMessage = "စာလုံးရေ ၂၀၀၀ သို့မဟုတ် 32 KiB ထက် မကျော်ရပါ။"
     static let preparing = "ခဏစောင့်ပါ..."
@@ -278,18 +292,18 @@ private struct SpeechReserve {
     private func releaseWhenIdle() {
         idle?.cancel()
         guard !active, renderer != nil else { return }
-        idle = Task { [weak self] in
-            try? await Task.sleep(nanoseconds: 45_000_000_000)
+        idle = Task { [weak self, idleTimeout] in
+            try? await Task.sleep(for: idleTimeout)
             guard !Task.isCancelled, let self, !active else { return }
-            renderer?.close()
-            renderer = nil
-            setup = nil
+            close(status)
         }
     }
 
-    private func prewarm() {
+    func prewarm(prepare: @escaping () async -> Void) {
         guard setup == nil else { return }
         setup = Task { [weak self] in
+            guard !Task.isCancelled else { return }
+            await prepare()
             guard !Task.isCancelled, let self, let host else { return }
             guard (try? await makeRoom(for: SpeechMemory.renderer)) == true else { return }
             renderer = SpeechRenderer(in: host, folder: selected.folder)
@@ -297,20 +311,53 @@ private struct SpeechReserve {
         }
     }
 
-    func start(_ text: String, current: @escaping () -> Bool) {
+    // Keep the same WebKit stream and Int16 reserve through the Play tap.
+    // No audio session or player is needed to render the first sentence.
+    func preview(_ text: String, current: @escaping () -> Bool, prepare: @escaping () async -> Void) {
+        guard current(), !active, status.isEmpty else { return }
+        let choice = ReadingVoice.selected
+        if choice != selected || renderer?.failed == true { close(); selected = choice }
+        if previewText == text { return }
+        if previewText != nil { stop() }
+        prewarm(prepare: prepare)
+        guard text.contains(where: { !$0.isWhitespace }), !TranslationDraft.oversized(text) else { return }
+        releaseWhenIdle()
+        previewText = text
+        render([text], current: current)
+    }
+
+    func start(_ text: String, savedNote: Bool = false, current: @escaping () -> Bool, prepare: @escaping () async -> Void) {
         guard current(), !active else { return }
         let choice = ReadingVoice.selected
-        if choice != selected { close(); selected = choice }
+        // WebKit can be reclaimed while the first sentence is waiting for Play.
+        // A partial reserve is only usable with its original live stream.
+        if choice != selected || renderer?.failed == true { close(); selected = choice }
+        if let previewText, previewText != text { stop() }
         let parts: [String]
-        do {
-            parts = TranslationDraft.oversized(text) ? try TranslationDraft.sections(text, limit: 1500) : [text]
-        } catch { status = Self.limitMessage; return }
-        guard !parts.isEmpty else { return }
+        if TranslationDraft.oversized(text) {
+            guard savedNote, let sections = try? TranslationDraft.sections(text, limit: 1500),
+                  !sections.isEmpty else { status = Self.limitMessage; return }
+            parts = sections
+        } else { parts = [text] }
         idle?.cancel()
         active = true
         status = Self.preparing
         observeAudioChanges()
-        prewarm()
+        if previewText != nil {
+            resumePreview()
+            return
+        }
+        prewarm(prepare: prepare)
+        render(parts, current: current)
+    }
+
+    private func resumePreview() {
+        previewText = nil
+        playGate?.resume()
+        playGate = nil
+    }
+
+    private func render(_ parts: [String], current: @escaping () -> Bool) {
         task = Task { [weak self] in
             await self?.setup?.value
             guard let self, !Task.isCancelled else { return }
@@ -332,16 +379,28 @@ private struct SpeechReserve {
                     guard current() else { close(); return }
                     if let window {
                         input = nil
-                        let playing = (output?.queued ?? 0) > 0
-                        if !playing && !paused { status = Self.preparing }
-                        guard reserve.append(window, rate: rate, playing: playing) else { continue }
+                        reserve.append(window)
                     } else if index + 1 < parts.count {
                         index += 1
                         input = parts[index]
                         continue
                     } else if reserve.isEmpty {
-                        if input != nil { stop("Enter Burmese or English text."); return }
+                        if input != nil { stop(active ? "Enter Burmese or English text." : ""); return }
                         break
+                    }
+                    if !active {
+                        // Keep the timeout armed during silent synthesis too.
+                        // A stalled WebKit request may never return a sentence.
+                        releaseWhenIdle()
+                        guard reserve.hasSentence || window == nil else { continue }
+                        await withCheckedContinuation { self.playGate = $0 }
+                        try Task.checkCancellation()
+                        guard active, current() else { close(); return }
+                    }
+                    if window != nil {
+                        let playing = (output?.queued ?? 0) > 0
+                        if !playing && !paused { status = Self.preparing }
+                        guard reserve.ready(rate: rate, playing: playing) else { continue }
                     }
                     while (output?.queued ?? 0) >= 2 {
                         try await Task.sleep(nanoseconds: 20_000_000)
@@ -350,7 +409,9 @@ private struct SpeechReserve {
                     guard try await makeRoom(for: conversion + (ownsSession ? 0 : SpeechMemory.engine)) else { return }
                     guard current() else { close(); return }
                     if !ownsSession {
-                        try beginSession()
+                        try await beginSession()
+                        try Task.checkCancellation()
+                        guard current() else { close(); return }
                         output = try SpeechOutput(rate: rate)
                         guard try await makeRoom(for: conversion) else { return }
                     }
@@ -365,16 +426,28 @@ private struct SpeechReserve {
                 stop()
             } catch {
                 guard !Task.isCancelled else { return }
-                close("Couldn’t play speech. Try again.")
+                close(active ? "Couldn’t play speech. Try again." : "")
             }
         }
     }
 
-    private func beginSession() throws {
+    private func beginSession() async throws {
         let session = AVAudioSession.sharedInstance()
         try session.setCategory(.playback, mode: .spokenAudio, options: [.mixWithOthers])
+        #if compiler(>=6.4)
+        if #available(iOS 27, *) {
+            // Stop can arrive while activation is in flight. Submit deactivation
+            // from Stop in tap order, never from a late activation callback.
+            ownsSession = true
+            guard try await session.activate(options: []) else { throw SpeechRenderer.Failure.generation }
+        } else {
+            try session.setActive(true)
+            ownsSession = true
+        }
+        #else
         try session.setActive(true)
         ownsSession = true
+        #endif
         // An inactive session may have missed the route change notification.
         let outputs = Set(session.currentRoute.outputs.map(\.uid))
         guard initialOutputs.isEmpty || initialOutputs.isSubset(of: outputs) else {
@@ -421,6 +494,7 @@ private struct SpeechReserve {
         sectionProgress = nil
         task?.cancel()
         task = nil
+        resumePreview()
         renderer?.discardText()
         output?.stop()
         output = nil
@@ -429,12 +503,23 @@ private struct SpeechReserve {
         interruption = nil
         route = nil
         initialOutputs.removeAll()
-        if ownsSession { try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation) }
-        ownsSession = false
+        if ownsSession { endSession() }
         active = false
         paused = false
         status = message
         releaseWhenIdle()
+    }
+
+    private func endSession() {
+        ownsSession = false
+        let session = AVAudioSession.sharedInstance()
+        #if compiler(>=6.4)
+        if #available(iOS 27, *) {
+            session.deactivate(options: [.notifyOthersOnDeactivation]) { _, _ in }
+            return
+        }
+        #endif
+        try? session.setActive(false, options: .notifyOthersOnDeactivation)
     }
 }
 
@@ -449,5 +534,61 @@ struct SpeechPreparationLabel: View {
         }
         .foregroundStyle(color)
         .padding(.vertical, 6)
+    }
+}
+
+struct SpeechIconStyle: ButtonStyle {
+    static let diameter: CGFloat = 44
+    @Environment(\.isEnabled) private var enabled
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .labelStyle(.iconOnly)
+            .font(.system(size: 18, weight: .semibold))
+            .foregroundStyle(Color.accentColor)
+            .frame(width: Self.diameter, height: Self.diameter)
+            .background(Color(uiColor: .tertiarySystemFill), in: Circle())
+            .contentShape(Rectangle())
+            .opacity(enabled ? (configuration.isPressed ? 0.6 : 1) : 0.4)
+    }
+}
+
+struct SaveAudioButton: View {
+    let text: String
+    let voice: ReadingVoice
+    let speed: Float
+    @Binding var error: String?
+    let didSave: () -> Void
+    @State private var saved: SavedAudio?
+
+    var body: some View {
+        let done = saved?.voice == voice && saved?.speed == speed && saved?.text.utf8.elementsEqual(text.utf8) == true
+        Button {
+            guard !done else { return }
+            let item = SavedAudio(text: text, voice: voice, speed: speed)
+            do {
+                try SavedAudioStore().save(item)
+                saved = item
+                didSave()
+                error = nil
+                UIAccessibility.post(notification: .announcement, argument: "Saved to Saved Audio")
+                SavedAudioLibrary.shared.refresh()
+            } catch {
+                self.error = "Couldn’t save audio. Try again."
+            }
+        } label: {
+            Label(done ? "Saved" : "Save Audio", systemImage: done ? "checkmark" : "arrow.down.to.line")
+                .font(.system(size: 20, weight: .semibold))
+        }
+        .buttonStyle(SpeechIconStyle())
+        .accessibilityIdentifier("saveAudio")
+        .accessibilityHint(done ? "" : "Save the text, voice and speed. MSpeech prepares the audio later.")
+        .disabled(text.allSatisfy(\.isWhitespace) || text.utf8.contains(0) || TranslationDraft.oversized(text))
+        .onReceive(NotificationCenter.default.publisher(for: SavedAudioLibrary.deleted)) { event in
+            if let saved, let removed = event.object as? Set<UUID>, removed.contains(saved.id) { self.saved = nil }
+        }
+        .onChange(of: text) { _ in saved = nil; error = nil }
+        .onChange(of: voice) { _ in saved = nil; error = nil }
+        .onChange(of: speed) { _ in saved = nil; error = nil }
     }
 }

@@ -37,10 +37,16 @@ struct ModelPack {
     let assets: [ModelAsset]
     var downloadBytes: Int64 { assets.reduce(0) { $0 + $1.bytes } }
     var sizeLabel: String { downloadBytes.formatted(.byteCount(style: .decimal, allowedUnits: [.mb])) }
-    var source: URL { URL(string: "https://huggingface.co/\(model.repositoryID)/resolve/\(revision)/")! }
+    var source: URL {
+        if packedEnglish { return TranslationPack.base }
+        return URL(string: "https://huggingface.co/\(model.repositoryID)/resolve/\(revision)/")!
+    }
+    var packedEnglish: Bool { model == .english && assets.last?.name == "model.q10" }
     var sessionID: String { "com.eimg.burmesespeech.\(key.lowercased())-download.v1" }
 
     static let english = Self(model: .english, key: "English", revision: TranslationModel.revision,
+                              assets: TranslationPack.assets.map { ModelAsset(path: $0.name, bytes: $0.bytes, sha256: $0.sha256) })
+    static let legacyEnglish = Self(model: .english, key: "English", revision: TranslationModel.revision,
                               assets: TranslationModel.assets.map { ModelAsset(path: $0.name, bytes: $0.bytes, sha256: $0.sha256) })
     static let raj = Self(model: .raj, key: "Raj", revision: "0cfeee59d7d9145aef1669d3691145dd39418d29", assets: [
         ModelAsset(path: "gguf/Raj-0.6B-Q8_0.gguf", bytes: 639_442_816,
@@ -94,7 +100,14 @@ final class ModelAssets: NSObject, ObservableObject, @preconcurrency URLSessionD
     static let english = ModelAssets(pack: .english)
     static var speech: [ModelAssets] { [nara, raj] }
     static var all: [ModelAssets] { speech + [english] }
-    let pack: ModelPack
+    private let requestedPack: ModelPack
+    // Pre-upgrade background tasks still refer to the original, full-size weights.
+    var pack: ModelPack {
+        if requestedPack.packedEnglish, let request, !request.hasPrefix(TranslationPack.version + "-") {
+            return .legacyEnglish
+        }
+        return requestedPack
+    }
     enum State: Equatable { case absent, downloading, paused, checking, ready, failed(String) }
 
     @Published private(set) var state: State = .absent
@@ -103,7 +116,7 @@ final class ModelAssets: NSObject, ObservableObject, @preconcurrency URLSessionD
     @Published private(set) var removalFailure: String?
 
     private let defaults: UserDefaults
-    private let source: URL
+    private let sourceOverride: URL?
     private let sessionIdentifier: String
     private var requestKey: String { pack.key + ".downloadRequest.v1" }
     private var pausedKey: String { pack.key + ".pausedBytes.v1" }
@@ -126,6 +139,7 @@ final class ModelAssets: NSObject, ObservableObject, @preconcurrency URLSessionD
     private func file(_ asset: ModelAsset) -> URL { directory.appendingPathComponent(asset.name) }
     private var marker: URL { directory.appendingPathComponent("ready") }
     private var hasVerifiedPack: Bool {
+        if pack.model == .english { return TranslationModel.complete(directory) }
         let attributes = try? FileManager.default.attributesOfItem(atPath: marker.path)
         return attributes?[.type] as? FileAttributeType == .typeRegular
             && pack.assets.allSatisfy { $0.hasExpectedSize(at: file($0)) }
@@ -162,8 +176,8 @@ final class ModelAssets: NSObject, ObservableObject, @preconcurrency URLSessionD
          defaults: UserDefaults = .standard, sessionIdentifier: String? = nil,
          sharedEnglish: TranslationModel? = nil) {
         self.sharedModel = pack.model == .english ? (directory == nil ? .shared : sharedEnglish) : nil
-        self.pack = pack
-        self.source = source ?? pack.source
+        requestedPack = pack
+        sourceOverride = source
         self.directory = directory ?? FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
             .appendingPathComponent(pack.key + "/" + pack.revision, isDirectory: true)
         self.defaults = defaults
@@ -183,7 +197,7 @@ final class ModelAssets: NSObject, ObservableObject, @preconcurrency URLSessionD
         } else if let saved = defaults.string(forKey: requestKey) {
             request = saved
             if let bytes = defaults.object(forKey: pausedKey) as? NSNumber {
-                downloadedBytes = min(pack.downloadBytes, max(0, bytes.int64Value))
+                downloadedBytes = min(self.pack.downloadBytes, max(0, bytes.int64Value))
                 state = .paused
             } else {
                 state = .downloading
@@ -226,7 +240,7 @@ final class ModelAssets: NSObject, ObservableObject, @preconcurrency URLSessionD
         guard request == nil, state != .ready else { return }
         do {
             try prepareDownloadDirectory()
-            let id = UUID().uuidString
+            let id = (pack.packedEnglish ? TranslationPack.version + "-" : "") + UUID().uuidString
             defaults.removeObject(forKey: pausedKey)
             defaults.set(id, forKey: requestKey)
             request = id
@@ -241,6 +255,13 @@ final class ModelAssets: NSObject, ObservableObject, @preconcurrency URLSessionD
         // native model have been checked. A relaunch must not trust the old marker.
         if FileManager.default.fileExists(atPath: marker.path) {
             try FileManager.default.removeItem(at: marker)
+        }
+        if pack.packedEnglish {
+            // An interrupted expansion can otherwise consume the space needed to retry.
+            for name in ["expanding", TranslationModel.assets[1].name] {
+                let partial = folder.appendingPathComponent(name)
+                if FileManager.default.fileExists(atPath: partial.path) { try FileManager.default.removeItem(at: partial) }
+            }
         }
         var metadata = URLResourceValues()
         metadata.isExcludedFromBackup = true
@@ -265,6 +286,16 @@ final class ModelAssets: NSObject, ObservableObject, @preconcurrency URLSessionD
 
     private func advance(_ id: String) {
         guard request == id else { return }
+        if pack.packedEnglish {
+            let remaining = pack.assets.filter { !verifiedAssets.contains($0.name) && !$0.hasExpectedSize(at: file($0)) }
+                .reduce(Int64(0)) { $0 + $1.bytes }
+            if let space = try? directory.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey]),
+               let capacity = space.volumeAvailableCapacityForImportantUsage,
+               capacity < remaining + TranslationModel.assets[1].bytes {
+                fail(CocoaError(.fileWriteOutOfSpace))
+                return
+            }
+        }
         for asset in pack.assets where !verifiedAssets.contains(asset.name) {
             let destination = file(asset)
             let pending = destination.appendingPathExtension("pending")
@@ -283,7 +314,7 @@ final class ModelAssets: NSObject, ObservableObject, @preconcurrency URLSessionD
             if let data = try? Data(contentsOf: resume) {
                 task = session.downloadTask(withResumeData: data)
                 try? FileManager.default.removeItem(at: resume)
-            } else { task = session.downloadTask(with: source.appendingPathComponent(asset.path)) }
+            } else { task = session.downloadTask(with: (sourceOverride ?? pack.source).appendingPathComponent(asset.path)) }
             task.taskDescription = id + "/" + asset.name
             activeDownload = task
             task.resume()
@@ -295,9 +326,14 @@ final class ModelAssets: NSObject, ObservableObject, @preconcurrency URLSessionD
         let pair = files
         validation = Task {
             do {
+                if pack.packedEnglish {
+                    try await TranslationPack.unpack(in: directory)
+                    guard request == id else { return }
+                }
                 try await OptionalTranscriber.shared.validate(pair)
                 guard request == id else { return }
                 try Data().write(to: marker, options: .atomic)
+                if pack.packedEnglish { try? FileManager.default.removeItem(at: file(pack.assets[1])) }
                 validation = nil
                 endRequest()
                 downloadedBytes = pack.downloadBytes
@@ -409,7 +445,9 @@ final class ModelAssets: NSObject, ObservableObject, @preconcurrency URLSessionD
     private func fail(_ error: Error) {
         endRequest()
         validation = nil
-        state = .failed(error.localizedDescription)
+        if (error as? CocoaError)?.code == .fileWriteOutOfSpace, pack.packedEnglish {
+            state = .failed("Free up space for the download and the 424 MB installed model, then try again.")
+        } else { state = .failed(error.localizedDescription) }
         finishBackgroundDeliveryIfPossible()
     }
 

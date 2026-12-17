@@ -31,6 +31,10 @@
 		ACB000000000000000000003 /* ReadingVoicesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = ACB000000000000000000002 /* ReadingVoicesView.swift */; };
 		ACB000000000000000000005 /* ReadAloud.swift in Sources */ = {isa = PBXBuildFile; fileRef = ACB000000000000000000004 /* ReadAloud.swift */; };
 		ACB000000000000000000007 /* NoteSpeech.swift in Sources */ = {isa = PBXBuildFile; fileRef = ACB000000000000000000006 /* NoteSpeech.swift */; };
+		ADA000000000000000000031 /* TranslationPack.swift in Sources */ = {isa = PBXBuildFile; fileRef = ADA000000000000000000030 /* TranslationPack.swift */; };
+		ADA000000000000000000021 /* SavedAudioView.swift in Sources */ = {isa = PBXBuildFile; fileRef = ADA000000000000000000020 /* SavedAudioView.swift */; };
+		ADA000000000000000000011 /* SavedAudioLibrary.swift in Sources */ = {isa = PBXBuildFile; fileRef = ADA000000000000000000010 /* SavedAudioLibrary.swift */; };
+		ADA000000000000000000001 /* SavedAudio.swift in Sources */ = {isa = PBXBuildFile; fileRef = ADA000000000000000000000 /* SavedAudio.swift */; };
 		ACB100000000000000000007 /* OriginalRecording.swift in Sources */ = {isa = PBXBuildFile; fileRef = ACB100000000000000000006 /* OriginalRecording.swift */; };
 		ACB000000000000000000009 /* SpeechMemory.swift in Sources */ = {isa = PBXBuildFile; fileRef = ACB000000000000000000008 /* SpeechMemory.swift */; };
 		ACB00000000000000000000B /* VoiceDownloads.swift in Sources */ = {isa = PBXBuildFile; fileRef = ACB00000000000000000000A /* VoiceDownloads.swift */; };
@@ -117,6 +121,10 @@
 		ACB000000000000000000002 /* ReadingVoicesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReadingVoicesView.swift; sourceTree = "<group>"; };
 		ACB000000000000000000004 /* ReadAloud.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReadAloud.swift; sourceTree = "<group>"; };
 		ACB000000000000000000006 /* NoteSpeech.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoteSpeech.swift; sourceTree = "<group>"; };
+		ADA000000000000000000030 /* TranslationPack.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TranslationPack.swift; sourceTree = "<group>"; };
+		ADA000000000000000000020 /* SavedAudioView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SavedAudioView.swift; sourceTree = "<group>"; };
+		ADA000000000000000000010 /* SavedAudioLibrary.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SavedAudioLibrary.swift; sourceTree = "<group>"; };
+		ADA000000000000000000000 /* SavedAudio.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SavedAudio.swift; sourceTree = "<group>"; };
 		ACB100000000000000000006 /* OriginalRecording.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OriginalRecording.swift; sourceTree = "<group>"; };
 		ACB000000000000000000008 /* SpeechMemory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpeechMemory.swift; sourceTree = "<group>"; };
 		ACB00000000000000000000A /* VoiceDownloads.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoiceDownloads.swift; sourceTree = "<group>"; };
@@ -279,6 +287,10 @@
 				ACB000000000000000000002 /* ReadingVoicesView.swift */,
 				ACB000000000000000000004 /* ReadAloud.swift */,
 				ACB000000000000000000006 /* NoteSpeech.swift */,
+				ADA000000000000000000030 /* TranslationPack.swift */,
+				ADA000000000000000000020 /* SavedAudioView.swift */,
+				ADA000000000000000000010 /* SavedAudioLibrary.swift */,
+				ADA000000000000000000000 /* SavedAudio.swift */,
 				ACB100000000000000000006 /* OriginalRecording.swift */,
 				ACB000000000000000000008 /* SpeechMemory.swift */,
 				ACB00000000000000000000A /* VoiceDownloads.swift */,
@@ -478,6 +490,10 @@
 				ACB000000000000000000003 /* ReadingVoicesView.swift in Sources */,
 				ACB000000000000000000005 /* ReadAloud.swift in Sources */,
 				ACB000000000000000000007 /* NoteSpeech.swift in Sources */,
+				ADA000000000000000000031 /* TranslationPack.swift in Sources */,
+				ADA000000000000000000021 /* SavedAudioView.swift in Sources */,
+				ADA000000000000000000011 /* SavedAudioLibrary.swift in Sources */,
+				ADA000000000000000000001 /* SavedAudio.swift in Sources */,
 				ACB100000000000000000007 /* OriginalRecording.swift in Sources */,
 				ACB000000000000000000009 /* SpeechMemory.swift in Sources */,
 				ACB00000000000000000000B /* VoiceDownloads.swift in Sources */,

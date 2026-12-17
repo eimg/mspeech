@@ -12,3 +12,5 @@ Standalone dictation also refines speech with Raj 0.6B by Aung Zay Thant, adapte
 Nara SAR by Nara contributors is adapted from Meta omniASR-CTC-300M. See Nara-NOTICE.txt for the native decoder port and full upstream notices.
 
 Read Aloud uses Nara Mini v1 by Nara contributors, MBoard’s mobile voice packs and playback code, CMUdict pronunciations and Microsoft ONNX Runtime Web. See NaraMini.txt, MBoard-LICENSE.txt, Runtime-LICENSE.txt and Runtime-Notices.txt.
+
+English translation uses MyanmarTranslator 210M Pro by Freococo. MBoard quantizes weights to 10 bits for download. MSpeech reconstructs the BF16 layout and uses the original tokenizer. See Model-LICENSE.txt and MBoard-LICENSE.txt.

@@ -1,4 +1,5 @@
 import AVFoundation
+import Combine
 import SwiftUI
 
 /// A single renderer for the entire screen, including sheets. Never attach the
@@ -7,6 +8,7 @@ import SwiftUI
 final class NoteSpeech: ObservableObject {
     enum Source: Equatable {
         case reader
+        case savedAudio(UUID)
         case note(UUID)
         case editor(UUID)
         case translation(UUID, String)
@@ -28,10 +30,15 @@ final class NoteSpeech: ObservableObject {
             else { original.togglePause() }
             return
         }
+        playFile(url, source: target, paragraphs: recording.paragraphs, at: time)
+    }
+
+    func playFile(_ url: URL, source target: Source, paragraphs: [TimeInterval] = [], at time: TimeInterval? = nil) {
+        guard Self.canPlay else { return }
         close()
         source = target
         do {
-            let playback = try OriginalPlayback(url: url, paragraphs: recording.paragraphs, owner: self)
+            let playback = try OriginalPlayback(url: url, paragraphs: paragraphs, owner: self)
             original = playback
             try playback.start(at: time ?? 0)
         } catch {
@@ -47,15 +54,31 @@ final class NoteSpeech: ObservableObject {
         original?.stop()
         original = nil
         paragraph = nil
-        playbackError = "Couldn’t play the recording."
+        if case .savedAudio = source { playbackError = "Couldn’t play saved audio." }
+        else { playbackError = "Couldn’t play the recording." }
     }
+
+    private var listening: AnyCancellable?
 
     init() {
         voice = ReadAloud(host: host)
+        listening = voice.$active.combineLatest($original).sink { active, original in
+            SavedAudioLibrary.shared.setListening(active || original != nil)
+        }
     }
 
     static var canPlay: Bool {
         RecordingSession.shared.phase == .ready
+    }
+
+    func preview(_ text: String) {
+        guard Self.canPlay, source == nil || source == .reader, !voice.active,
+              !text.allSatisfy(\.isWhitespace), !text.utf8.contains(0),
+              !TranslationDraft.oversized(text), !SavedAudioLibrary.shared.hasPendingWork else { return }
+        source = .reader
+        voice.preview(text, current: { [weak self] in
+            self?.source == .reader && Self.canPlay
+        }, prepare: {})
     }
 
     func play(_ text: String, from source: Source) {
@@ -66,9 +89,9 @@ final class NoteSpeech: ObservableObject {
         }
         if self.source != source || original != nil || playbackError != nil { close() }
         self.source = source
-        voice.start(text, current: { [weak self] in
+        voice.start(text, savedNote: source != .reader, current: { [weak self] in
             self?.source == source && Self.canPlay
-        })
+        }, prepare: {})
     }
 
     func close() {
@@ -234,10 +257,15 @@ struct NoteListenButton: View {
     }
 }
 
-private struct OriginalPlaybackControls: View {
+struct OriginalPlaybackControls: View {
     @EnvironmentObject private var speech: NoteSpeech
     @ObservedObject var playback: OriginalPlayback
     @State private var scrubbing: TimeInterval?
+
+    private var positionLabel: String {
+        if case .savedAudio = speech.source { return "Saved audio position" }
+        return "Original recording position"
+    }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -247,7 +275,7 @@ private struct OriginalPlaybackControls: View {
                        in: 0...playback.duration, onEditingChanged: { editing in
                     if !editing, let value = scrubbing { playback.seek(value); scrubbing = nil }
                 })
-                .accessibilityLabel("Original recording position")
+                .accessibilityLabel(positionLabel)
                 .accessibilityValue(SavedTranscript.elapsed(playback.position))
                 .accessibilityAdjustableAction { direction in
                     playback.seek(playback.position + (direction == .increment ? 10 : -10))
@@ -296,7 +324,7 @@ struct NoteSpeaker: View {
     }
 }
 
-private struct PlaybackSpeed: View {
+struct PlaybackSpeed: View {
     @Binding var rate: Float
 
     var body: some View {
@@ -380,6 +408,7 @@ struct TextReader: View {
     @FocusState private var editing: Bool
     @State private var selected = ReadingVoice.selected
     @State private var installed = ReadingVoice.installed
+    @State private var saveError: String?
 
     private func refreshVoices() {
         installed = ReadingVoice.installed
@@ -439,6 +468,12 @@ struct TextReader: View {
             content(count: count, warning: warning)
             ScrollView { content(count: count, warning: warning) }
         }
+        .task(id: draft.text) {
+            do { try await Task.sleep(for: .milliseconds(750)) } catch { return }
+            guard !managingVoices, UIApplication.shared.applicationState == .active else { return }
+            speech.preview(draft.text)
+        }
+        .onChange(of: selected) { _ in speech.preview(draft.text) }
         .scrollDismissesKeyboard(.immediately)
         .padding(.horizontal, 16).padding(.vertical, 12)
         .frame(maxWidth: 640, maxHeight: .infinity)
@@ -490,7 +525,9 @@ struct TextReader: View {
             }
             .padding(.horizontal, 16).padding(.top, 10)
             .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 20))
-            if voice.status == ReadAloud.reading {
+            if let saveError {
+                Text(saveError).font(.footnote).foregroundStyle(.secondary)
+            } else if voice.status == ReadAloud.reading {
                 Text(voice.status).font(.subheadline).foregroundStyle(.secondary)
                     .padding(.vertical, 6)
             } else if !warning.isEmpty || (!voice.active && !voice.status.isEmpty) {
@@ -531,8 +568,12 @@ struct TextReader: View {
                 .accessibilityIdentifier("readerPlay")
                 if voice.active {
                     Button { speech.close() } label: {
-                        Label("Stop", systemImage: "stop.fill").labelStyle(.iconOnly)
-                    }.buttonStyle(.bordered).accessibilityIdentifier("readerStop")
+                        Label("Stop", systemImage: "stop.fill")
+                    }.buttonStyle(SpeechIconStyle()).accessibilityIdentifier("readerStop")
+                }
+                SaveAudioButton(text: draft.text, voice: selected, speed: voice.rate, error: $saveError) {
+                    editing = false
+                    if !voice.active { speech.close() }
                 }
             }
             .buttonBorderShape(.capsule).controlSize(.large).font(.headline)

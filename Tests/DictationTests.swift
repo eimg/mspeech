@@ -640,7 +640,7 @@ final class DictationTests: XCTestCase {
             XCTAssertTrue(app.buttons["copyTranslation"].exists)
         } else if download.waitForExistence(timeout: 3) {
             XCTAssertFalse(result.exists)
-            XCTAssertTrue(download.label.contains("424"))
+            XCTAssertTrue(download.label.contains("266"))
             XCTAssertTrue(app.staticTexts["Translate to English"].exists)
         } else {
             XCTAssertTrue(result.waitForExistence(timeout: 45))
@@ -1464,3 +1464,59 @@ extension DictationTests {
     }
 }
 #endif
+
+extension DictationTests {
+    func testWideHistorySelectsAndReadsTheLiveNote() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad)
+        continueAfterFailure = false
+        let app = try launchCalendarHistory(days: 3)
+        let summaries = app.buttons.matching(identifier: "noteSummary")
+        let first = summaries.element(boundBy: 0)
+        XCTAssertTrue(first.waitForExistence(timeout: 8))
+        let text = app.staticTexts["transcript"]
+        XCTAssertLessThan(first.frame.maxX, text.frame.minX)
+        XCTAssertEqual(text.label, "မှတ်တမ်း 0 · 0")
+        summaries.element(boundBy: 1).tap()
+        XCTAssertEqual(text.label, "မှတ်တမ်း 1 · 0")
+        XCTAssertTrue(app.buttons["transcriptModel"].isHittable)
+        app.buttons["transcriptActions"].tap()
+        app.buttons["Delete"].tap()
+        app.alerts.buttons["Delete"].tap()
+        XCTAssertEqual(text.label, "မှတ်တမ်း 0 · 0")
+    }
+
+    func testReaderSavesAndReplaysAudio() throws {
+        let app = try noteApp(["id": UUID().uuidString, "created": 1, "text": "Hello, welcome to MSpeech."])
+        app.buttons["စာကို ကူးယူရန်"].tap()
+        app.buttons["openReadAloud"].tap()
+        XCTAssertFalse(app.buttons["saveAudio"].isEnabled)
+        app.buttons["readerPaste"].tap()
+        app.buttons["saveAudio"].tap()
+        XCTAssertEqual(app.buttons["saveAudio"].label, "Saved")
+        XCTAssertFalse(app.buttons["readerStop"].exists)
+        app.buttons["appMenu"].tap()
+        app.buttons["openSavedAudio"].tap()
+        let ready = app.staticTexts.matching(identifier: "savedAudioReady").firstMatch
+        XCTAssertTrue(ready.waitForExistence(timeout: 45))
+        app.buttons.matching(identifier: "playSavedAudio").firstMatch.tap()
+        XCTAssertTrue(app.buttons["pauseOriginal"].waitForExistence(timeout: 5))
+        app.buttons["stopOriginal"].tap()
+        app.buttons.matching(identifier: "savedAudioMenu").firstMatch.tap()
+        app.buttons["Share Audio"].tap()
+        XCTAssertTrue(app.otherElements["ActivityListView"].waitForExistence(timeout: 6)
+                      || app.buttons["Save to Files"].exists)
+    }
+
+    func testSaveLongNoteWithOriginalRecording() throws {
+        let app = try recordedNote(continuous: true)
+        app.buttons["expandTranscript"].tap()
+        app.buttons["noteAudioMenu"].tap()
+        XCTAssertTrue(app.buttons["Share Original Recording"].exists)
+        app.buttons["saveNoteAudio"].tap()
+        app.buttons["confirmSaveAudio"].tap()
+        app.buttons["closeTranscript"].tap()
+        app.buttons["appMenu"].tap()
+        app.buttons["openSavedAudio"].tap()
+        XCTAssertTrue(app.buttons.matching(identifier: "playSavedAudio").firstMatch.waitForExistence(timeout: 5))
+    }
+}

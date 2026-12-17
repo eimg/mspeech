@@ -4,7 +4,7 @@
 
 MSpeech turns spoken Burmese (မြန်မာ) into text on your iPhone or iPad. Dictate a phrase or take a continuous note, then edit, read, translate or share the text. Recognition works offline from the first launch, and your transcript history stays on your device.
 
-The **MSpeech 0.5.1 release candidate (build 12)** requires iOS or iPadOS 16 or later. No account or keyboard is required.
+This development version follows the **MSpeech 0.5.1 release candidate (build 12)** and requires iOS or iPadOS 16 or later. No account or keyboard is required.
 
 <p>
   <a href="AppStore/Screenshots/iPhone/02-dark.png"><img src="AppStore/Screenshots/iPhone/02-dark.png" width="30%" alt="MSpeech recorder in dark mode on iPhone"></a>
@@ -32,6 +32,8 @@ Open **Menu → View Models** to download **Nara SAR** (449.8 MB) or **Raj-0.6B*
 
 Quick dictation keeps listening past 20 seconds while you speak. Switching apps or locking the screen ends quick dictation. Your latest phrase appears first, with earlier phrases grouped by day. Once you have transcripts on seven different days, tap the calendar beside the menu and choose a dotted date to jump to its first transcript. Open a phrase’s menu to delete it. To delete all saved notes, including notes hidden by the filter, open **Menu → Clear History** and confirm.
 
+On a wide iPad with two or more notes, select a note on the left and read or manage it on the right. Each side scrolls independently. Narrow windows and accessibility text sizes use one column.
+
 Choose **••• → Edit** to correct the displayed version. Save keeps the original date and other versions. Translations follow the exact text that was translated.
 
 ## Take a continuous note
@@ -50,7 +52,7 @@ MSpeech keeps new recordings **Until I delete them** by default. Choose **Menu �
 
 Tap the waveform in history or in **Details** to hear the original voice. Drag the slider to seek, pause or change speed. In a long note, tap a paragraph or a search result to listen from that paragraph. The current paragraph is highlighted. Changing the number of paragraphs disables these links. The editor also lets you listen while correcting text.
 
-**••• → Delete Recording** removes audio while keeping text. **Menu → Original Recordings → Delete All Recordings** does this for every saved note. Deleting a note or clearing history deletes the associated audio. Tap the model name on any saved note in history or in a long note’s **Details** to select a saved transcript or run a downloaded speech model. A new transcription needs the recording. Saved versions remain available after audio deletion. Copy and Share still use only the displayed text.
+**••• → Delete Recording** removes audio while keeping text. **Menu → Original Recordings → Delete All Recordings** does this for every saved note. Deleting a note or clearing history deletes the associated audio. Tap the model name on any saved note in history or in a long note’s **Details** to select a saved transcript or run a downloaded speech model. A new transcription needs the recording. Saved versions remain available after audio deletion. Copy and Share use only the displayed text. Choose **••• → Share Original Recording** to share the microphone audio, including any background sounds.
 
 ## Read Aloud
 
@@ -60,9 +62,17 @@ Quick and long notes use the original recording when available. If the recording
 
 Htet Myat is included. Tap the voice name or **Menu → Manage Voices** to preview voices and select one. Shoon, Thazin and Ko Banyar are about 58 MB each. Updated MBoard and MSpeech automatically reuse installed voices and keep separate selections. Removing a shared voice affects both apps.
 
+## Save and share a reading
+
+Tap **Save Audio** in Read Aloud before, during or after playback. A checkmark confirms that MSpeech saved the entire text, selected voice and speed. The reader prepares the first sentence silently and waits for Play. Open **Manage Voices → စာကို နားထောင်နည်း** for the Burmese guide.
+
+Choose **••• → Save Audio** on a note or **Save English Audio** under an English translation. In a long note’s **Details**, use the Audio menu for the displayed transcript or English translation. Choose an installed voice and speed. Long notes are read in sections.
+
+Open **Menu → Saved Audio**. Keep MSpeech open while the reading moves from **Waiting** to **Preparing** to **Ready**. Tap Play or Share Audio to prioritize a reading. Share Audio sends the M4A at the saved speed. Share Text sends only the text. Saved Audio stays private to MSpeech and survives note edits, recording expiry and Clear History. Delete individual items or clear the library from Saved Audio.
+
 ## Translate a saved note
 
-Tap the translation icon beside the model name on a quick note or in **Details** on a long note. If the shared English model is missing, confirm the 424 MB download. On short notes, English appears beneath the Burmese text by default, with its own Copy button. Tap **×** in the translation header to hide just the translation. MSpeech translates the selected version on your device, even for older notes without audio. In history, **Copy** and **Share** use the selected Burmese transcript. In the long-note reader, they use the displayed language.
+Tap the translation icon beside the model name on a quick note or in **Details** on a long note. If the shared English model is missing, confirm the 266 MB GitHub download. The installed model uses 424 MB. Existing installations are reused. On short notes, English appears beneath the Burmese text by default, with its own Copy button. Tap **×** in the translation header to hide just the translation. MSpeech translates the selected version on your device, even for older notes without audio. In history, **Copy** and **Share** use the selected Burmese transcript. In the long-note reader, they use the displayed language.
 
 History previews skip blank lines and show up to seven lines for long notes or five for short notes and translations. The original text keeps its formatting. For a short note that overflows, tap **Expand** to read both in one sheet. For any continuous note or a quick dictation longer than 20 seconds, tap **Details** to open the reader. You can also translate directly in the sheet. Copy and Share always use the full text.
 

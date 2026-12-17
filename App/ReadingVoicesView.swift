@@ -34,6 +34,9 @@ struct ReadingVoicesView: View {
                 Text(message).foregroundStyle(.secondary)
             }
             Section {
+                NavigationLink("စာကို နားထောင်နည်း") {
+                    ReadAloudGuide().onAppear { sample.stop() }
+                }.accessibilityIdentifier("readAloudGuide")
                 Link("Voice downloads · GitHub ↗", destination: Self.release)
                 NavigationLink("Credits and Licenses") { CreditsView() }
             } footer: {
@@ -190,5 +193,25 @@ struct ReadingVoicesView: View {
     }
     nonisolated func audioPlayerDidFinishPlaying(_ player: AVAudioPlayer, successfully flag: Bool) {
         Task { @MainActor in if self.player === player { stop() } }
+    }
+}
+
+private struct ReadAloudGuide: View {
+    var body: some View {
+        List {
+            Section("စာကို နားထောင်ရန်") {
+                Text("မိုက်ခရိုဖုန်းပုံ၏ အပေါ် သို့မဟုတ် ဘယ်ဘက်ရှိ စပီကာပုံကို နှိပ်ပါ။ မြန်မာစာ သို့မဟုတ် အင်္ဂလိပ်စာကို ရိုက်ထည့်ပါ သို့မဟုတ် ကူးထည့်ပါ။ ပြီးလျှင် “အသံထွက်ဖတ်ပါ” ကို နှိပ်ပါ။ စာလုံးရေ ၂၀၀၀ သို့မဟုတ် 32 KiB ထက် ကျော်လျှင် အပိုင်းခွဲပြီး ကူးထည့်ပါ။")
+            }
+            Section("အသံနှင့် ဖတ်နှုန်း") {
+                Text("Manage Voices တွင် ▶ ကို နှိပ်ပြီး အသံနမူနာ နားထောင်ပါ။ Htet Myat အသံ ပါပြီးသားဖြစ်ပါသည်။ ဖတ်မည့်အသံ၏ အမည်ကို နှိပ်၍ ရွေးပါ။ ဖြည်းဖြည်းဖတ်ရန် 0.8×၊ ပုံမှန်ဖတ်ရန် 1×၊ မြန်မြန်ဖတ်ရန် 1.2× ကို ရွေးပါ။")
+            }
+            Section("အသံ သိမ်းရန်") {
+                Text("Save Audio ကို နှိပ်လျှင် စာ၊ ရွေးထားသောအသံနှင့် ဖတ်နှုန်းကို သိမ်းပါသည်။ မှတ်စု၏ ••• မှလည်း သိမ်းနိုင်ပါသည်။ မူရင်းအသံကို မျှဝေလိုလျှင် Share Original Recording ကို ရွေးပါ။")
+                Text("MSpeech ကို ဖွင့်ထားစဉ် အသံဖိုင် ပြင်ဆင်ပေးပါသည်။ Menu → Saved Audio တွင် Ready ဖြစ်လျှင် နားထောင်နိုင်ပြီး Share Audio မှ အသံဖိုင် မျှဝေနိုင်ပါသည်။ မှတ်စုကို ဖျက်လျှင် သိမ်းထားသော ဖတ်သံ မပျက်ပါ။")
+            }
+        }
+        .lineSpacing(6)
+        .navigationTitle("စာကို နားထောင်နည်း")
+        .navigationBarTitleDisplayMode(.inline)
     }
 }
