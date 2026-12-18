@@ -363,6 +363,8 @@ final class DictationTests: XCTestCase {
         let result = app.staticTexts["translationResult"]
         toggle.tap()
         XCTAssertEqual(result.label, "こんにちは")
+        XCTAssertTrue(app.buttons["readTranslation"].exists)
+        XCTAssertFalse(app.buttons["saveEnglishAudio"].exists)
         app.buttons["translationLanguage"].tap()
         app.buttons["English"].tap()
         XCTAssertEqual(result.label, "Hello")

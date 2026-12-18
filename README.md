@@ -62,9 +62,13 @@ Tap the waveform in history or in **Details** to hear the original voice. Drag t
 
 ## Read Aloud
 
+English translations play with an installed Apple English voice when available, preferring US English. Nara handles fallback and English audio exports.
+
 Tap the speaker button **အသံထွက်ဖတ်ရန်** to type or paste Burmese, English or both. It sits above the microphone on the empty screen and to its left in history. Tap **အသံထွက်ဖတ်ပါ** to listen offline. Pause, resume, stop or choose 0.8×, 1× or 1.2×. Clear offers Undo. Tap Back or swipe back to return to your notes. Playback stops and your draft stays in memory, outside history.
 
-Quick and long notes use the original recording when available. If the recording is missing or playback fails, tap the speaker to hear the selected text. English translations have their own speaker. Saved notes are read in sections automatically. The type-or-paste editor accepts up to 2,000 written units and 32 KiB. Playback needs no microphone permission or translation download.
+Quick and long notes use the original recording when available. If the recording is missing or playback fails, tap the speaker to hear the selected text. Translations have their own speaker when a matching voice is installed. The type-or-paste editor accepts up to 2,000 written units and 32 KiB. Playback needs no microphone permission or translation download.
+
+Tap the voice name for **Automatic** or **System Voices**. Thai, Chinese, Japanese, Korean and other languages can use installed Apple voices. Choose a language manually for ambiguous text. One voice reads the entire passage. Manage Apple voices in Settings → Accessibility. System voices are playback-only. Save Audio uses the installed Nara voices.
 
 Htet Myat is included. Tap the voice name or **Menu → Manage Voices** to preview voices and select one. Shoon, Thazin and Ko Banyar are about 58 MB each. Updated MBoard and MSpeech automatically reuse installed voices and keep separate selections. Removing a shared voice affects both apps.
 

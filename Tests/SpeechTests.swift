@@ -58,6 +58,9 @@ final class SpeechTests: XCTestCase {
     }
 
     func testReaderCountsWrittenUnitsAndRejectsOversizedBytes() {
+        XCTAssertEqual(SystemReading.detected("สวัสดี"), "th")
+        XCTAssertEqual(SystemReading.detected("日本語です"), "ja")
+        XCTAssertNil(SystemReading.detected("မြန်မာ Hello"))
         XCTAssertEqual(TranslationDraft.writtenCount("ကျောင်း"), 1)
         XCTAssertEqual(TranslationDraft.writtenCount(String(repeating: "က", count: 2000)), 2000)
         XCTAssertNil(TranslationDraft.writtenCount(String(repeating: "ကျောင်း", count: 2000)))
@@ -885,6 +888,8 @@ extension SpeechTests {
     }
 
     func testLongReadingAndTranslationSectionsKeepBurmeseStacks() throws {
+        let spaced = "က\n" + String(repeating: " \t\r\n", count: 1100) + "က္က ခ"
+        XCTAssertEqual(NoteText.excerpt(spaced, length: 4), String("က\nက္က ခ".prefix(4)))
         let line = String(repeating: "ကြည့်", count: 3500)
         for limit in [100, 1500] {
             let parts = try TranslationDraft.sections(line + "\n\n" + line, limit: limit)

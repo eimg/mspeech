@@ -40,7 +40,7 @@ struct ReadingVoicesView: View {
                 Link("Voice downloads · GitHub ↗", destination: Self.release)
                 NavigationLink("Credits and Licenses") { CreditsView() }
             } footer: {
-                Text("Previews and reading work offline. Optional voices download from GitHub.")
+                Text("Optional voices download from GitHub. For other languages, tap the voice name in Read Aloud → System Voices. Install voices in Settings → Accessibility. System voices are for playback only.")
             }
         }
         .navigationTitle(Self.title).navigationBarTitleDisplayMode(.inline)

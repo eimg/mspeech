@@ -402,8 +402,8 @@ struct TranslationResult: View {
                     .font(.footnote).monospacedDigit().foregroundStyle(.secondary)
             }
             if let result, closeInline != nil {
-                if request.target == .english {
-                    NoteSpeaker(source: .translation(request.id, request.cacheKey), text: result)
+                if request.target == .english || SystemReading.voice(request.target.rawValue) != nil {
+                    NoteSpeaker(source: .translation(request.id, request.cacheKey), text: result, target: request.target.rawValue)
                 }
                 TranscriptActionButton(symbol: copied ? "checkmark" : "doc.on.doc",
                                        label: copied ? "Copied" : "Copy \(request.target.name) translation", highlighted: copied) {
@@ -431,8 +431,8 @@ struct TranslationResult: View {
             if closeInline != nil {
                 NoteText(text: result, preview: preview).font(.body)
                     .accessibilityIdentifier(preview ? "translationResult" : "fullTranslation")
+                NotePlayback(source: .translation(request.id, request.cacheKey))
                 if request.target == .english {
-                    NotePlayback(source: .translation(request.id, request.cacheKey))
                     Button {
                         audioExport = ReadingExport(text: result)
                     } label: {

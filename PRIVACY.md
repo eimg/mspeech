@@ -60,7 +60,7 @@ With an optional speech model installed, a temporary copy of the latest short si
 
 ## Read Aloud
 
-MSpeech reads typed or pasted text, saved notes and English translations on your device. It reads clipboard text when you paste. Reader drafts, Undo and silent previews stay in memory. Saving a reading is optional. Playback does not use the microphone.
+MSpeech reads typed or pasted text, saved notes and supported translations on your device. It reads clipboard text when you paste. Language detection runs locally. For system voices, tapping Play or a translation speaker passes the passage to Apple’s speech synthesizer. MSpeech does not save or export system voice audio. Reader drafts, Undo and silent previews stay in memory. Saving a Nara reading is optional. Playback does not use the microphone.
 
 Htet Myat and four voice previews are included. When you download another voice, GitHub and its delivery service receive the requested file name, your IP address and ordinary download information. MSpeech and MBoard share verified voice files on this device. Removing a shared voice affects both apps. Each app keeps its own voice selection, notes and drafts.
 

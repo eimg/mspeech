@@ -39,6 +39,8 @@ Original audio is kept until deleted unless the user chooses Off or timed retent
 
 ## Read Aloud
 
+Run `SpeechTests/SpeechTests/testReaderCountsWrittenUnitsAndRejectsOversizedBytes` for script routing and reader limits. On a simulator with Japanese speech installed, `BurmeseSpeechUITests/DictationTests/testPinnedLanguageAppliesToNewTranslationsAfterRelaunch` verifies the saved result offers playback without English export. Check language overrides, speed changes, Stop and missing voices in Read Aloud.
+
 Use the [MBoard voice preparation steps](https://github.com/eimg/mboard/blob/main/CONTRIBUTING.md#prepare-read-aloud) in the adjacent `../mboard` checkout. If that checkout already builds, the generated Htet Myat pack is ready. For a different location, point `MBOARD_VOICE_PACK` at the prepared `android/app/src/main/assets/nara/pack` directory. Run `./Scripts/prepare-assets.sh` in MSpeech. It checks and copies the pinned files into the ignored `Resources/nara/pack` directory. Xcode verifies them before bundling. The installed app is self-contained.
 
 Keep the voice catalog, samples and local WebKit scripts aligned with MBoard. Both apps verify optional archives against the bundled catalog and publish the five data files under `Library/Application Support/voices-v1` in the dedicated dictation App Group. Each app manages its own downloads and voice preference. The updated MBoard app migrates complete installations at launch. The keyboard can read the original location until migration succeeds. MSpeech has no access to MBoard’s preferences group.
