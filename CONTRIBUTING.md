@@ -2,9 +2,18 @@
 
 ## Build and test
 
-Run the MSpeech UI tests with and without MBoard installed. Confirm that App Information contains support, privacy and credits, with no keyboard setup guides. Check that the built app registers no keyboard shortcuts and embeds no Live Activity extension.
+Choose checks by risk. Follow [the test guidelines](AGENTS.md#keeping-tests-focused) when adding or retiring coverage.
 
-Run the `DictationTests/testRecorder…` cases to check the four-second notification, microphone permissions at larger text sizes, retrying an unsaved note and confirming the discard of a damaged recording.
+- **Routine** — Run the affected speech tests. For a recorder smoke check, use the command below after preparing the fixtures. Set `device` to a disposable iPhone simulator UDID.
+- **Feature changes** — Add the relevant UI flow, such as microphone permission at large text, retrying an unsaved note or confirming discard. Use the integration steps below when changing models, sharing or playback.
+- **Release** — Run both targets, then verify standalone launch without MBoard and shared resources with MBoard installed. Check support, privacy and credits, the absence of keyboard guides and shortcuts, and that the app embeds no Live Activity extension. Run downloads, device checks and store captures separately.
+
+```sh
+xcodebuild test -scheme BurmeseSpeech -destination "id=$device" -parallel-testing-enabled NO \
+  -only-testing:SpeechTests/SpeechTests/testPhraseEndsOnPauseAndSavesOnlyTextAcrossLaunches \
+  -only-testing:SpeechTests/SpeechTests/testJournalReplaySkipsCommittedAudioAndRemovesTemporaryFiles \
+  -only-testing:BurmeseSpeechUITests/DictationTests/testContinuousRecorderAndUnifiedHistory
+```
 
 The 0.6.0 candidate uses build 13. Keep the build number fixed during local development. Update the app and UI test target together in Debug and Release when preparing a new build.
 
@@ -12,7 +21,7 @@ Building SentencePiece and the Raj runtime requires CMake and Ninja. The asset s
 
 On a fresh checkout, [prepare the Read Aloud assets](#read-aloud), then run `./Scripts/prepare-assets.sh` on a Mac to restore the pinned model and runtime. Open **BurmeseSpeech.xcodeproj**, select the **BurmeseSpeech** scheme and run on an iPhone or simulator. For a physical device, select your development team under **Signing & Capabilities**. The app uses the bundle ID `com.eimg.burmesespeech`.
 
-For the test target, run `./Scripts/prepare-assets.sh --tests` to fetch the upstream test clip. Choose **Product → Test** on an iPhone simulator running iOS 17 or later. Calendar UI tests seed local history in Debug. For a Release simulator test run, pass `-configuration Release ENABLE_TESTABILITY=YES` to `xcodebuild test` so the test bundle can import the app. The test bundle contains the upstream sample clip for verifying pause detection, inference, and text persistence. On a phone, test a normal pause, manual stop, microphone permission and dictation in airplane mode.
+For the test target, run `./Scripts/prepare-assets.sh --tests` to fetch the upstream test clip. Choose **Product → Test** on an iPhone simulator running iOS 17 or later. Recorder UI tests seed local history in Debug. For a Release simulator test run, pass `-configuration Release ENABLE_TESTABILITY=YES` to `xcodebuild test` so the test bundle can import the app. The test bundle contains the upstream sample clip for verifying pause detection, inference, and text persistence. On a phone, test a normal pause, manual stop, microphone permission and dictation in airplane mode.
 
 To run the Nara SAR and Raj download and recognition tests, set `TEST_RUNNER_MSPEECH_TEST_MODEL_DOWNLOAD=1` for the simulator test run. Together the two model packs download about 1.3 GB.
 
@@ -25,7 +34,7 @@ The audio callback sends completed sections to a bounded stream. A separate writ
 Original audio is kept until deleted unless the user chooses Off or timed retention. When enabled, an independent bounded stream writes mono AAC to the private, backup-excluded `Recordings` directory. Preserve the active microphone timeline before silence trimming. Map each recognition section back to it using elapsed frames minus overlapping context. A crash can recover text without the original recording.
 
 - Run `SpeechTests` for boundary samples, long silence, pause and resume, interruption, replay, damaged checkpoints and cleanup. A relaunch after history was written must never duplicate the note.
-- Run `testContinuousRecorderAndUnifiedHistory` and `testFocusedRecorderScrollBackAndReturnToLive` for the recorder, **Continuous Notes Only** filter and live scroll position. Run `testLongNoteEditingAndPlayback` and `testLongNoteLanguageSwitchAndSearch` for the reader.
+- Run `testContinuousRecorderAndUnifiedHistory` for the recorder and **Continuous Notes Only** filter. Run `testLongNoteEditingAndPlayback` and `testLongNoteLanguageSwitchAndSearch` for the reader.
 - On a phone, test screen lock and app switching, incoming calls, changes of input device and recovery after an unexpected exit. Verify that stopping saves one note, paused speech is excluded, processed queue files are removed, original audio plays by default and is absent for new notes after choosing Off and quick dictation still ends in the background.
 
 ## Read Aloud
@@ -48,7 +57,7 @@ For a local comparison use Python 3.12 with torch 2.9.1, transformers 4.57.6, sa
 - From [SMaLL-100 ONNX](https://huggingface.co/casawolice/small100-onnx/tree/5c2c73ac70bee9c58f5a7ac5e84a36bee25db8ee) put `vocab.json`, `sentencepiece.bpe.model`, `onnx/encoder_model.onnx` and `onnx/decoder_model_merged.onnx` together in `$SMALL` without subdirectories. Run `python Scripts/evaluate-translation.py small100 "$SMALL"`. This is an evaluation candidate only.
 - Set `TEST_RUNNER_MSPEECH_TEST_TRANSLATION_DIRECTORY="$PRO"` when running `SpeechTests/SpeechTests/testEnglishReferenceTranslations` on a simulator. It verifies pending files, reopens the model offline and compares the native output with every line of the reference results. On a simulator with the English pack already installed, set `TEST_RUNNER_MSPEECH_TEST_ENGLISH_INSTALLED=1` to verify that the **Translate** button expands and collapses the result inline for the selected note. The regular UI suite also covers an older saved alternative without a pack.
 
-Run `testPausedDownloadRestoresWithoutStartingAndRechecksPendingFile` for paused download recovery and validation. To test a real background transfer, serve `tokenizer.model` and `model.q10` from the GitHub pack from a local HTTP server and set `TEST_RUNNER_MSPEECH_TEST_ENGLISH_MIRROR` to its base URL for `testPauseAndResumeEnglishBackgroundTransfer`. Throttle the transfer so the test can pause it after 5 MB. It uses a temporary directory and leaves the shared pack intact. With Raj absent, `testCancelRajDownloadRestoresDownloadButton` checks progress, pause across relaunch, resume and cancel.
+Run `testPausedDownloadRestoresWithoutStartingAndRechecksPendingFile` for paused download recovery and validation. To test a real background transfer, serve `tokenizer.model` and `model.q10` from the GitHub pack from a local HTTP server and set `TEST_RUNNER_MSPEECH_TEST_ENGLISH_MIRROR` to its base URL for `testPauseAndResumeEnglishBackgroundTransfer`. Throttle the transfer so the test can pause it after 5 MB. It uses a temporary directory and leaves the shared pack intact. With Raj absent and `TEST_RUNNER_MSPEECH_TEST_MODEL_DOWNLOAD=1`, `testCancelRajDownloadRestoresDownloadButton` checks progress, pause across relaunch, resume and cancel.
 
 Use `TEST_RUNNER_MSPEECH_TEST_BF16` with the local mirror test to point at an original 424 MB installation. The test logs the original and reconstructed translations for the ten evaluation phrases and the example recording. Compare the meaning of any differences before changing packs.
 

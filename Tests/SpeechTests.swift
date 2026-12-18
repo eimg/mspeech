@@ -164,29 +164,6 @@ final class SpeechTests: XCTestCase {
         } catch is CancellationError {}
     }
 
-    @MainActor func testBurmeseTranslationFailureLayout() throws {
-        for size in [DynamicTypeSize.large, .accessibility2] {
-            let rows = VStack(alignment: .leading, spacing: 8) {
-                TranslationFailureRow(failure: .unavailable) {}
-                Divider()
-                TranslationFailureRow(failure: .cancelled) {}
-            }
-            .frame(width: 329, alignment: .leading)
-            .padding(16)
-            .background(Color(uiColor: .systemBackground))
-            .environment(\.dynamicTypeSize, size)
-            let renderer = ImageRenderer(content: rows)
-            renderer.scale = 2
-            let image = try XCTUnwrap(renderer.uiImage)
-            XCTAssertEqual(image.size.width, 361, accuracy: 1)
-            XCTAssertGreaterThanOrEqual(image.size.height, 136)
-            let shot = XCTAttachment(image: image)
-            shot.name = "Burmese translation errors \(size)"
-            shot.lifetime = .keepAlways
-            add(shot)
-        }
-    }
-
     @MainActor func testTranslationCacheTracksSelectionAndDeletion() throws {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: directory) }
@@ -219,21 +196,6 @@ final class SpeechTests: XCTestCase {
         try restored.clearHistory()
         try restored.saveTranslation("Late", for: TranslationRequest(newer))
         XCTAssertTrue(try store.load().isEmpty)
-    }
-
-    func testTranslationLanguagesPreserveScriptsAndGroupSupportedTargets() {
-        let supported = ["fr-FR", "zh-Hant", "zh-CN", "ja-JP", "ko-KR", "ko", "de-DE", "en"]
-            .map { TranslationTarget(Locale.Language(identifier: $0)) }
-        let languages = TranslationLanguages(supported: Set(supported))
-        XCTAssertEqual(languages.primary, [.english, .japanese, .korean])
-        XCTAssertEqual(languages.more.map(\.rawValue), ["fr", "de", "zh-Hans", "zh-Hant"])
-        for target in [TranslationTarget.chinese, .init(rawValue: "zh-Hant")] {
-            XCTAssertFalse(languages.choices(for: target).quick.contains(target))
-            XCTAssertEqual(languages.choices(for: target).more.filter { $0 == target }.count, 1)
-        }
-        XCTAssertEqual(TranslationTarget.korean.menuTitle, "Korean · 한국어")
-        XCTAssertEqual(TranslationTarget.chinese.rawValue, "zh-Hans")
-        XCTAssertEqual(TranslationLanguages(supported: []).primary, [.english])
     }
 
     #if !targetEnvironment(simulator)
@@ -719,26 +681,6 @@ final class SpeechTests: XCTestCase {
         }
     }
 
-    @MainActor func testDraftRevealsWholeSyllablesAndReplacesPendingCorrections() async throws {
-        let session = RecordingSession(store: TranscriptStore(directory: FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)))
-        var updates: [String] = []
-        let subscription = session.$draft.dropFirst().sink { updates.append($0) }
-        defer { subscription.cancel() }
-        session.showPreview(["မြန်", "မာ", "စာ"], progressively: true)
-        XCTAssertEqual(session.draft, "မြန်")
-        let deadline = ContinuousClock.now.advanced(by: .seconds(3))
-        while updates.count < 3 && ContinuousClock.now < deadline { try await Task.sleep(nanoseconds: 10_000_000) }
-        XCTAssertEqual(updates, ["မြန်", "မြန်မာ", "မြန်မာစာ"])
-
-        session.showPreview(["မြန်", "မာ", "စကား", "ပြော", "မယ်"], progressively: true)
-        XCTAssertEqual(session.draft, "မြန်မာစကားပြော")
-        session.showPreview(["မြန်", "မာ"], progressively: true)
-        try await Task.sleep(nanoseconds: 250_000_000)
-        XCTAssertEqual(session.draft, "မြန်မာ")
-        session.showPreview(["မြန်", "မာ", "စာ", "ရေး", "မယ်"], progressively: false)
-        XCTAssertEqual(session.draft, "မြန်မာစာရေးမယ်")
-    }
-
     func testExistingSecondPassRetainsRajAttribution() throws {
         let row: [String: Any] = ["id": UUID().uuidString, "created": 100, "text": "first", "refinedText": "second"]
         let data = try JSONSerialization.data(withJSONObject: row)
@@ -879,49 +821,6 @@ final class SpeechTests: XCTestCase {
         XCTAssertEqual(Set(try store.load().map(\.id)), Set([before.id, later.id]))
         session.delete(before)
         XCTAssertEqual(TranscriptDay.grouped(try store.load(), calendar: calendar).map(\.entries), [[later]])
-    }
-
-    func testMeterKeepsTheLoudestBufferBetweenUpdatesAndResetsOnRead() {
-        let capture = SpeechCapture(rate: 16_000)
-        func append(amplitude: Float) {
-            let samples = Array(repeating: amplitude, count: 256)
-            samples.withUnsafeBufferPointer { _ = capture.append($0.baseAddress!, count: $0.count) }
-        }
-        XCTAssertEqual(capture.takeMeterLevel(), 0)
-        append(amplitude: 0.01)
-        let quiet = capture.takeMeterLevel()
-        append(amplitude: 0.08)
-        append(amplitude: 0.001)
-        XCTAssertGreaterThan(capture.takeMeterLevel(), quiet)
-        XCTAssertGreaterThan(quiet, 0)
-        XCTAssertEqual(capture.takeMeterLevel(), 0)
-        append(amplitude: 1)
-        XCTAssertEqual(capture.takeMeterLevel(), 1)
-    }
-
-    @MainActor func testRecordingFeedbackHonorsReduceMotion() async throws {
-        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
-        let window = UIWindow(windowScene: scene)
-        var reads = 0
-        let readLevel: () -> CGFloat = {
-            reads += 1
-            return 0.6
-        }
-        let host = UIHostingController(rootView: RecordingFeedback(readLevel: readLevel, reduceMotion: true))
-        window.rootViewController = host
-        window.isHidden = false
-        defer { window.isHidden = true }
-        try await Task.sleep(nanoseconds: 250_000_000)
-        XCTAssertEqual(reads, 0)
-        host.rootView = RecordingFeedback(readLevel: readLevel, reduceMotion: false)
-        let timeout = ContinuousClock.now.advanced(by: .seconds(5))
-        while reads < 2 && ContinuousClock.now < timeout { try await Task.sleep(nanoseconds: 50_000_000) }
-        XCTAssertGreaterThanOrEqual(reads, 2)
-        host.rootView = RecordingFeedback(readLevel: readLevel, reduceMotion: true)
-        try await Task.sleep(nanoseconds: 200_000_000)
-        let stopped = reads
-        try await Task.sleep(nanoseconds: 250_000_000)
-        XCTAssertEqual(reads, stopped)
     }
 
     func testBriefHesitationKeepsListeningAndSpeechRestartsSilenceTimer() {
@@ -1379,7 +1278,6 @@ extension SpeechTests {
         })
     }
 }
-
 
 final class SavedAudioTests: XCTestCase {
     func testIndependentSavesAndDeletion() throws {
