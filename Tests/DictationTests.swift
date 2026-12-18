@@ -6,6 +6,7 @@ final class DictationTests: XCTestCase {
     func testCaptureAppStoreScreenshots() throws {
         let appearance = ProcessInfo.processInfo.environment["MSPEECH_STORE_APPEARANCE"]
         try XCTSkipUnless(appearance == "light" || appearance == "dark", "App Store asset capture only")
+        continueAfterFailure = false
         let app = XCUIApplication()
         let date = ISO8601DateFormatter().date(from: "2026-12-08T03:10:00Z")!
         let phrases = [
@@ -15,7 +16,8 @@ final class DictationTests: XCTestCase {
             "မင်္ဂလာပါ။"
         ]
         // Keep sample text clear of the floating microphone on iPhone.
-        let visible = phrases.prefix(UIDevice.current.userInterfaceIdiom == .pad ? 4 : 3)
+        let phoneCount = appearance == "light" ? 2 : 3
+        let visible = phrases.prefix(UIDevice.current.userInterfaceIdiom == .pad ? 4 : phoneCount)
         var entries: [[String: Any]] = visible.enumerated().map { index, text in
             ["id": UUID().uuidString, "text": text,
              "created": date.addingTimeInterval(-Double(index) * 86_400).timeIntervalSinceReferenceDate]
@@ -37,7 +39,7 @@ final class DictationTests: XCTestCase {
         }
         if appearance == "light" {
             app.buttons.matching(identifier: "toggleTranslation").firstMatch.tap()
-            let translation = app.staticTexts["translationResult"].firstMatch
+            let translation = app.staticTexts[UIDevice.current.userInterfaceIdiom == .pad ? "fullTranslation" : "translationResult"].firstMatch
             XCTAssertTrue(translation.waitForExistence(timeout: 5))
             XCTAssertEqual(translation.label, "I read a new book at the library today.")
         }
@@ -59,8 +61,41 @@ final class DictationTests: XCTestCase {
             }
             XCTAssertTrue(english.isHittable)
             capture("03-speech-models")
+            app.buttons["closeModels"].tap()
+            app.buttons.matching(identifier: "စာကို ကူးယူရန်").firstMatch.tap()
+            app.buttons["openReadAloud"].tap()
+            let paste = app.buttons["readerPaste"]
+            XCTAssertTrue(paste.wait(for: \.isEnabled, toEqual: true, timeout: 10))
+            paste.tap()
+            let pasted = NSPredicate(format: "value == %@", phrases[0])
+            XCTAssertTrue(app.textViews.matching(pasted).firstMatch.waitForExistence(timeout: 10))
+            capture("04-read-aloud")
+            app.buttons["saveAudio"].tap()
+            app.buttons["appMenu"].tap()
+            app.buttons["openSavedAudio"].tap()
+            XCTAssertTrue(app.staticTexts.matching(identifier: "savedAudioReady").firstMatch.waitForExistence(timeout: 70))
+            capture("05-saved-audio")
         }
     }
+
+    #if DEBUG && targetEnvironment(simulator)
+    func testMenuSavedAudioVoiceNavigation() throws {
+        continueAfterFailure = false
+        let app = try launchCalendarHistory(days: 0)
+        let menu = app.buttons["appMenu"]
+        XCTAssertTrue(menu.waitForExistence(timeout: 8))
+        menu.tap()
+        XCTAssertTrue(app.buttons["openSavedAudio"].waitForExistence(timeout: 4))
+        captureNote(app, "Speech menu")
+        app.buttons["openSavedAudio"].tap()
+        app.buttons["savedAudioOptions"].tap()
+        app.buttons["Manage Voices"].tap()
+        XCTAssertTrue(app.buttons["select-htet-myat"].waitForExistence(timeout: 5))
+        app.buttons["closeSavedVoices"].tap()
+        XCTAssertTrue(menu.waitForExistence(timeout: 5))
+        XCTAssertTrue(menu.isHittable)
+    }
+    #endif
 
     func testMenuOpensModels() {
         let app = XCUIApplication()
@@ -77,6 +112,12 @@ final class DictationTests: XCTestCase {
         menuImage.name = "Home menu"
         menuImage.lifetime = .keepAlways
         add(menuImage)
+        XCTAssertTrue(app.buttons["closeSpeechMenu"].exists)
+        app.buttons["models"].tap()
+        let bar = app.navigationBars["Models"]
+        XCTAssertTrue(bar.waitForExistence(timeout: 5))
+        bar.buttons.firstMatch.tap()
+        XCTAssertTrue(app.buttons["closeSpeechMenu"].waitForExistence(timeout: 5))
         app.buttons["models"].tap()
         XCTAssertTrue(app.navigationBars["Models"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["Raj-0.6B"].isHittable)
@@ -489,7 +530,10 @@ final class DictationTests: XCTestCase {
         shot.lifetime = .keepAlways
         add(shot)
         app.buttons["appMenu"].tap()
-        app.buttons["appInformation"].tap()
+        let info = app.buttons["appInformation"]
+        for _ in 0..<5 where !info.exists || !info.isHittable { app.swipeUp() }
+        XCTAssertTrue(info.isHittable)
+        info.tap()
         for identifier in ["backTapGuide", "backTapTranslationGuide", "mboardGuide", "toolbarTranslationGuide"] {
             XCTAssertFalse(app.buttons[identifier].exists)
         }
@@ -907,7 +951,7 @@ final class DictationTests: XCTestCase {
         let expected = switchToOriginal ? "Original phrase" : "Saved version"
         XCTAssertEqual(transcript.label, expected)
         actions.tap()
-        app.buttons["square.and.arrow.up"].tap()
+        app.buttons["Share Text"].tap()
         // Exclude the transcript row, which can remain accessible behind the iPad popover.
         let preview = NSPredicate(format: "label CONTAINS %@ AND identifier != %@", expected, "transcript")
         XCTAssertTrue(app.descendants(matching: .any).matching(preview).firstMatch.waitForExistence(timeout: 8))
@@ -1454,6 +1498,15 @@ extension DictationTests {
         captureNote(app, "Original note")
         app.buttons["transcriptActions"].tap()
         XCTAssertTrue(app.buttons["Delete Recording…"].waitForExistence(timeout: 3))
+        captureNote(app, "Note menu")
+        XCTAssertTrue(app.buttons["Share Text"].exists)
+        XCTAssertTrue(app.buttons["Save as Audio"].exists)
+        XCTAssertTrue(app.buttons["Share Original Recording"].exists)
+        XCTAssertTrue(app.buttons["Delete Note…"].exists)
+        let order = ["Edit", "Share Text", "Save as Audio", "Share Original Recording", "Delete Recording…", "Delete Note…"]
+        for (first, next) in zip(order, order.dropFirst()) {
+            XCTAssertLessThan(app.buttons[first].frame.midY, app.buttons[next].frame.midY)
+        }
         XCTAssertFalse(app.buttons["Read Aloud"].exists)
         app.buttons["Delete Recording…"].tap()
         app.alerts.buttons["Delete Recording"].tap()
@@ -1480,7 +1533,7 @@ extension DictationTests {
         XCTAssertEqual(text.label, "မှတ်တမ်း 1 · 0")
         XCTAssertTrue(app.buttons["transcriptModel"].isHittable)
         app.buttons["transcriptActions"].tap()
-        app.buttons["Delete"].tap()
+        app.buttons["Delete Note…"].tap()
         app.alerts.buttons["Delete"].tap()
         XCTAssertEqual(text.label, "မှတ်တမ်း 0 · 0")
     }

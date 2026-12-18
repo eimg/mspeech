@@ -4,10 +4,11 @@ import UIKit
 struct SheetCloseItem: ToolbarContent {
     let identifier: String
     var label: LocalizedStringKey = "Close"
+    var placement: ToolbarItemPlacement = .cancellationAction
     let action: () -> Void
 
     var body: some ToolbarContent {
-        ToolbarItem(placement: .cancellationAction) {
+        ToolbarItem(placement: placement) {
             if #available(iOS 26, *) {
                 Button(role: .close, action: action)
                     .accessibilityLabel(Text(label))
@@ -20,15 +21,35 @@ struct SheetCloseItem: ToolbarContent {
     }
 }
 
-struct AppInformation: View {
+/// Reuse the same page when opened directly or pushed inside the speech menu.
+struct SpeechMenuPage<Content: View>: View {
+    let identifier: String
+    let closeMenu: (() -> Void)?
+    @ViewBuilder let content: () -> Content
     @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        if let closeMenu {
+            content().toolbar {
+                SheetCloseItem(identifier: identifier, placement: .navigationBarTrailing, action: closeMenu)
+            }
+        } else {
+            NavigationStack {
+                content().toolbar { SheetCloseItem(identifier: identifier) { dismiss() } }
+            }
+        }
+    }
+}
+
+struct AppInformation: View {
+    var closeMenu: (() -> Void)? = nil
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     private let email = "eimg@fairwayweb.com"
     private let issues = URL(string: "https://github.com/eimg/mspeech/issues")!
     @State private var copiedEmail = false
 
     var body: some View {
-        NavigationStack {
+        SpeechMenuPage(identifier: "closeInformation", closeMenu: closeMenu) {
             List {
                 Section {
                     HStack(spacing: 8) {
@@ -95,7 +116,6 @@ struct AppInformation: View {
                 }
             }.accessibilityIdentifier("informationList")
                 .navigationTitle("MSpeech").navigationBarTitleDisplayMode(.inline)
-                .toolbar { SheetCloseItem(identifier: "closeInformation") { dismiss() } }
         }
     }
 
@@ -107,10 +127,10 @@ struct AppInformation: View {
 
 struct ModelsView: View {
     @ObservedObject var session: RecordingSession
-    @Environment(\.dismiss) private var dismiss
+    var closeMenu: (() -> Void)? = nil
 
     var body: some View {
-        NavigationStack {
+        SpeechMenuPage(identifier: "closeModels", closeMenu: closeMenu) {
             List {
                 Section {
                     VStack(alignment: .leading, spacing: 5) {
@@ -146,7 +166,6 @@ struct ModelsView: View {
             .accessibilityIdentifier("modelsList")
             .navigationTitle("Models")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { SheetCloseItem(identifier: "closeModels") { dismiss() } }
         }
     }
 }

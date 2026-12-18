@@ -1,14 +1,8 @@
 # MSpeech App Store information
 
-## Changes since the local candidate
+**0.6.0 (13) · December 17, 2026** is the local release candidate for iPhone and iPad. It supersedes 0.5.1 (12). No build has been uploaded, submitted for review or released for 0.6.0.
 
-The development build adds **Saved Audio** for offline M4A export, explicit original recording sharing and a two-pane history on wide iPads. Saved readings contain text, voice, speed, date and generated audio in private, backup-excluded storage. Removing notes leaves saved readings intact. New English downloads come from GitHub and use 266 MB in transit and 424 MB installed. Check the new controls, screenshots, privacy disclosures and release metadata before preparing a new candidate.
-
-## Archived candidate
-
-**0.5.1 (12) · December 17, 2026** is the local release candidate. It replaces the 0.5.0 (11) package. The earlier Apple validation applies only to build 11. No upload, submission or release has been made for build 12.
-
-**Release MBoard 0.5.1 first.** On December 16, App Store Connect showed MBoard 0.4.2 (28) available. The replacement actions are in [MBoard 0.5.1](https://github.com/eimg/mboard/blob/main/CHANGELOG.md). Existing shortcut users need to replace their MSpeech actions in Shortcuts using MBoard → Help & Info. Check Back Tap after migration.
+On December 17, App Store Connect listed MSpeech 0.5.0 (11) and MBoard 0.5.0 (30) as available. The archived MBoard build 30 includes both **Dictate with MBoard** and **Translate with MBoard**. Users migrating from older MSpeech actions can follow MBoard → Help & Info and then check Back Tap.
 
 | Field | Value |
 | --- | --- |
@@ -16,8 +10,8 @@ The development build adds **Saved Audio** for offline M4A export, explicit orig
 | Home Screen name | MSpeech |
 | App Store Connect | [MSpeech in App Store Connect](https://appstoreconnect.apple.com/apps/6842864203/distribution/ios/version/inflight) |
 | Apple ID / SKU | 6842864203 / com.eimg.burmesespeech |
-| Release candidate | 0.5.1 (12), iPhone and iPad app only |
-| Available on the App Store | 0.4.1 (10), verified December 16 |
+| Release candidate | 0.6.0 (13), iPhone and iPad app only |
+| Last verified store version | 0.5.0 (11) on December 17 |
 | Subtitle | Offline Burmese dictation |
 | Category | Utilities |
 | Price | Free |
@@ -30,30 +24,33 @@ The development build adds **Saved Audio** for offline M4A export, explicit orig
 
 The public [mspeech repository](https://github.com/eimg/mspeech) hosts the app source, support documents, privacy policy, credits and issue tracker. The app bundles the privacy policy from this repository. When the policy changes, update the document here and rebuild the app.
 
-## Description for 0.5.1
+## Description for 0.6.0
 
 Turn spoken Burmese into text on your iPhone or iPad. Recognition works offline from the first launch. Tap the microphone for a quick note and pause to finish. For a longer conversation, tap ∞ to keep listening through pauses, screen lock and app switches. Pause and resume when you need to, then tap Stop to save the note in history.
 
-Browse notes by date, search within a long note and edit a paragraph or the whole transcript. Copy or share the version you choose. Tap the waveform to replay your recording. With an optional speech model installed, you can compare another transcription of a saved recording.
+Browse notes by date, search within a long note and edit a paragraph or the whole transcript. On a wide iPad, select a note on the left and work with it on the right. Copy or share the version you choose. Tap the waveform to replay your recording. With an optional speech model installed, you can compare another transcription of a saved recording.
 
-For notes without recordings, use Read Aloud. English translations also have a speaker button. You can also type or paste Burmese and English into Read Aloud. One voice is included and three more are available to download.
+Read Burmese and English aloud offline. Type or paste text, choose a voice and adjust the speed. One voice is included and three more are available to download.
 
-Download the optional 424 MB English model to translate saved notes offline. On iOS 18 or later, choose another supported language to translate from the English result. Apple Translation may need an additional download. Review important details such as names, dates and numbers.
+Save a reading from Read Aloud, a transcript or an English translation. Keep MSpeech open while it prepares an M4A file. Open Saved Audio to listen again or share the file. You can also share the original microphone recording from the note menu.
+
+Translate saved notes offline with an optional 266 MB download. The installed English model uses 424 MB. On iOS 18 or later, choose another supported language to translate from the English result. Apple Translation may need an additional download. Review important details such as names, dates and numbers.
 
 MSpeech works without an account or keyboard. If you also use MBoard, the two apps can reuse downloaded voices and the English model. Each app keeps its own notes.
 
-## What’s New in 0.5.1
+## What’s New in 0.6.0
 
-- Tap ∞ for continuous notes. Pause, resume and scroll back while you record. Quick dictation can also continue beyond 20 seconds.
-- Stop to save a continuous note in history. Tap a paragraph to hear the recording from there. Use Details to search, edit or translate. The translate icon with a back arrow returns to the original.
-- Original recordings stay on your device until you delete them. Choose Off or a shorter retention period in Menu → Original Recordings.
-- Read Burmese and English aloud offline with adjustable playback speed.
-- Correct a saved transcript without changing its date or other versions.
-- Dictate with MBoard and Translate with MBoard have moved to MBoard. Update MBoard and open Help & Info to replace the old actions in your shortcuts.
+- Save readings of Burmese notes, English translations or pasted text. Play them again or share M4A files from Saved Audio.
+- Replay your original recording, jump to a paragraph or share the recording from the note menu. Recordings stay on your device until deleted. Choose a shorter retention period or turn off saving in Menu → Original Recordings.
+- Browse history and read the selected note side by side on a wide iPad.
+- Tap Stop to save a continuous note in history. Open Details to search, edit or translate it. Tap the translate icon with the back arrow to return to the original.
+- The optional English translation download is now 266 MB. Existing installations keep working.
 
-## App Review notes for 0.5.1
+## App Review notes for 0.6.0
 
-Tap the microphone, allow access and say “မင်္ဂလာပါ” (mingalaba, “hello”). Pause for about two seconds. The note appears in history. Tap the waveform to listen or the translation icon to download the optional English model.
+Tap the speaker button on the main screen. Enter “မင်္ဂလာပါ။ Hello.” and tap Save Audio (the down arrow beside Play). Open Menu → Saved Audio and keep the app in the foreground. When the reading shows Ready, play it or open its menu and choose Share Audio. This works without microphone access. Saved readings are independent of note history. To delete them, use Clear Saved Audio in the library menu.
+
+Tap the microphone, allow access and say “မင်္ဂလာပါ” (mingalaba, “hello”). Pause for about two seconds. The note appears in history. Tap the waveform to listen or the translation icon to download the optional English model. In the note menu, Share sends text and Share Original Recording sends the microphone audio. On a wide iPad, save two notes to see the two-pane history.
 
 To test background audio, tap ∞, speak, lock the screen or switch apps, then continue speaking. Return to MSpeech and tap the red Stop button. The saved note appears at the top of history. Tap Details to open it. Background microphone access supports this user-started continuous recording. Quick dictation ends on backgrounding. Read Aloud stops when the app goes into the background.
 
@@ -61,37 +58,48 @@ No account, keyboard or shortcut setup is required. The app has no Live Activity
 
 ## Screenshots
 
-The 0.5.0 screenshots show a sample Burmese note with its English translation, dark-mode history and the shared English model in View Models. The simulator uses a saved translation fixture. Freococo is the included recognizer. Read Aloud includes Htet Myat.
+The screenshots show a fictional Burmese note with its saved English translation, dark-mode history, the optional models, Read Aloud and Saved Audio. Wide iPad history uses two panes. The included recognizer is Freococo and the included reading voice is Htet Myat.
 
 | App Store Connect display | Files | Size |
 | --- | --- | --- |
 | iPhone with Dynamic Island | [iPhone screenshots](AppStore/Screenshots/iPhone/) | 1320 × 2868 |
 | 13-inch iPad | [iPad screenshots](AppStore/Screenshots/iPad/) | 2064 × 2752 |
 
-To capture the images, set `TEST_RUNNER_MSPEECH_STORE_APPEARANCE=light` or `dark` and run `BurmeseSpeechUITests/DictationTests/testCaptureAppStoreScreenshots` on an iPhone Pro Max and a 13-inch iPad simulator. Set the simulator appearance to match and override the status bar to 9:41 with a full battery before capture. Export the named PNG attachments with `xcresulttool export attachments`. Screenshot fixtures exist only in Debug simulator builds.
+For a clean Saved Audio library, use fresh simulators. To capture the images, set `TEST_RUNNER_MSPEECH_STORE_APPEARANCE=light` or `dark` and run `BurmeseSpeechUITests/DictationTests/testCaptureAppStoreScreenshots` on an iPhone Pro Max and a 13-inch iPad simulator. Set the simulator appearance to match and override the status bar to 9:41 with a full battery before capture. Export the named PNG attachments with `xcresulttool export attachments`. Screenshot fixtures exist only in Debug simulator builds.
 
 ## App privacy
 
-Speech recognition, reading and translation run on the device. MSpeech temporarily stores pending audio and text in protected app storage excluded from backups. It deletes processed queue files after transcription. By default, MSpeech keeps a separate original recording on the device, outside backups, until deleted. Menu → Original Recordings offers Off and automatic removal after 7 or 30 days. Saved text and translations may be backed up. Optional models come from Hugging Face and optional voices from GitHub. iOS manages Apple language downloads.
+Speech recognition, reading and translation run on the device. MSpeech temporarily stores pending audio and text in protected app storage excluded from backups. It deletes processed queue files after transcription. By default, MSpeech keeps a separate original recording on the device, outside backups, until deleted. Menu → Original Recordings offers Off and automatic removal after 7 or 30 days. Saved text and translations may be backed up. Saving a reading keeps a separate copy of the full text, voice name, speed, date and generated file in protected private storage outside backups. Delete these copies in Saved Audio. Sharing a file uses the system share sheet. Optional recognition models come from Hugging Face. New English downloads and optional voices come from GitHub. iOS manages Apple language downloads.
 
-Recheck the previous **Data Not Collected** answer against the [privacy policy](PRIVACY.md) and the distribution build. The app declares no non-exempt encryption.
+The bundled privacy manifest declares no tracking or collected data. Confirm the **Data Not Collected** answer in App Store Connect against the [privacy policy](PRIVACY.md) before submission. The app declares no non-exempt encryption.
 
-## Local candidate · December 17, 2026
+## Local verification for 0.6.0 (13)
 
-Keep the signed archive and symbols in `releases/MSpeech-0.5.1-12.xcarchive`. Use only a local distribution export from this archive for final validation. Do not reuse the 0.5.0 IPA.
+Keep the archive and matching symbols in `releases/MSpeech-0.6.0-13.xcarchive`. Use the App Store export at `releases/MSpeech-0.6.0-13.ipa` for this candidate.
 
-The local App Store distribution export is `releases/MSpeech-0.5.1-12.ipa` (SHA-256 `fbd009e936aabcae5a536783e4dba957d2855b2f58ef693570a68a560cdf3839`). The signature, version, entitlements and matching debug symbols were checked. The simulator run passed 46 unit tests and five selected UI tests. Four optional tests were skipped.
+- Apple’s `altool --validate-app` reported no errors. The IPA is 149,216,574 bytes. Its SHA-256 is `3701e092c9d72ce6e2799796a247719322a9d2346e91b70bbb0d416c6e62b704`.
+- Both signatures passed verification. The archive, distribution binary and debug symbols share the same UUID. The export has debugging disabled, the shared App Group, background audio and no app extension or App Intents metadata. Model and voice files, license notices, privacy policy and privacy manifest matched the repository.
+- Installed the development-signed Release app from the archive over 0.5.0 (11) on a paired iPhone 15 Plus. Verified version 0.6.0 (13) and successful launch.
+- The public privacy and support documents matched the local copies. GitHub’s published sizes and SHA-256 digests for both English translation files matched the app’s expected values.
+- On the iPhone simulator, 58 unit tests passed with no failures. Four optional tests were skipped for the English reference translations, background transfer and the Nara and Raj downloads.
+- Light and dark screenshot tests passed on iPhone 18 Pro Max and 13-inch iPad Pro simulators. Verified the dimensions and opacity of all ten PNGs. The light-mode test saved a reading and waited for the audio to become ready on both devices.
 
-## Before submitting 0.5.1
+## Before submitting 0.6.0
 
 - Test the microphone, airplane mode, pauses, screen lock, app switches, call interruptions and audio route changes on a physical iPhone. Verify that paused speech is absent and that relaunch recovers completed sections without duplicating a note.
 - Check paragraph edits, translation language downloads, offline playback, headphone removal and microphone handoff. Pause a model download, relaunch, resume and cancel. Verify shared English and voice installations with the updated MBoard.
-- After device testing and maintainer approval, confirm the tested code and bundled files still match the signed candidate. Rebuild and revalidate if any changed. Verify the distribution signature and checksum, then run Apple validation before upload.
-- Confirm MBoard 0.5.1 is available. Upload the approved IPA, wait for processing and select build 12 for MSpeech 0.5.1. Use the description, release notes, reviewer instructions and six screenshots after checking them against the new controls. Confirm privacy answers and release settings before submission.
+- After device testing, verify the IPA checksum and confirm the app code and bundled files still match the signed candidate. Rebuild and revalidate if any changed.
+- Once authorized, upload the IPA, wait for processing and select build 13 for MSpeech 0.6.0. Add the description, release notes, reviewer instructions and screenshots. Confirm privacy answers and release settings before submission.
 
 ## Previous builds
 
-### 0.5.0 (11) · Superseded local candidate
+### 0.5.1 (12) · Superseded local candidate
+
+The archive and symbols are in `releases/MSpeech-0.5.1-12.xcarchive`. No upload, submission or release was made for build 12.
+
+The local App Store distribution export is `releases/MSpeech-0.5.1-12.ipa` (SHA-256 `fbd009e936aabcae5a536783e4dba957d2855b2f58ef693570a68a560cdf3839`). The signature, version, entitlements and matching debug symbols were checked. The simulator run passed 46 unit tests and five selected UI tests. Four optional tests were skipped.
+
+### 0.5.0 (11) · Previous release
 
 #### Local verification · December 16, 2026
 

@@ -133,13 +133,14 @@ struct TranslationLanguages {
 struct DefaultTranslationLanguage: View {
     @AppStorage(TranslationTarget.pinnedKey) private var pinned = ""
     @Environment(\.dismiss) private var dismiss
+    var closeMenu: (() -> Void)? = nil
     @State private var languages: TranslationLanguages?
     @Environment(\.scenePhase) private var scenePhase
     @ObservedObject private var english = ModelAssets.english
     @AppStorage(TranslationTarget.lastUsedKey) private var lastUsed = TranslationTarget.english
 
     var body: some View {
-        NavigationStack {
+        SpeechMenuPage(identifier: "closeDefaultLanguage", closeMenu: closeMenu) {
             List {
                 Section {
                     option("Last Used", value: "", detail: lastUsed.name + " · " + status(lastUsed))
@@ -158,7 +159,6 @@ struct DefaultTranslationLanguage: View {
             }
             .navigationTitle("Default Translation Language")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { SheetCloseItem(identifier: "closeDefaultLanguage") { dismiss() } }
             .task(id: scenePhase) {
                 guard scenePhase == .active else { return }
                 let current = await TranslationLanguages.load(recheckMissingPacks: true)
@@ -187,7 +187,7 @@ struct DefaultTranslationLanguage: View {
     private func option(_ title: String, value: String, detail: String) -> some View {
         Button {
             pinned = value
-            dismiss()
+            if let closeMenu { closeMenu() } else { dismiss() }
         } label: {
             HStack {
                 VStack(alignment: .leading, spacing: 3) {

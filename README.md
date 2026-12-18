@@ -4,7 +4,7 @@
 
 MSpeech turns spoken Burmese (မြန်မာ) into text on your iPhone or iPad. Dictate a phrase or take a continuous note, then edit, read, translate or share the text. Recognition works offline from the first launch, and your transcript history stays on your device.
 
-This development version follows the **MSpeech 0.5.1 release candidate (build 12)** and requires iOS or iPadOS 16 or later. No account or keyboard is required.
+The **MSpeech 0.6.0 release candidate (build 13)** requires iOS or iPadOS 16 or later. No account or keyboard is required.
 
 <p>
   <a href="AppStore/Screenshots/iPhone/02-dark.png"><img src="AppStore/Screenshots/iPhone/02-dark.png" width="30%" alt="MSpeech recorder in dark mode on iPhone"></a>
@@ -22,13 +22,19 @@ This development version follows the **MSpeech 0.5.1 release candidate (build 12
 </p>
 </details>
 
+## Find commands
+
+Tap **…** in the header to open Menu. From Voice Notes you can open Saved Audio, manage voices, models and translation preferences, and change recording storage. Read Aloud has a shorter menu with Saved Audio, Manage Voices and App Information. Back returns to Menu. Close dismisses the sheet.
+
+Each note has its own **…** menu. Edit and Share Text come first, followed by audio actions. Delete Recording keeps the text. Delete Note removes the entire note and its recording.
+
 ## Dictate a phrase
 
 1. Open MSpeech and tap the large microphone. Allow microphone access the first time.
 2. Speak in Burmese. Text appears as you talk. Pause for about two seconds or tap the waveform to finish.
 3. MSpeech saves the Freococo transcript in your history. Tap Copy to use it elsewhere. After your first note, tap the microphone in the centered bottom row to start your next phrase.
 
-Open **Menu → View Models** to download **Nara SAR** (449.8 MB) or **Raj-0.6B** (847.4 MB). Tap the model name below a quick or long note to choose a downloaded model or switch between saved versions. MSpeech remembers your choice for each phrase. Copy uses the text on screen. **••• → Share** opens the system share sheet with just the displayed text, including for older notes. If an optional speech model is installed when you finish, MSpeech keeps that phrase’s audio in memory until you start another recording, delete the phrase, remove all optional speech models, or exit the app.
+Open **Menu → View Models** to download **Nara SAR** (449.8 MB) or **Raj-0.6B** (847.4 MB). Tap the model name below a quick or long note to choose a downloaded model or switch between saved versions. MSpeech remembers your choice for each phrase. Copy uses the text on screen. **••• → Share Text** opens the system share sheet with just the displayed text, including for older notes. If an optional speech model is installed when you finish, MSpeech keeps that phrase’s audio in memory until you start another recording, delete the phrase, remove all optional speech models, or exit the app.
 
 Quick dictation keeps listening past 20 seconds while you speak. Switching apps or locking the screen ends quick dictation. Your latest phrase appears first, with earlier phrases grouped by day. Once you have transcripts on seven different days, tap the calendar beside the menu and choose a dotted date to jump to its first transcript. Open a phrase’s menu to delete it. To delete all saved notes, including notes hidden by the filter, open **Menu → Clear History** and confirm.
 
@@ -66,7 +72,7 @@ Htet Myat is included. Tap the voice name or **Menu → Manage Voices** to previ
 
 Tap **Save Audio** in Read Aloud before, during or after playback. A checkmark confirms that MSpeech saved the entire text, selected voice and speed. The reader prepares the first sentence silently and waits for Play. Open **Manage Voices → စာကို နားထောင်နည်း** for the Burmese guide.
 
-Choose **••• → Save Audio** on a note or **Save English Audio** under an English translation. In a long note’s **Details**, use the Audio menu for the displayed transcript or English translation. Choose an installed voice and speed. Long notes are read in sections.
+Choose **••• → Save as Audio** on a note or **Save English Audio** under an English translation. In a long note’s **Details**, use the Audio menu for the displayed transcript or English translation. Choose an installed voice and speed. Long notes are read in sections.
 
 Open **Menu → Saved Audio**. Keep MSpeech open while the reading moves from **Waiting** to **Preparing** to **Ready**. Tap Play or Share Audio to prioritize a reading. Share Audio sends the M4A at the saved speed. Share Text sends only the text. Saved Audio stays private to MSpeech and survives note edits, recording expiry and Clear History. Delete individual items or clear the library from Saved Audio.
 

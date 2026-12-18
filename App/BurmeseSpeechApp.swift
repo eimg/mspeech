@@ -43,16 +43,14 @@ private struct DictationView: View {
     @State private var readerDraft = ReaderDraft()
     @State private var managingVoices = false
     @State private var transcriptToEdit: SavedTranscript?
-    @State private var showingInformation = false
-    @State private var showingModels = false
+    @State private var showingMenu = false
+    private enum MenuConfirmation { case clear, discard }
+    @State private var pendingConfirmation: MenuConfirmation?
     @Environment(\.dynamicTypeSize) private var typeSize
     @State private var selectedNoteID: UUID?
-    @State private var showingSavedAudio = false
     @State private var audioExport: ReadingExport?
-    @State private var showingRecordings = false
     @State private var recordingToDelete: SavedTranscript?
     @State private var expandedTranslations: [UUID: TranslationTarget] = [:]
-    @State private var showingDefaultLanguage = false
     @AppStorage(TranslationTarget.pinnedKey) private var pinnedTarget = ""
     @AppStorage(TranslationTarget.lastUsedKey) private var preferredTarget = TranslationTarget.english
 
@@ -114,7 +112,7 @@ private struct DictationView: View {
                                 .accessibilityIdentifier("historyCalendar")
                                 .disabled(session.phase != .ready)
                             }
-                            settingsMenu(forReader: false)
+                            menuButton
                         }
                     }
                 }
@@ -127,7 +125,7 @@ private struct DictationView: View {
                         .toolbar {
                             ToolbarItemGroup(placement: .navigationBarTrailing) {
                                 readerPasteButton
-                                settingsMenu(forReader: true)
+                                menuButton
                             }
                         }
                 }
@@ -203,9 +201,14 @@ private struct DictationView: View {
             }
             .environmentObject(speech)
         }
-        .sheet(isPresented: $showingSavedAudio) { SavedAudioView().environmentObject(speech) }
+        .sheet(isPresented: $showingMenu, onDismiss: finishMenu) {
+            if #available(iOS 18, *), UIDevice.current.userInterfaceIdiom == .pad {
+                speechMenu.presentationSizing(.page)
+            } else {
+                speechMenu
+            }
+        }
         .sheet(item: $audioExport) { ReadingExportView(export: $0, rate: speech.voice.rate) }
-        .sheet(isPresented: $showingRecordings) { RecordingPreferences(session: session) }
         .alert(item: $recordingToDelete) { entry in
             Alert(title: Text("Delete original recording?"),
                   message: Text("This permanently deletes the audio. The transcript and translations will stay."),
@@ -221,9 +224,6 @@ private struct DictationView: View {
                         SheetCloseItem(identifier: "closeReaderVoices") { managingVoices = false }
                     }
             }
-        }
-        .sheet(isPresented: $showingDefaultLanguage) {
-            if #available(iOS 18, *) { DefaultTranslationLanguage() }
         }
         .alert("History could not be cleared. Try again.", isPresented: $clearFailed) {
             Button("OK", role: .cancel) {}
@@ -246,8 +246,6 @@ private struct DictationView: View {
         } message: {
             Text("This permanently deletes all voice notes, their translations and original recordings. Saved Audio will stay.")
         }
-        .sheet(isPresented: $showingInformation) { AppInformation() }
-        .sheet(isPresented: $showingModels) { ModelsView(session: session) }
     }
 
     private var header: some ToolbarContent {
@@ -295,56 +293,118 @@ private struct DictationView: View {
         .accessibilityIdentifier("readerPaste")
     }
 
-    private func settingsMenu(forReader: Bool) -> some View {
-        Menu {
-            if !forReader && session.entries.contains(where: \.continuous) {
-                Toggle(isOn: $continuousOnly) {
-                    Label("Continuous Notes Only", systemImage: "infinity")
-                }.accessibilityIdentifier("filterContinuous")
-            }
-            Button {
-                speech.close()
-                showingSavedAudio = true
-            } label: {
-                Label("Saved Audio", systemImage: "waveform.circle")
-            }.accessibilityIdentifier("openSavedAudio")
-            Button { speech.close(); managingVoices = true } label: {
-                Label("Manage Voices", systemImage: "speaker.wave.2")
-            }
-            .accessibilityIdentifier("manageReadingVoices")
-            if !forReader {
-                Button { speech.close(); showingRecordings = true } label: {
-                    Label("Original Recordings", systemImage: "waveform")
-                }.accessibilityIdentifier("originalRecordings")
-                Button { speech.close(); showingModels = true } label: {
-                    Label("View Models", systemImage: "square.stack.3d.up")
-                }.accessibilityIdentifier("models")
-                if #available(iOS 18, *) {
-                    Button { speech.close(); showingDefaultLanguage = true } label: {
-                        Label("Default Translation Language", systemImage: TranslationToggle.symbol)
-                    }
-                }
-            }
-            Button { speech.close(); showingInformation = true } label: {
-                Label("App Information", systemImage: "info.circle")
-            }.accessibilityIdentifier("appInformation")
-            if !forReader {
-                if session.invalidCheckpoint {
-                    Button(role: .destructive) { confirmingDiscard = true } label: {
-                        Label("Discard Unfinished Recording…", systemImage: "trash")
-                    }
-                }
-                Button(role: .destructive) { speech.close(); confirmingClear = true } label: {
-                    Label("Clear History…", systemImage: "trash")
-                }
-                .disabled(session.entries.isEmpty)
-                .accessibilityIdentifier("clearHistory")
-            }
+    private var menuButton: some View {
+        Button {
+            speech.close()
+            showingMenu = true
         } label: {
             Label("Menu", systemImage: "ellipsis")
         }
         .accessibilityIdentifier("appMenu")
         .disabled(session.phase != .ready)
+    }
+
+    private func closeMenu() { showingMenu = false }
+
+    // Present destructive confirmations from the recorder only after the sheet has closed.
+    private func finishMenu() {
+        switch pendingConfirmation {
+        case .clear: confirmingClear = true
+        case .discard: confirmingDiscard = true
+        case nil: break
+        }
+        pendingConfirmation = nil
+    }
+
+    private var speechMenu: some View {
+        NavigationStack {
+            List {
+                Section("Library") {
+                    NavigationLink {
+                        SavedAudioView(closeMenu: closeMenu).environmentObject(speech)
+                    } label: {
+                        Label("Saved Audio", systemImage: "waveform.circle")
+                    }.accessibilityIdentifier("openSavedAudio")
+                    if !readingText && session.entries.contains(where: \.continuous) {
+                        Button {
+                            continuousOnly.toggle()
+                            closeMenu()
+                        } label: {
+                            HStack {
+                                Label("Continuous Notes Only", systemImage: "infinity")
+                                Spacer()
+                                if continuousOnly { Image(systemName: "checkmark").accessibilityHidden(true) }
+                            }
+                        }
+                        .foregroundStyle(.primary)
+                        .accessibilityAddTraits(continuousOnly ? .isSelected : [])
+                        .accessibilityIdentifier("filterContinuous")
+                    }
+                }
+                Section(readingText ? "Read Aloud" : "Speech & Translation") {
+                    NavigationLink {
+                        ReadingVoicesView().toolbar {
+                            SheetCloseItem(identifier: "closeReaderVoices", placement: .navigationBarTrailing,
+                                           action: closeMenu)
+                        }
+                    } label: {
+                        Label("Manage Voices", systemImage: "speaker.wave.2")
+                    }.accessibilityIdentifier("manageReadingVoices")
+                    if !readingText {
+                        NavigationLink {
+                            ModelsView(session: session, closeMenu: closeMenu)
+                        } label: {
+                            Label("View Models", systemImage: "square.stack.3d.up")
+                        }.accessibilityIdentifier("models")
+                        if #available(iOS 18, *) {
+                            NavigationLink {
+                                DefaultTranslationLanguage(closeMenu: closeMenu)
+                            } label: {
+                                Label("Default Translation Language", systemImage: TranslationToggle.symbol)
+                            }
+                        }
+                    }
+                }
+                if !readingText {
+                    Section("Data & Storage") {
+                        NavigationLink {
+                            RecordingPreferences(session: session, closeMenu: closeMenu)
+                        } label: {
+                            Label("Original Recordings", systemImage: "waveform")
+                        }.accessibilityIdentifier("originalRecordings")
+                        if session.invalidCheckpoint {
+                            Button(role: .destructive) {
+                                pendingConfirmation = .discard
+                                closeMenu()
+                            } label: {
+                                Label("Discard Unfinished Recording…", systemImage: "trash")
+                                    .foregroundStyle(.red)
+                            }
+                        }
+                        Button(role: .destructive) {
+                            pendingConfirmation = .clear
+                            closeMenu()
+                        } label: {
+                            Label("Clear History…", systemImage: "trash")
+                                .foregroundStyle(session.entries.isEmpty ? Color.secondary : .red)
+                        }
+                        .disabled(session.entries.isEmpty)
+                        .accessibilityIdentifier("clearHistory")
+                    }
+                }
+                Section {
+                    NavigationLink {
+                        AppInformation(closeMenu: closeMenu)
+                    } label: {
+                        Label("App Information", systemImage: "info.circle")
+                    }.accessibilityIdentifier("appInformation")
+                }
+            }
+            .navigationTitle("Menu")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { SheetCloseItem(identifier: "closeSpeechMenu", action: closeMenu) }
+        }
+        .presentationDetents([.large])
     }
 
     private func recorder(days: [TranscriptDay], savedDates: Set<Date>, split: Bool) -> some View {
@@ -748,41 +808,48 @@ private struct DictationView: View {
                         if !saved {
                             TranscriptModelOptions(session: session, entry: entry, available: available)
                         }
-                        if saved {
-                            Button {
-                                speech.close()
-                                transcriptToEdit = entry
-                            } label: {
-                                Label("Edit", systemImage: "pencil")
+                        Section {
+                            if saved {
+                                Button {
+                                    speech.close()
+                                    transcriptToEdit = entry
+                                } label: {
+                                    Label("Edit", systemImage: "pencil")
+                                }
+                                .disabled(refining != nil)
                             }
-                            .disabled(refining != nil)
-                        }
-                        if saved, entry.recording != nil {
-                            Button(role: .destructive) { recordingToDelete = entry } label: {
-                                Label("Delete Recording…", systemImage: "waveform.slash")
+                            ShareLink(item: displayedText) {
+                                Label("Share Text", systemImage: "square.and.arrow.up")
                             }
                         }
-                        ShareLink(item: displayedText)
                         if saved {
-                            Button {
-                                audioExport = ReadingExport(text: displayedText)
-                            } label: { Label("Save Audio", systemImage: "arrow.down.to.line") }
-                            .accessibilityIdentifier("saveNoteAudio")
-                            if entry.recording != nil {
-                                ShareLink(item: session.recordingURL(entry.id)) {
-                                    Label("Share Original Recording", systemImage: "waveform")
+                            Section {
+                                Button {
+                                    audioExport = ReadingExport(text: displayedText)
+                                } label: { Label("Save as Audio", systemImage: "arrow.down.to.line") }
+                                .accessibilityIdentifier("saveNoteAudio")
+                                if entry.recording != nil {
+                                    ShareLink(item: session.recordingURL(entry.id)) {
+                                        Label("Share Original Recording", systemImage: "waveform")
+                                    }
                                 }
                             }
-                        }
-                        if saved {
-                            Button(role: .destructive) { transcriptToDelete = entry } label: {
-                                Label("Delete", systemImage: "trash")
+                            Section {
+                                if entry.recording != nil {
+                                    Button(role: .destructive) { recordingToDelete = entry } label: {
+                                        Label("Delete Recording…", systemImage: "waveform.slash")
+                                    }
+                                }
+                                Button(role: .destructive) { transcriptToDelete = entry } label: {
+                                    Label("Delete Note…", systemImage: "trash")
+                                }
                             }
                         }
                     } label: {
                         Image(systemName: "ellipsis")
                             .frame(width: 44, height: 44).contentShape(Rectangle())
                     }
+                    .menuOrder(.fixed)
                     .buttonStyle(.borderless).foregroundStyle(.secondary)
                     .accessibilityLabel("နောက်ထပ် လုပ်ဆောင်ချက်များ")
                     .accessibilityIdentifier("transcriptActions")
