@@ -60,6 +60,7 @@ final class SpeechTests: XCTestCase {
     func testReaderCountsWrittenUnitsAndRejectsOversizedBytes() {
         XCTAssertEqual(SystemReading.detected("สวัสดี"), "th")
         XCTAssertEqual(SystemReading.detected("日本語です"), "ja")
+        XCTAssertEqual(SystemReading.detected(String(repeating: "日", count: 512) + "です"), "ja")
         XCTAssertNil(SystemReading.detected("မြန်မာ Hello"))
         XCTAssertEqual(TranslationDraft.writtenCount("ကျောင်း"), 1)
         XCTAssertEqual(TranslationDraft.writtenCount(String(repeating: "က", count: 2000)), 2000)
